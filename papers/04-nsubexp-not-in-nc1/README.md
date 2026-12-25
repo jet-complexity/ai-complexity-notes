@@ -1,6 +1,6 @@
 # Paper 4 — Subexponential Nondeterministic Time Is Average-Case Hard for $\mathsf{NC}^1$
 
-**Files:** [PDF](main.pdf) (38 pages) · [Hexagon](https://hexagonmath.org/2612.07902v1) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
+**Files:** [PDF](main.pdf) (38 pages) · [Hexagon](https://hexagonmath.org/2612.07902) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
 
 ## What is proved
 
