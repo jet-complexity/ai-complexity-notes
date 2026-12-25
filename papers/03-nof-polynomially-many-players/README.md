@@ -1,6 +1,6 @@
 # Paper 3 — Number-on-the-Forehead Lower Bounds in $\mathsf{E}^{\mathsf{NP}}$ for Polynomially Many Players
 
-**Files:** [PDF](main.pdf) (57 pages) · [Hexagon](https://hexagonmath.org/2612.07901v1) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
+**Files:** [PDF](main.pdf) (57 pages) · [Hexagon](https://hexagonmath.org/2612.07901) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
 
 ## What is proved
 

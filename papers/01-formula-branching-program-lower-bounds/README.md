@@ -1,6 +1,6 @@
 # Paper 1 — Superpolynomial Lower Bounds in $\mathsf{E}^{\mathsf{NP}}$ for Boolean Formulas and Near-Linear-Width Branching Programs
 
-**Files:** [PDF](main.pdf) (47 pages) · [Hexagon](https://hexagonmath.org/2612.07881v1) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
+**Files:** [PDF](main.pdf) (47 pages) · [Hexagon](https://hexagonmath.org/2612.07881) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
 
 ## What is proved
 

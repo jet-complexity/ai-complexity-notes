@@ -1,6 +1,6 @@
 # Paper 2 — Deterministic #SAT for Boolean Formulas of Superpolynomial Size and Near-Linear-Width Branching Programs
 
-**Files:** [PDF](main.pdf) (44 pages) · [Hexagon](https://hexagonmath.org/2612.07895v1) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
+**Files:** [PDF](main.pdf) (44 pages) · [Hexagon](https://hexagonmath.org/2612.07895) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
 
 ## What is proved
 

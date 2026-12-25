@@ -33,19 +33,19 @@ In alphabetical order:
 
 ## Manuscripts
 
-1. **Superpolynomial Lower Bounds in $\mathsf{E}^{\mathsf{NP}}$ for Boolean Formulas and Near-Linear-Width Branching Programs** (47 pages) — [PDF](papers/01-formula-branching-program-lower-bounds/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07881v1) · [Overview](papers/01-formula-branching-program-lower-bounds/)
+1. **Superpolynomial Lower Bounds in $\mathsf{E}^{\mathsf{NP}}$ for Boolean Formulas and Near-Linear-Width Branching Programs** (47 pages) — [PDF](papers/01-formula-branching-program-lower-bounds/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07881) · [Overview](papers/01-formula-branching-program-lower-bounds/)
 
    [Theorems 1.1–1.4](papers/01-formula-branching-program-lower-bounds/#what-is-proved) cover Boolean formulas, branching programs, wide-gate circuits of arbitrary size, and circuits of bounded treewidth.
 
-2. **Deterministic #SAT for Boolean Formulas of Superpolynomial Size and Near-Linear-Width Branching Programs** (44 pages) — [PDF](papers/02-exact-formula-counting/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07895v1) · [Overview](papers/02-exact-formula-counting/)
+2. **Deterministic #SAT for Boolean Formulas of Superpolynomial Size and Near-Linear-Width Branching Programs** (44 pages) — [PDF](papers/02-exact-formula-counting/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07895) · [Overview](papers/02-exact-formula-counting/)
 
    [Theorems 1.1–1.4](papers/02-exact-formula-counting/#what-is-proved) cover Boolean formulas, branching programs, wide-gate circuits, and circuits of bounded treewidth. The formula algorithm conflicts with Hypothesis 1.2 of Abboud and Bringmann (2018) and triggers Williams's algorithm-to-lower-bound framework (Section 7).
 
-3. **Number-on-the-Forehead Lower Bounds in $\mathsf{E}^{\mathsf{NP}}$ for Polynomially Many Players** (57 pages) — [PDF](papers/03-nof-polynomially-many-players/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07901v1) · [Overview](papers/03-nof-polynomially-many-players/)
+3. **Number-on-the-Forehead Lower Bounds in $\mathsf{E}^{\mathsf{NP}}$ for Polynomially Many Players** (57 pages) — [PDF](papers/03-nof-polynomially-many-players/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07901) · [Overview](papers/03-nof-polynomially-many-players/)
 
    [Theorems 1.1–1.5](papers/03-nof-polynomially-many-players/#what-is-proved) give communication and oblivious branching-program lower bounds in $\mathsf{E}^{\mathsf{NP}}$, an oracle-free companion communication bound in $`\mathsf{NTIME}[2^{2^{O(\sqrt{\log_2 N})}}]`$ for superpolylogarithmically many players (Section 8, pending independent AI audits), and algorithms for rectangular matrix multiplication and multi-factor table summation.
 
-4. **Subexponential Nondeterministic Time Is Average-Case Hard for $\mathsf{NC}^1$** (38 pages) — [PDF](papers/04-nsubexp-not-in-nc1/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07902v1) · [Overview](papers/04-nsubexp-not-in-nc1/)
+4. **Subexponential Nondeterministic Time Is Average-Case Hard for $\mathsf{NC}^1$** (38 pages) — [PDF](papers/04-nsubexp-not-in-nc1/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07902) · [Overview](papers/04-nsubexp-not-in-nc1/)
 
    [Theorems 1.1–1.3](papers/04-nsubexp-not-in-nc1/#what-is-proved) give the oracle-free separation highlighted above, its average-case and single-valued versions, and quantitative tradeoffs between formula lower bounds for Circuit Value and lower bounds for unrestricted circuits (with an extension to $O(\log N)$-fan-in gates in Section 6).
 
