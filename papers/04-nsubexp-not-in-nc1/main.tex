@@ -1,0 +1,1384 @@
+\documentclass[11pt]{article}
+\usepackage{defs}
+\renewcommand{\theHtheorem}{\thesection.\arabic{theorem}}
+\renewcommand{\theHlemma}{\thesection.\arabic{theorem}}
+\renewcommand{\theHcorollary}{\thesection.\arabic{theorem}}
+\renewcommand{\theHproposition}{\thesection.\arabic{theorem}}
+\renewcommand{\theHdefinition}{\thesection.\arabic{theorem}}
+\renewcommand{\theHremark}{\thesection.\arabic{theorem}}
+
+\newcommand{\NCone}{\cc{NC}^{1}_{\text{non-uniform}}}
+\newcommand{\Ppoly}{\cc{P}/\cc{poly}}
+\newcommand{\NTIME}{\cc{NTIME}}
+\newcommand{\coNTIME}{\cc{coNTIME}}
+\newcommand{\ENP}{\cc{E}^{\cc{NP}}}
+\newcommand{\pos}{\N_{\ge 1}}
+\newcommand{\Val}{\operatorname{Val}}
+\newcommand{\rform}{\rho^{\mathrm{form}}}
+\newcommand{\rcirc}{\rho^{\mathrm{circ}}}
+
+\title{Subexponential Nondeterministic Time Is Average-Case Hard for~\texorpdfstring{$\cc{NC}^1$}{NC\^{}1}}
+\author{\LabAuthor}
+\date{December 25, 2026}
+
+\begin{document}
+\maketitle
+\AINotice
+
+\begin{abstract}
+How little nondeterministic time, with neither nonuniform advice nor an~oracle, suffices to~compute a~language that polynomial-size Boolean formulas cannot approximate?
+Using the algorithmic method, Murray and Williams (2020) and Chen (2025) separated nondeterministic quasipolynomial time from $\cc{ACC}^0$, while separating oracle-free subexponential nondeterministic time from $\NCone$ has remained open.
+
+We~establish unconditional average-case, advice-free, oracle-free lower bounds against polynomial-size Boolean formulas in~subexponential nondeterministic time.
+Specifically, for every nondecreasing unbounded computable function~$f$, there is~an~advice-free, oracle-free language in
+\[ \NTIME\left[2^{N^{f(N)\cdot(\log\log\log N)/(\log\log N)}}\right] \]
+and an~infinite set of~lengths on~which, for every fixed $a>0$ and all sufficiently large $N$ in~the set, every Boolean formula with at~most $N^a$ leaves has uniform correlation at~most $N^{-a}$ with the language; in~particular, $\cc{NSUBEXP}\not\subseteq\NCone$.
+The same separation upgrades to~single-valued nondeterministic time with one advice bit and extends to~wide-gate circuits of~fan-in up~to~$O(\log N)$.
+
+For unrestricted Boolean circuits, we~establish a~quantitative dichotomy: either the $\cc{P}$-complete \problemname{Circuit Value} problem requires more than $N^{\eta(\log\log N)/(\log\log\log N)}$ formula leaves infinitely often (for some constant $\eta>0$), or~$\NTIME[2^{N^{o(1)}}]\not\subseteq\Ppoly$ (even on~average, with uniform correlation at~most $N^{-a}$ against $N^a$-gate circuits on~infinitely many lengths).
+
+Our proof replaces the easy-witness lemma with direct witness-driven derandomization: a~companion communication protocol forces \emph{every} accepting witness of~a~unary verifier to~be~a~hard truth table infinitely often, allowing a~nondeterministic machine to~guess any valid witness, run Nisan--Wigderson samples to~certify a~suffix of~Chen's downward self-reducible $\cc{PSPACE}$ polynomial sequence, and encode the two outcomes at~distinct input lengths.
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\section{Nondeterministic Time Outside \texorpdfstring{$\cc{NC}^1$}{NC\^{}1} and Circuit Value}
+\label{sec:topic}
+
+Two classical problems sit at~the heart of~circuit complexity.
+The first asks how small a~nondeterministic time bound $T(N)$ can be~made so~that $\NTIME[T(N)]$, with neither nonuniform advice nor an~oracle, contains a~language outside nonuniform $\cc{NC}^1$---that is, a~language whose $N$-bit membership functions cannot be~computed, or~even nontrivially predicted, by~Boolean formulas of~polynomial size.
+The second concerns the \problemname{Circuit Value} problem ($\CVP$): given the description of~a~Boolean circuit and an~input string, determine the output bit of~the circuit.
+Since $\CVP$ is~complete for~$\cc{P}$ under logarithmic-space reductions~\cite{Lad75}, proving superpolynomial formula lower bounds for $\CVP$ is~equivalent to~separating $\cc{P}$ from $\NCone$, while proving that nondeterministic subexponential time escapes $\Ppoly$ is~one of~the central open problems of~uniform complexity.
+
+\paragraph{Uniform time classes and circuit lower bounds.}
+By~direct diagonalization, Kannan~\cite{Kan82} showed that classes with polynomial-hierarchy oracles such as~$\cc{\Sigma}_2\cc{TIME}[n^k]$ have superpolynomial circuit lower bounds, and Impagliazzo, Kabanets, and Wigderson~\cite{IKW02} connected $\cc{NEXP} \not\subseteq \Ppoly$ to~derandomization and the easy-witness lemma.
+Williams~\cite{Wil14} introduced the algorithmic method, proving $\cc{NEXP} \not\subseteq \cc{ACC}^0$ from nontrivial satisfiability algorithms.
+Murray and Williams~\cite{MW20} sharpened the easy-witness lemma to~separate nondeterministic quasi-polynomial time $\cc{NQP} = \NTIME[n^{\polylog(n)}]$ from $\cc{ACC}^0$, and Chen~\cite{Che25} turned those worst-case lower bounds into average-case correlation bounds in~$(\cc{NQP} \cap \cc{coNQP})/1$ via a~downward self-reducible polynomial sequence encoding a~hard $\cc{PSPACE}$ language.
+For $\NCone$, the corresponding satisfiability approach requires algorithms for formulas of~every polynomial size; the companion manuscript~\cite{acn2026counting} obtains such an~algorithm and derives lower bounds for exact computation.
+Here we~use a~communication protocol directly to~bound correlation.
+
+\paragraph{Witness hardness from communication protocols.}
+In~the companion manuscripts~\cite{acn2026formulas,acn2026nof}, a~different algorithmic-method engine replaces satisfiability algorithms with deterministic multiparty communication protocols for shallow and wide-gate circuits together with fast rectangular-product summation.
+That engine produces two unconditional inputs that we~take as~our starting point: an~all-length average-case formula lower bound for a~fixed language $H \in \ENP$ against $n^{\Gamma(\log\log n)/(\log\log\log n)}$ leaves, and a~whole-tree deterministic communication protocol for $\Omega((\log\log n)/(\log\log\log n))$ levels of~gates of~fan-in up~to~$n^{1/8}$ that pairs with an~explicit unary verifier defining witness table sets $W_h$.
+As~we~show first, that protocol forces \emph{every} accepting witness table $w \in W_h$ to~have large wide-gate level complexity and hence binary depth $\Omega((\log h)(\log\log h)/(\log\log\log h))$ at~infinitely many lengths $h$.
+The central question of~this paper is~how to~turn that all-witness hardness into sharp, average-case, oracle-free separations in~nondeterministic time and into quantitative tradeoffs linking $\CVP$ formulas to~general circuits.
+
+\subsection*{Our Results}
+
+Throughout the paper, all logarithms are base~$2$.
+We~state our three main results informally, with exact parameter tradeoffs and quantifier scopes deferred to~the formal theorems in~\Cref{sec:scale-transfer,sec:single-valued,sec:wide-transfer,sec:dichotomies}.
+
+\begin{graybox}
+\begin{theorem}[Oracle-free nondeterministic time outside $\NCone$; informal version of~\Cref{thm:ratio-time}]
+\label{thm:intro-ratio}
+For every nondecreasing unbounded computable function $f\colon\pos\to\pos$, we~have
+\[ \NTIME\left[2^{N^{f(N)\cdot(\log\log\log N)/(\log\log N)}}\right]\not\subseteq\NCone. \]
+In~particular, $\cc{NSUBEXP}\not\subseteq\NCone$.
+\end{theorem}
+\end{graybox}
+
+In~fact, the separating language is~hard on~average: writing $T_f(N)=2^{N^{f(N)\cdot(\log\log\log N)/(\log\log N)}}$, \Cref{thm:ratio-time} constructs an~advice-free, oracle-free language $U\in\NTIME[T_f]$ and an~infinite set~$I$ such that, for every fixed $a>0$ and all sufficiently large $N\in I$, every Boolean formula with at~most $N^a$ leaves has uniform correlation at~most $N^{-a}$ with~$U_N$.
+For example, at~time $2^{N^{(\log\log\log N)^2/\log\log N}}$ we~can take the growing exponent $a(N)=c'\sqrt{\log\log\log N}$ for an~absolute constant $c'>0$; \Cref{thm:scale-transfer} describes how a~stronger depth bound for accepting witnesses would improve the time bound.
+Compared with companion manuscripts in~this series, \cite{acn2026formulas} proves almost exponential correlation bounds at~every sufficiently large length for a~language in~$\ENP$, whereas \Cref{thm:intro-ratio} removes the $\cc{NP}$ oracle on~an~infinite set of~lengths; moreover, as~detailed after \Cref{thm:ratio-time}, \Cref{thm:ratio-time}(1) strictly dominates the worst-case lower bounds derived from exact counting in~\cite[Theorem~7.2]{acn2026counting}, achieving both exponentially smaller nondeterministic time and average-case correlation bounds for larger formulas.
+
+\paragraph{Extension to~$O(\log N)$-fan-in gates.}
+In~the same time bound $T_f(N)$, \Cref{thm:wide-ratio-time} extends the $N^{-a}$ correlation bound from binary formulas to~arbitrary-size circuits of~$\lambda$ levels of~arbitrary Boolean gates of~fan-in at~most~$m$ whenever $2\le m\le a\log N$ and $\lambda\lceil\log m\rceil\le a\log N$ (roughly $m^\lambda\le N^a$).
+At~$m=a\log N$, this rules out $\Theta(\log N/\log\log N)$ levels of~arbitrary $(a\log N)$-input lookup-table gates; conversely, \Cref{prop:fan-in-ceiling} shows that fan-in $O(\sqrt{R(N)}\log N)$ is~the ceiling of~this two-length construction, since the language reads at~most $10\sqrt{R(N)}\log N$ bits at~every valid even length.
+
+\begin{theorem}[Nondeterministic time with one advice bit; informal version of~\Cref{thm:single-valued-rates,thm:advice-free-agreement}]
+\label{thm:intro-single-valued}
+For every nondecreasing unbounded computable $f\colon\pos\to\pos$ and $T_f(N)=2^{N^{f(N)\cdot(\log\log\log N)/(\log\log N)}}$,
+\[\left(\NTIME[T_f]\cap\coNTIME[T_f]\right)/1\not\subseteq\NCone.\]
+\end{theorem}
+
+The advice bit tells the machines whether to~use the original computation or~answer according to~the empty language, and equals~$1$ on~every hard length.
+\Cref{thm:single-valued-rates,thm:advice-free-agreement} give the corresponding correlation bounds and show that the two advice-free machines with this bit fixed give complementary answers on~every input at~those lengths.
+
+For unrestricted circuits, we~relate the difficulty of~approximating a~language in~nondeterministic time to~the formula size of~a~fixed polynomial-time problem.
+
+\begin{theorem}[Either $\cc{P}\not\subseteq\NCone$ or~$\cc{NSUBEXP}\not\subseteq\Ppoly$; informal version of~\Cref{thm:full-dichotomy,thm:clock-dichotomy}]
+\label{thm:intro-dichotomy}
+At~least one of~the following holds.
+\begin{enumerate}[label=(\arabic*)]
+\item The $\cc{P}$-complete \problemname{Circuit Value} problem requires Boolean formulas with more than $N^{\eta\frac{\log\log N}{\log\log\log N}}$ leaves for some constant $\eta>0$ and infinitely many~$N$ (in~particular, $\cc{P}\not\subseteq\NCone$).
+\item $\NTIME[2^{N^{o(1)}}]\not\subseteq\Ppoly$ (in~particular, $\cc{NSUBEXP}\not\subseteq\Ppoly$).
+\end{enumerate}
+\end{theorem}
+
+In~fact, the second alternative holds on~average: \Cref{thm:full-dichotomy} gives an~advice-free, oracle-free language $U_*\in\NTIME[2^{N^{o(1)}}]$ and an~infinite set~$I$ such that, for every fixed $a>0$ and all sufficiently large $N\in I$, every unrestricted Boolean circuit with at~most $N^a$ gates has uniform correlation at~most $N^{-a}$ with~$U_{*,N}$.
+\Cref{thm:full-dichotomy,thm:clock-dichotomy,thm:dichotomy-single-valued} give the exact \problemname{Circuit Value} encoding (\Cref{lem:evaluator}), quantitative tradeoffs for explicit time bounds, and a~single-valued version with one advice bit.
+
+\Cref{thm:all-length-dichotomy} gives an~all-length tradeoff in~$\ENP$: for the fixed language $H\in\ENP$ and constant $\Gamma>0$ of~\Cref{thm:enp-formula-input} and any fixed $a,c>0$ with $ac<\Gamma$, either $V_m$ requires more than $m^{a\sqrt{(\log\log m)/(\log\log\log m)}}$ formula leaves infinitely often, or~for every fixed $\eps>0$ and all sufficiently large~$n$, every unrestricted circuit with at~most $n^{c\sqrt{(\log\log n)/(\log\log\log n)}}$ gates has uniform correlation at~most $2^{-n^{1-\eps}}$ with~$H_n$.
+
+\subsection*{Proof Overview}
+
+Writing $F(h)=(\log\log h)/(\log\log\log h)$ for brevity, previous approaches to~eliminating oracles from circuit lower bounds rely on~the easy-witness lemma of~Impagliazzo, Kabanets, and Wigderson~\cite{IKW02} and Murray and Williams~\cite{MW20}: if~a~universal nondeterministic language lies in~$\Ppoly$, then every verifier admits a~polynomial-size circuit for \emph{some} accepting witness, which can then be~hardwired into a~shallow formula for $\CVP$ if~$\CVP \in \NCone$.
+That indirect route yields only a~worst-case disjunction and gives no~average-case correlation bound when $\CVP$ has small formulas.
+
+Our approach replaces easy-witness simulation with direct witness-driven derandomization of~a~downward self-reducible $\cc{PSPACE}$ polynomial sequence, adapted from Chen~\cite{Che25}.
+Below, we~describe the main ideas in~greater detail.
+
+\paragraph{Step~1: Hardness of~every accepting witness and Nisan--Wigderson sampling.}
+The companion communication protocol rules out shallow wide-gate descriptions of~any witness table in~the unary verifier family $W_h$ on~$p = h + O(\log h)$ address bits, forcing \emph{every} $w \in W_h$ to~require depth $\Omega(F(h)\log h)$ (and in~fact $\Omega(F(h))$ levels of~fan-in-$h^{1/8}$ gates) at~infinitely many ``good'' parameters $h$ (\Cref{lem:min-witness}).
+Because this bound holds for every $w \in W_h$, a~nondeterministic machine does not need an~oracle to~select a~hard witness: it~simply guesses an~arbitrary $2^p$-bit table $w$, checks $w \in W_h$ deterministically in~time $2^{O(h)}$, and uses $w$ as~the hard truth table inside a~Nisan--Wigderson generator~\cite{NW94}.
+On~any good parameter $h$, every sample multiset enumerated from any $w \in W_h$ (in~time $2^{h^{20}}$) fools every Boolean test $Q$ of~complexity well below $\min_{w\in W_h}\mathcal{C}(w)$ (\Cref{lem:sample}).
+
+\paragraph{Step~2: Certifying a~suffix across two input lengths.}
+This raises two questions: what hard function should the machine certify with those samples, and how can it~ensure that the certificates themselves are small enough to~be~checked?
+For a~parameter $b$, we~fix a~diagonal Boolean function $J_b$ on~$10b$ bits with correlation at~most $2^{-b}$ against depth~$b$, pad it~to~a~$\cc{PSPACE}$ language, and apply Chen's construction~\cite{Che25} to~obtain polynomials $P_1, \dots, P_s\colon K^s \to K$ of~degree at~most~$s < 2^{Cb}$ over a~binary field $K$ of~dimension $B \in [s, 3s]$.
+The sequence satisfies $P_1(z(x)) = J_b(x)$, the last polynomial $P_s$ has logarithmic depth, and consecutive depths satisfy $D_*(P_j) \le D_*(P_{j+1}) + O(\log s)$.
+
+Given proposed descriptions $A_i, \dots, A_s$ of~depth at~most~$d$, a~random-walk consistency test checks the downward self-reduction along a~single random trajectory from $z_i = z$ to~$z_s$, accepting wrong values with probability at~most $s^2/|K|$ while adding only $O(\log s)$ depth (\Cref{lem:suffix-sound}).
+At~a~good parameter $h$, testing all Nisan--Wigderson samples from any $w \in W_h$ therefore forces $A_i(z) = P_i(z)$ whenever $d + O(\log s + \log p) < \alpha H \log h$, regardless of~which $w \in W_h$ or~which fixed tuple $(A_i,\dots,A_s)$ was guessed.
+Now there are two cases for a~good $h$:
+\begin{enumerate}[label=(\roman*)]
+\item If~every $P_j$ has depth at~most~$d$, then valid descriptions exist for the entire sequence, so~the machine certifies $J_b(x)$ exactly at~an~even input length $N_0 \approx 2^a$.
+\item Otherwise, letting $i^* = 1 + \max\{j : D_*(P_j) > d\}$, the suffix $P_{i^*}, \dots, P_s$ has depth at~most~$d$ (so~valid descriptions exist), while $P_{i^*}$ still has depth $d - O(\log s)$; applying XOR amplification to~$\Phi_{P_{i^*}}(z,y) = \langle P_{i^*}(z), y\rangle_{\F_2}$ (\Cref{lem:amplify}) yields correlation at~most $2^{-e}$ against depth $d/4$ at~an~odd input length $N_{i^*} \approx 2^{Jb}$.
+\end{enumerate}
+The machine never decides which case holds: it~decodes $(h,i)$ unambiguously from the input length $N$, runs the even-length check at~$N_0$ and the odd-length XOR check at~$N_i$, and leaves the choice of~the hard length entirely to~the proof.
+Setting $a \approx \kappa (\log h) H/q$ and $b = a\lfloor\sqrt{q}\rfloor$ balances the two regimes: the running time $2^{h^{21}}$ fits inside $2^{N^{R/\Psi(N)}}$ because $\log(N^{R/\Psi(N)}) \ge a q / (\Delta H) \ge 22\log h$, while the ratio of~hardness to~$\log N$ is~$b/a = \Theta(\sqrt{q})$ at~$N_0$ and $d/(Jb) = \Theta(Hu / (a\sqrt{q})) = \Theta(\sqrt{q})$ at~$N_{i^*}$ (\Cref{sec:scale-transfer}).
+
+\paragraph{Step~3: Single-valuedness, wide gates, and Circuit-Value dichotomies.}
+Three extensions flow naturally from the same architecture:
+\begin{itemize}
+\item \emph{Single-valuedness (\Cref{sec:single-valued}).} On~a~good parameter $h$, soundness holds for \emph{every} valid table $w \in W_h$ and \emph{every} passing tuple, and completeness holds at~the selected length $N^*(h)$ for \emph{every} input $x$.
+Hence every passing branch outputs the same bit $\varphi_{N^*(h)}(x)$.
+Flagging single-valued lengths with a~single advice bit $\beta_N$ turns the transducer immediately into a~language in~$(\NTIME[T]\cap\coNTIME[T])/1$, while fixing $\beta = 1$ yields two advice-free machines that are exact complements on~the hard lengths.
+\item \emph{Wide gates (\Cref{sec:wide-transfer}).} Rewriting every additive binary depth loss $t$ in~amplification, sampling, and suffix checks as~$\lceil t/\lfloor\log m\rfloor\rceil$ levels of~fan-in-$m$ gates (using the fact that each earlier hybrid output in~the Nisan--Wigderson generator depends on~at~most $e' \le m$ bits and therefore fits in~one gate) and upgrading $J_b$ to~defeat wide-gate circuits up~to~fan-in~$b$ yields correlation bounds for $\mathcal{G}_N(m',\lambda)$ whenever $m', \lambda\lceil\log m'\rceil \le c\sqrt{R}\log N$.
+Conversely, at~every even length $N_0$, the machine reads only $10b \le 10\sqrt{R}\log N_0$ bits, establishing a~matching fan-in ceiling.
+\item \emph{Quantitative $\CVP$ dichotomies (\Cref{sec:dichotomies}).} A~compact prefix-code evaluator $V \in \cc{P}$ embeds every $s$-gate circuit on~$n$ inputs as~a~restriction of~$V_m$ for $m = O(n + (s+1)\log(n+s+2))$ (\Cref{lem:evaluator}).
+Applying this restriction directly to~the formula-hard language $H \in \ENP$ yields the $\sqrt{F}$ all-length dichotomy (\Cref{thm:all-length-dichotomy}).
+To~reach the full formula exponent $\Omega(F(m))$ and sharper simultaneous tradeoffs, we~track the minimum circuit-size exponent $Z(h) = \lfloor (\log h)^{-1}\min_{w\in W_h}\log(1+S(w))\rfloor$ over all accepting witnesses: if~$V$ has small formulas, then $Z(h)$ must grow, allowing a~two-mode machine to~certify descriptions by~circuit size ($\sigma = 1$, using a~record schedule when no~growth rate is~assumed) or~by~binary depth ($\sigma = 0$), paired with a~$t$-wise independent diagonal $J_b^{\mathrm{size}}$ on~$10b^2$ bits that achieves correlation $2^{-b^2}$ against $2^b$-gate circuits while remaining in~$\cc{PSPACE}$ at~padded length $2^{10b}$.
+\end{itemize}
+
+\section{Preliminaries and Imported Inputs}
+\label{sec:prelims}
+
+All logarithms in~this paper are base~$2$, and we~write $\pos = \{1, 2, \dots\}$ and $[k] = \{1, \dots, k\}$.
+For $j \in \pos$, let $\Lambda_j(x)$ denote $j$~successive binary logarithms of~$x$, and let $\ell(x) = \max\{1, \log^* x\}$, where $\log^* x$ is~the least integer $t \ge 0$ such that applying $\log$ exactly $t$~times to~$x$ yields a~value at~most~$1$.
+Define
+\[ F(x) = \frac{\Lambda_2(x)}{\Lambda_3(x)}. \]
+Whenever $\Lambda_j(x)$, $F(x)$, or~another asymptotic rate expression is~undefined or~takes a~value below~$1$ on~a~bounded initial range, we~adopt the convention of~setting its value to~$1$.
+
+\paragraph{Boolean circuits, formulas, and wide gates.}
+A~\emph{Boolean circuit} over the full binary basis $B_2$ is~a~directed acyclic graph with a~single output node, where input nodes are labeled by~literals ($x_i$ or~$\neg x_i$) or~constants ($0$ or~$1$) at~depth~$0$, and every internal gate computes an~arbitrary two-input Boolean function of~its two incoming wires, with unrestricted fan-out.
+A~\emph{formula} is~a~circuit whose underlying graph is~a~tree (fan-out~$1$ at~every internal gate).
+For a~Boolean function $f\colon\bits^N\to\bits$, we~write:
+\begin{itemize}
+\item $D(f)$ for the minimum depth (longest path of~gates) of~a~circuit computing~$f$;
+\item $L(f)$ for the minimum number of~leaf occurrences in~a~formula computing~$f$;
+\item $S(f)$ for the minimum number of~gates in~an~unrestricted-depth circuit computing~$f$.
+\end{itemize}
+All circuit, formula, and wide-gate models are nonuniform.
+Unfolding a~single-output circuit of~depth~$d$ into a~tree preserves depth and produces at~most $2^{d+1}$ nodes (at~most $2^d$ leaves).
+Conversely, every small formula can be~balanced to~logarithmic depth~\cite{Spi71}; we~record a~self-contained bound with an~explicit constant.
+
+\begin{lemma}[Formula balancing]
+\label{lem:balancing}
+Every Boolean function $f\colon\bits^N\to\bits$ satisfies $D(f) \le K_B\left(1 + \log L(f)\right)$ with $K_B = 30$.
+\end{lemma}
+
+\begin{proof}
+We~proceed by~induction on~$t = L(f) \ge 1$.
+For $t \le 5$, a~formula with $t$~leaves has at~most $t - 1 \le 4$ internal gates and therefore depth at~most~$4 \le 30$.
+For $t \ge 6$, start at~the root of~a~formula with $t$~leaves and repeatedly descend to~a~child whose subtree has at~least as~many leaves as~its sibling, stopping at~the first node $\alpha$ whose subtree has at~most $2t/3$ leaves.
+Because the parent of~$\alpha$ has more than $2t/3$ leaves, the subtree rooted at~$\alpha$ has more than $t/3$ leaves.
+Replacing that subtree by~the constant~$0$ or~$1$ yields two formulas each with at~most $t - \lfloor t/3\rfloor \le 5t/6$ leaves, while the subtree at~$\alpha$ itself has at~most $2t/3 \le 5t/6$ leaves.
+Evaluating those three subformulas in~parallel and selecting the output with a~two-to-one multiplexer adds at~most $3$~levels of~binary gates.
+By~induction, $D(f) \le 4 + 3\lceil\log_{6/5} t\rceil \le 30(1 + \log t)$, since $3/\log(6/5) < 12$.
+\end{proof}
+
+For integers $m \ge 2$ and $\lambda \ge 0$, let $\mathcal{G}_N(m,\lambda)$ (or~simply $\mathcal{G}(m,\lambda)$ when $N$ is~clear) denote the set of~Boolean functions $f\colon\bits^N\to\bits$ computed by~a~single-output circuit whose gates are arbitrary Boolean functions of~at~least~$1$ and at~most~$m$ arguments, with literals and constants at~level~$0$ and unrestricted fan-out, where the level of~a~gate is~$1$ plus the maximum level of~its arguments and the output has level at~most~$\lambda$.
+We~define the \emph{level measure}
+\[ L_m(f) = \min\left\{\lambda \ge 0 : f \in \mathcal{G}_N(m,\lambda)\right\}. \]
+For a~multi-output map $P\colon\bits^n\to\bits^B$, we~write $D_*(P)$, $S_*(P)$, and $L_m(P)$ for the maximum of~$D$, $S$, and $L_m$ over the $B$~output bits of~$P$, respectively.
+Note that $\mathcal{G}_N(2,\lambda) = \{f\colon\bits^N\to\bits : D(f) \le \lambda\}$, since a~single-input gate can be~viewed as~a~two-input gate ignoring its second input.
+
+\paragraph{Correlation and complexity classes.}
+For Boolean functions $f, G\colon\bits^N\to\bits$, the uniform absolute sign correlation is
+\[ \rho(f,G) = \left|\E_{x\sim\mathrm{Unif}(\bits^N)}\left[(-1)^{f(x)+G(x)}\right]\right|. \]
+For a~language $U \subseteq \bits^*$, we~write $U_N\colon\bits^N\to\bits$ for its characteristic function on~inputs of~length~$N$.
+All languages considered in~this paper are total.
+
+For a~function $T\colon\pos\to[1,\infty)$, we~write $U \in \NTIME[T]$ if~there is~a~single nondeterministic multitape Turing machine without advice or~oracle deciding~$U$ such that, for all sufficiently large $N$, every computation branch on~every input of~length~$N$ halts within $T(N)$ steps.
+No~time-constructibility of~$T$ is~assumed.
+Similarly, $\ENP = \cc{DTIME}\left[2^{O(n)}\right]^{\cc{NP}}$ is~the class of~languages decidable in~deterministic time $2^{O(n)}$ with an~$\cc{NP}$ oracle, $\NCone$ is~the class of~languages computed by~families of~circuits of~depth $O(\log N)$ (equivalently, formulas of~polynomial size by~\Cref{lem:balancing}), and $\Ppoly$ is~the class of~languages computed by~families of~unrestricted circuits of~polynomial gate count.
+
+Following the single-valued nondeterministic class convention of~\cite{MW20,Che25}, we~say that a~language $A \subseteq \bits^*$ belongs to~$(\NTIME[T]\cap\coNTIME[T])/1$ if~there exist two oracle-free nondeterministic Turing machines $M_1$ and~$M_0$, each halting within $T(N)$ steps on~every branch on~every input of~length~$N$ with either advice bit for all sufficiently large $N$, together with a~sequence of~advice bits $\beta_N \in \bits$ such that for every $N \in \pos$ and every $x \in \bits^N$,
+\begin{equation}
+\label{eq:sv-class}
+x \in A \iff M_1(x, \beta_N)\text{ has an~accepting branch} \iff M_0(x, \beta_N)\text{ has no~accepting branch}.
+\end{equation}
+Nothing is~required of~$M_1(x, 1-\beta_N)$ or~$M_0(x, 1-\beta_N)$ beyond the time bound~$T(N)$.
+
+\paragraph{Cited published results.}
+We~rely on~Chen's downward self-reducible polynomial encoding of~$\cc{PSPACE}$ languages and finite-field arithmetic in~$\cc{TC}^0$~\cite{Che25}.
+Because majority of~$m$ bits has binary depth $O(\log(m+1))$ (by~carry-save addition reducing three rows to~two per layer, followed by~one binary addition and comparison) and polynomial gate count, every uniform polynomial-size $\cc{TC}^0$ circuit has binary depth $O(\log(s+1))$ and gate count $\poly(s)$.
+
+\begin{theorem}[Chen~\cite{Che25}, Sections~9.1--9.2, Lemmas~9.2, 9.4(1--4), 9.5, 9.7, and Corollary~9.3]
+\label{thm:chen-pspace}
+Let $L \in \cc{PSPACE}$ be~a~language, and let $m = m(b) \ge 2^{10b}$ be~a~length parameter computable in~time $2^{O(b)}$ that is~at~least the polynomial dimension bound of~the $\cc{PSPACE}$-to-quantified-$\problemabbr{CNF}$ reduction on~inputs of~length $2^{10b}$.
+Then there exist a~fixed positive integer $C \ge 1$ and, for each $b \in \pos$, an~integer $s = s(b) < 2^{Cb}$ with $s(b) \to \infty$, an~explicit binary extension field $K$ of~dimension $B = \log|K|$ satisfying $s \le B \le 3s$ in~the linear representation of~\cite{Che25}, and polynomials $P_1, \dots, P_s\colon K^s \to K$ of~total degree at~most~$s$ with the following properties:
+\begin{enumerate}[label=(\arabic*)]
+\item On~any input $y \in \bits^{2^{10b}}$, a~deterministic map computable in~time $2^{O(b)}$ produces a~point $z(y) \in K^s$ such that $P_1(z(y)) = L(y)$ as~a~field element in~$\{0_K, 1_K\} \subseteq K$.
+The parameter $s(b)$ is~also computable in~time $2^{O(b)}$.
+\item The terminal polynomial $P_s$ has a~uniform polynomial-size $\cc{TC}^0$ implementation.
+For each $j \in [s-1]$, a~coordinate $a_j \in [s]$ and a~fixed polynomial operation $S_j\colon K^3 \to K$ among $(u, y_0, y_1) \mapsto y_0 y_1$, $(u, y_0, y_1) \mapsto 1 - (1-y_0)(1-y_1)$, and $(u, y_0, y_1) \mapsto u y_1 + (1-u) y_0$ are computable in~time $\poly(s)$ and satisfy
+\begin{equation}
+\label{eq:chen-self-red}
+P_j(z) = S_j\left(z_{a_j},\, P_{j+1}\left(z_{a_j \leftarrow 0}\right),\, P_{j+1}\left(z_{a_j \leftarrow 1}\right)\right)
+\end{equation}
+for all $z \in K^s$, where $z_{a \leftarrow v}$ replaces coordinate~$a$ of~$z$ by~$v$.
+\item Field addition, field multiplication, and univariate polynomial interpolation of~degree at~most~$s$ at~$s+1$ fixed distinct points of~$K$ admit uniform polynomial-size $\cc{TC}^0$ implementations in~this representation, and hence binary depth $O(\log(s+1))$ and gate count $\poly(s)$.
+\end{enumerate}
+\end{theorem}
+
+For historical context in~comparing easy-witness padding with our direct witness-derandomization approach, we~also recall that the easy-witness lemma of~Murray and Williams~\cite[Definition~2.4 and Lemma~4.1]{MW20} shows that if~$\NTIME[T(N)]$ has polynomial-size circuits for a~suitably growing time bound~$T$, then every verifier for a~language in~$\NTIME[T(N)]$ has a~polynomial-size circuit computing \emph{some} accepting witness on~every accepting input.
+None of~our proofs below invokes the easy-witness lemma; instead, our arguments rely on~lower bounds holding simultaneously for \emph{all} accepting tables in~$W_h$.
+
+\paragraph{Imported companion inputs.}
+We~use three results from~\cite{acn2026formulas,acn2026nof} (using the whole-tree communication protocol for wide-gate trees and fast rectangular-product summation).
+We~state each input in~the exact scope used by~our proofs.
+
+\begin{theorem}[Imported input: whole-tree communication protocol~\cite{acn2026formulas,acn2026nof}]
+\label{thm:protocol-input}
+There is~an~absolute constant $\alpha_P > 0$ with the following property.
+For all sufficiently large integers $t$, writing $R_t = \lceil\log\log t\rceil$, let $m$ be~any integer with $2 \le m \le t^{R_t}$ and put $\lambda = \lfloor\alpha_P R_t / \log R_t\rfloor$.
+Then for every integer $p \ge 1$, every function $f \in \mathcal{G}_p(m, \lambda)$, and every family of~$t$ pairwise disjoint hidden blocks of~input coordinates in~$[p]$ (where player $j \in [t]$ receives all coordinates outside block~$j$), there is~a~deterministic public-answer multiparty communication protocol computing~$f$ with total communication at~most $m t^2 + t$ bits.
+\end{theorem}
+
+\begin{theorem}[Imported input: explicit unary verifier and block-product witness test~\cite{acn2026formulas,acn2026nof}]
+\label{thm:verifier-input}
+There exist an~absolute integer constant $C_0 \ge 1$ and, for every $h \in \pos$, a~set $W_h$ of~Boolean functions $w\colon\bits^p\to\bits$ on~$p = h + C_0\lceil\log(h+1)\rceil$ address bits (identified with their $2^p$-bit truth tables) such that:
+\begin{enumerate}[label=(\arabic*)]
+\item Given an~explicit $2^p$-bit string $w$, membership $w \in W_h$ is~decidable deterministically in~time $2^{O(h)}$.
+\item Put $t_h = 2^{\lfloor(\log p)/32\rfloor}$.
+It~is~not the case that for every sufficiently large $h$ with $W_h \neq \varnothing$, there exists a~table $w \in W_h$ such that every restriction $w'$ of~$w$ obtained by~fixing its type-identifier bits admits, for every family of~$t_h$ pairwise disjoint hidden blocks of~the remaining input bits, a~deterministic public-answer communication protocol of~total communication at~most $\lfloor\sqrt{p}\rfloor$ bits.
+\end{enumerate}
+\end{theorem}
+
+Briefly, item~(2) of~\Cref{thm:verifier-input} follows in~the companion engine because any deterministic protocol of~cost $B_0 = \lfloor\sqrt{p}\rfloor$ expresses $w'$ as~an~XOR of~at~most $2^{B_0}$ products of~$t_h$ factors, each factor independent of~its player's block (one product per accepting transcript); with $t_h = 2^{\lfloor(\log p)/32\rfloor}$, $s_0 = \lceil\log p\rceil^2$, and block length $M_0 = \lfloor(h + c_1 - s_0)/t_h\rfloor = \Theta(p^{31/32})$, the polynomial-ratio rectangular-product algorithm checks guessed descriptions across all types in~nondeterministic time $2^{h + c_1 - s_0}\poly(p)$ since $2^{19} t_h^5 (B_0 + 3)(s_0 + 1) = O(p^{21/32}\log^2 p) = o(M_0)$, contradicting the unary nondeterministic time hierarchy.
+
+\begin{theorem}[Imported input: all-length $\ENP$ formula correlation bound~\cite{acn2026formulas}]
+\label{thm:enp-formula-input}
+There exist a~fixed total advice-free language $H \in \ENP$ and an~absolute constant $\Gamma > 0$ such that, for every fixed $\eps > 0$ and all sufficiently large $n$, every Boolean formula $Q\colon\bits^n\to\bits$ with at~most $n^{\Gamma F(n)}$ leaves satisfies
+\[ \rho(H_n, Q) \le 2^{-n^{1-\eps}}. \]
+\end{theorem}
+
+\section{Hard Accepting Tables, Amplification, and Sample-Certified Suffixes}
+\label{sec:toolkit}
+
+In~this section we~assemble the shared technical core behind all of~our oracle-free theorems.
+We~first deduce from \Cref{thm:protocol-input,thm:verifier-input} that every accepting table in~$W_h$ simultaneously resists both wide-gate circuits of~height $\Omega(F(h))$ and binary circuits of~depth $\Omega(F(h)\log h)$ for infinitely many~$h$.
+We~then prove the amplification, Nisan--Wigderson sampling, and suffix-consistency lemmas simultaneously for binary depth and log-circuit-size.
+
+\subsection{Minimum Hardness of~All Accepting Tables}
+
+Define $k_{\mathrm{rat}}(h) = \lfloor\Lambda_3(h)\rfloor$ and $A_{\mathrm{rat}}(i) = \lfloor 2^i / i\rfloor$ for $i \in \pos$.
+For each $h \in \pos$ with $p = h + C_0\lceil\log(h+1)\rceil$, set
+\[ \mu_h = \left\lfloor\frac{\log p}{8}\right\rfloor, \qquad m_h = 2^{\mu_h}, \qquad t_h = 2^{\lfloor(\log p)/32\rfloor}, \qquad R_h = \lceil\log\log t_h\rceil, \qquad \lambda_h = \left\lfloor\frac{\alpha_P R_h}{\log R_h}\right\rfloor, \]
+where $\alpha_P > 0$ is~the absolute constant of~\Cref{thm:protocol-input}.
+Observe that $A_{\mathrm{rat}}(i) = \lfloor 2^i / i\rfloor$ satisfies $A_{\mathrm{rat}}(1) = 2$, $A_{\mathrm{rat}}(2) = 2$, $A_{\mathrm{rat}}(3) = 2$, $A_{\mathrm{rat}}(4) = 4$, $A_{\mathrm{rat}}(5) = 6$, is~nondecreasing, and satisfies $A_{\mathrm{rat}}(i+1) \le 2 A_{\mathrm{rat}}(i)$ for all $i \ge 1$.
+
+\begin{lemma}[Minimum wide-gate and depth hardness of~all accepting tables]
+\label{lem:min-witness}
+Let $k_{\mathrm{rat}}(h) = \lfloor\Lambda_3(h)\rfloor$ and $A_{\mathrm{rat}}(i) = \lfloor 2^i / i\rfloor$.
+There are absolute constants $\alpha' = \alpha_P/2 > 0$ and $\alpha > 0$ such that for infinitely many $h \in \pos$, the set $W_h$ of~\Cref{thm:verifier-input} is~nonempty and every $w \in W_h$ simultaneously satisfies:
+\begin{enumerate}[label=(\arabic*)]
+\item $w \notin \mathcal{G}_p(m_h, \lambda_h)$ and $L_{m_h}(w) > \alpha' A_{\mathrm{rat}}(k_{\mathrm{rat}}(h))$, where $\frac{\log h}{8} - 1 \le \mu_h \le \frac{\log h}{8} + 1$;
+\item $D(w) \ge \alpha A_{\mathrm{rat}}(k_{\mathrm{rat}}(h))\log h$ (and in~particular $D(w) \ge (\alpha/3) F(h)\log h$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We~first show that any table $w \in \mathcal{G}_p(m_h, \lambda_h)$ satisfies the communication hypothesis of~\Cref{thm:verifier-input}(2) for large~$h$.
+Let $w'$ be~any restriction of~$w$ obtained by~fixing its type-identifier bits.
+Replacing those variables by~constants preserves level and fan-in, so~$w' \in \mathcal{G}(m_h, \lambda_h)$.
+Unfolding the circuit for $w'$ into a~tree and inserting single-input identity gates where needed gives a~tree of~depth at~most~$\lambda_h$ with gates of~fan-in between~$1$ and~$m_h$.
+Since $\log m_h \le (\log p)/8 \le 4\log t_h + 4 \le R_h \log t_h$ for all sufficiently large~$h$, we~have $2 \le m_h \le t_h^{R_h}$.
+Applying \Cref{thm:protocol-input} with $t = t_h$ and $m = m_h$ gives, for every family of~$t_h$ disjoint hidden blocks, a~deterministic public-answer communication protocol for $w'$ using at~most
+\[ m_h t_h^2 + t_h \le p^{1/8} p^{1/16} + p^{1/32} \le \lfloor\sqrt{p}\rfloor \]
+bits for all sufficiently large~$h$.
+By~\Cref{thm:verifier-input}(2), it~follows that there are infinitely many $h \in \pos$ such that $W_h \neq \varnothing$ and no~$w \in W_h$ lies in~$\mathcal{G}_p(m_h, \lambda_h)$.
+
+Next, we~lower-bound $\lambda_h$ and $D(w)$ for large~$h$.
+Since $\log h \le \log p \le \log h + 1$ eventually, the stated bounds on~$\mu_h$ are immediate.
+Moreover, $\log t_h \ge (\log p)/32 - 1 \ge (\log p)/64$, so~$R_h = \lceil\log\log t_h\rceil \ge \Lambda_2(p) - 6 \ge \Lambda_2(h) - 6$.
+Because $x/\log x$ is~increasing for $x \ge e$ and $2^{k_{\mathrm{rat}}(h)} \le \Lambda_2(h)$, we~obtain $A_{\mathrm{rat}}(k_{\mathrm{rat}}(h)) \le F(h)$ and
+\[ \frac{R_h}{\log R_h} \ge \frac{\Lambda_2(h) - 6}{\log\Lambda_2(h)} = F(h) - \frac{6}{\Lambda_3(h)} \ge A_{\mathrm{rat}}(k_{\mathrm{rat}}(h)) - 1 \]
+for all large~$h$.
+Consequently $\lambda_h \ge \alpha_P\left(A_{\mathrm{rat}}(k_{\mathrm{rat}}(h)) - 1\right) - 1 \ge (\alpha_P/2) A_{\mathrm{rat}}(k_{\mathrm{rat}}(h))$ once $A_{\mathrm{rat}}(k_{\mathrm{rat}}(h)) \ge 2 + 2/\alpha_P$.
+Thus $w \notin \mathcal{G}_p(m_h, \lambda_h)$ implies $L_{m_h}(w) > \lambda_h \ge \alpha' A_{\mathrm{rat}}(k_{\mathrm{rat}}(h))$, proving~(1).
+
+Finally, any binary circuit of~depth~$d$ can be~unfolded to~a~binary tree, padded with identity gates to~depth $\mu_h\lceil d/\mu_h\rceil$, and grouped in~bands of~$\mu_h$ consecutive binary levels into a~tree of~$\lceil d/\mu_h\rceil$ levels of~gates of~fan-in at~most $2^{\mu_h} = m_h$.
+Hence $D(w) \le \mu_h \lambda_h$ implies $w \in \mathcal{G}_p(m_h, \lambda_h)$.
+Therefore every $w \in W_h$ with $w \notin \mathcal{G}_p(m_h, \lambda_h)$ satisfies $D(w) > \mu_h \lambda_h \ge \alpha A_{\mathrm{rat}}(k_{\mathrm{rat}}(h))\log h$ for $\alpha = \alpha_P/20$ and all large~$h$, since $\mu_h \ge (\log h)/10$ eventually.
+Because $F(h) \le 2^{k_{\mathrm{rat}}(h)+1}/k_{\mathrm{rat}}(h) \le 3 A_{\mathrm{rat}}(k_{\mathrm{rat}}(h))$ for large~$h$, the parenthetical bound follows as~well.
+\end{proof}
+
+\subsection{Amplification, Sampling, and Suffix Soundness in~Depth and Size}
+
+To~avoid repeating the same arguments for binary depth and for unrestricted circuit size, we~prove the amplification, sampling, and consistency lemmas simultaneously for the two complexity measures
+\[ \mathcal{C}_0(f) = D(f), \qquad \mathcal{C}_1(f) = \log\left(1 + S(f)\right). \]
+Throughout this subsection, fix a~mode $\sigma \in \{0, 1\}$, write $\mathcal{C} = \mathcal{C}_\sigma$, and write $\mathcal{C}_*(P) = \max_{j \in [B]} \mathcal{C}(P^{(j)})$ for a~map $P$ with $B$~Boolean output bits.
+
+Let $K$ be~a~finite field of~order $2^B$ represented in~a~fixed binary linear basis, where $B \le 3s$ and $2^B - 1 \ge s + 1$.
+For a~polynomial $P\colon K^s \to K$ of~total degree at~most~$s$, define the inner-product Boolean function $\Phi_P\colon K^s \times \bits^B \to \bits$ by
+\[ \Phi_P(z, y) = \langle P(z), y \rangle_{\F_2}. \]
+For any Boolean function $\Phi$ and integer $t \ge 1$, let $\Phi^{\oplus t}$ denote the XOR of~$\Phi$ evaluated on~$t$ independent input blocks.
+
+\begin{lemma}[Amplification and polynomial recovery]
+\label{lem:amplify}
+There is~an~absolute integer $K_1 \ge 1$ such that for $\sigma \in \{0, 1\}$, every field $K$ and polynomial $P\colon K^s \to K$ as~above, every integer $e \ge 1$, $t_s(e) = 512(e+1)(s+1)^2$, and every Boolean function $Q$ on~$t_s(e)$ blocks of~$(s+1)B$ bits,
+\begin{equation}
+\label{eq:xor-amplify}
+\rho\left(\Phi_P^{\oplus t_s(e)}, Q\right) > 2^{-e} \implies \mathcal{C}_*(P) \le \mathcal{C}(Q) + K_1\left(e + \log(s+1)\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We~first show that an~almost-exact predictor for $\Phi_P$ yields exact computation of~$P$.
+Put $\delta_s = 1/\left(128(s+1)^2\right)$, and suppose a~Boolean function $Q_0\colon K^s \times \bits^B \to \bits$ satisfies $\Pr[\Phi_P(z,y) \neq Q_0(z,y)] \le \delta_s$ under the uniform distribution.
+Fix $z \in K^s$, sample a~uniform direction $v \in K^s$, and choose $s+1$ fixed distinct nonzero scalars $\tau_1, \dots, \tau_{s+1} \in K \setminus \{0\}$ (possible since $|K| - 1 \ge s + 1$).
+For each $\tau_r$ and each bit index $j \in [B]$, sample a~uniform mask $y_{r,j} \in \bits^B$ and estimate the $j$-th bit of~$P(z + \tau_r v)$ by~$Q_0(z + \tau_r v, y_{r,j}) \oplus Q_0(z + \tau_r v, y_{r,j} \oplus e_j)$, where $e_j$ is~the $j$-th standard basis vector.
+Every single query to~$Q_0$ is~marginally uniform, so~by~a~union bound the probability that any of~the $2B(s+1)$ queries errs is~at~most $2B(s+1)\delta_s \le 6s(s+1)/\left(128(s+1)^2\right) < 1/8$.
+When all queries succeed, interpolating the degree-$\le s$ line polynomial $X \mapsto P(z + Xv)$ at~$X = 0$ recovers $P(z)$ exactly.
+For fixed randomness, each query argument is~a~coordinatewise translation of~$z$ (implemented by~substituting literals and constants), and interpolation at~$0$ is~a~fixed $\F_2$-linear map on~$(s+1)B$ bits.
+Repeating the procedure independently $O(sB + 1)$ times, the Chernoff bound and a~union bound over all $2^{sB}$ points $z \in K^s$ show that there is~a~fixing of~the randomness for which a~strict majority of~the repetitions recovers every output bit of~$P(z)$ correctly for every~$z$.
+Computing bitwise majority of~$O(sB+1)$ bits and fixed $\F_2$-linear maps adds $O(\log(s+1))$ binary depth in~mode $\sigma = 0$, and multiplies $1 + S(Q_0)$ by~a~factor $(s+1)^{O(1)}$ in~mode $\sigma = 1$.
+Hence $\mathcal{C}_*(P) \le \mathcal{C}(Q_0) + O(\log(s+1))$.
+
+We~now pass from correlation greater than $2^{-e}$ on~$t = t_s(e)$ blocks to~error at~most~$\delta_s$ on~one block via hard-core minimax.
+Set $\lambda = \delta_s / 2$, $\eta = 2^{-e-1}$, and let $\nu$ be~the uniform probability distribution on~$K^s \times \bits^B$.
+Consider the convex polytope $\mathcal{M}$ of~all probability measures $\mu$ on~$K^s \times \bits^B$ satisfying $\lambda\mu \le \nu$ pointwise, and let $\mathcal{P}$ be~the finite set of~all single-block predictors $Q_1$ with $\mathcal{C}(Q_1) \le \mathcal{C}(Q)$.
+Note that $\mathcal{P}$ is~closed under restriction and under complementation (negating the output gate or~literal does not increase $D$ or~$S$).
+Suppose first that some $\mu \in \mathcal{M}$ satisfies $\left|\E_{(z,y)\sim\mu}\left[(-1)^{\Phi_P(z,y) + Q_1(z,y)}\right]\right| \le \eta$ for every $Q_1 \in \mathcal{P}$.
+Write $\nu = \lambda\mu + (1-\lambda)\nu'$ for a~probability measure $\nu'$ and expand the product distribution $\nu^{\otimes t}$.
+In~every mixture term where at~least one block is~drawn from~$\mu$, fixing all remaining blocks leaves a~single-block restriction of~$Q$ lying in~$\mathcal{P}$ and hence gives absolute correlation at~most~$\eta$.
+The single all-$\nu'$ term has weight $(1-\lambda)^t \le \exp(-\lambda t) = \exp(-2(e+1)) \le 2^{-e-1}$.
+Thus $\rho(\Phi_P^{\oplus t}, Q) \le \eta + (1-\lambda)^t \le 2^{-e}$, contradicting the hypothesis.
+
+Therefore, by~the minimax theorem for the finite game between $\mathcal{P}$ and the vertices of~$\mathcal{M}$ (using closure of~$\mathcal{P}$ under complementation to~drop absolute values), there is~a~distribution $\mathcal{D}$ over $\mathcal{P}$ such that $\E_{Q_1\sim\mathcal{D}}\E_{(z,y)\sim\mu}\left[(-1)^{\Phi_P(z,y)+Q_1(z,y)}\right] > \eta$ for every $\mu \in \mathcal{M}$.
+The set $B_{\mathrm{bad}}$ of~points $(z,y)$ where $\E_{Q_1\sim\mathcal{D}}\left[(-1)^{\Phi_P(z,y)+Q_1(z,y)}\right] \le \eta$ must have uniform mass strictly less than $\lambda$, since otherwise conditioning $\nu$ on~$B_{\mathrm{bad}}$ would yield a~measure in~$\mathcal{M}$ violating the minimax bound.
+For every point outside $B_{\mathrm{bad}}$, the majority of~$k_{\mathrm{maj}}$ independent draws from $\mathcal{D}$ errs with probability at~most $\exp(-k_{\mathrm{maj}}\eta^2/2)$ by~Hoeffding's inequality.
+Taking an~odd integer $k_{\mathrm{maj}} = O(\eta^{-2}\log(1/\delta_s))$ so~that $\exp(-k_{\mathrm{maj}}\eta^2/2) < \delta_s/2$, the expected uniform error of~the majority is~strictly below $\lambda + \delta_s/2 = \delta_s$.
+Fixing a~successful tuple of~$k_{\mathrm{maj}}$ predictors produces $Q_0$ with uniform error below $\delta_s$ and $\mathcal{C}(Q_0) \le \mathcal{C}(Q) + O(e + \log(s+1))$: in~mode~$\sigma = 0$, carry-save majority adds $O(\log k_{\mathrm{maj}}) = O(e + \log(s+1))$ depth; in~mode~$\sigma = 1$, polynomial-size majority multiplies $1 + S(Q)$ by~$2^{O(e)}(s+1)^{O(1)}$.
+Combining this with the first part proves~\eqref{eq:xor-amplify}.
+\end{proof}
+
+Next, we~use any explicit table $w\colon\bits^p\to\bits$ to~enumerate a~Nisan--Wigderson~\cite{NW94} sample multiset fooling all tests of~complexity below $\mathcal{C}(w)$.
+
+\begin{lemma}[Nisan--Wigderson samples from an~explicit table]
+\label{lem:sample}
+There is~an~absolute constant $K_5 \ge 1$ with the following property.
+Let $p = h + C_0\lceil\log(h+1)\rceil$ as~in~\Cref{thm:verifier-input}, and let $M = M(h) \ge 1$ satisfy $\log M = o(p)$.
+From any explicit $2^p$-bit table $w\colon\bits^p\to\bits$, one can deterministically enumerate a~multiset of~$M$-bit strings in~time $2^{h^{20}}$ for all sufficiently large~$h$ such that, for $\sigma \in \{0, 1\}$ and every Boolean test $Q\colon\bits^M\to\bits$,
+\begin{equation}
+\label{eq:nw-sample}
+\left|\Pr_{\mathrm{samples}}[Q = 1] - \Pr_{\mathrm{uniform}}[Q = 1]\right| > \frac{1}{8} \implies \mathcal{C}(w) \le \mathcal{C}(Q) + K_5\left(\log(M+1) + \log(p+1)\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $B_p = \lceil\log(p+2)\rceil$ and construct the finite field $K_p$ of~order $2^{B_p}$ by~exhaustive search for an~irreducible polynomial of~degree $B_p$ over $\F_2$ (in~time $\poly(h)$).
+Let $P\colon K_p^p \to K_p$ be~the multilinear extension of~$w$, defined by
+\[ P(z_1, \dots, z_p) = \sum_{a \in \bits^p} w(a) \prod_{j=1}^{p} \left(a_j z_j + (1 - a_j)(1 - z_j)\right). \]
+On~Boolean inputs $x \in \bits^p$, $P(x) = w(x) \in \{0_{K_p}, 1_{K_p}\}$, so~taking a~coordinate where $1_{K_p}$ has bit~$1$ gives $\mathcal{C}(w) \le \mathcal{C}_*(P)$.
+Put $e' = \lceil\log(16M)\rceil$ and consider the amplified function $g_{\mathrm{nw}} = \Phi_P^{\oplus t_p(e')}$ on~$v = t_p(e')(p+1)B_p$ input bits.
+Since $e' = o(p)$, we~have $v \le h^6$ for all sufficiently large~$h$.
+
+Let $r_{\mathrm{grid}} = \lceil\log v\rceil$, so~$2^{r_{\mathrm{grid}}} \ge v$, and find an~irreducible polynomial defining the field $\F_{2^{r_{\mathrm{grid}}}}$ in~time $\poly(h)$.
+Consider a~binary grid of~$v$ rows and $2^{r_{\mathrm{grid}}}$ columns, indexing the rows by~$v$ distinct elements of~$\F_{2^{r_{\mathrm{grid}}}}$.
+Since $2^{r_{\mathrm{grid}}(e'+1)} \ge 2^{e'+1} > M$, take the lexicographically first $M$ univariate polynomials of~degree at~most~$e'$ over $\F_{2^{r_{\mathrm{grid}}}}$; their graphs are $M$ subsets of~$v$ grid cells each, any two intersecting in~at~most~$e'$ cells.
+For every binary filling of~the $v \cdot 2^{r_{\mathrm{grid}}} \le 2v^2 \le 2h^{12}$ grid cells, output the $M$-bit string whose $j$-th bit is~$g_{\mathrm{nw}}$ evaluated on~the $j$-th graph in~row order.
+Each evaluation of~$P$ sums $2^p$ multilinear terms using the explicit table~$w$, taking time $2^{O(h)}$ per filling; hence enumerating the entire multiset takes time at~most $2^{2h^{12}} \cdot 2^{O(h)} \le 2^{h^{20}}$ for large~$h$.
+
+Suppose $Q\colon\bits^M\to\bits$ violates the bound on~the left-hand side of~\eqref{eq:nw-sample}.
+Consider the standard hybrid distributions replacing uniform independent bits by~the graph outputs of~$g_{\mathrm{nw}}$ from left to~right.
+By~the triangle inequality, some step $i \in [M]$ changes the expectation of~$Q$ by~strictly more than $1/(8M)$ in~absolute value.
+Fix all grid cells outside graph~$i$ and all independent suffix bits $i+1, \dots, M$ so~as~to~preserve this absolute difference, leaving the $v$~bits $z \in \bits^v$ on~graph~$i$ uniformly random.
+Each earlier graph output $y_j(z)$ ($j < i$) now depends on~at~most $e'$ bits of~$z$.
+Computing $y_j(z)$ via its disjunctive normal form takes depth $O(e'+1)$ in~mode $\sigma = 0$ and at~most $O((e'+1)2^{e'})$ gates in~mode $\sigma = 1$ (sharing each output wire).
+Let $Q_0(z)$ and $Q_1(z)$ be~the resulting functions obtained by~substituting $y_1(z), \dots, y_{i-1}(z)$ into~$Q$ and fixing slot~$i$ to~$0$ and~$1$, respectively.
+Then $\mathcal{C}(Q_\beta) \le \mathcal{C}(Q) + O(e' + 1)$ for $\beta \in \bits$: in~mode~$\sigma = 0$, depth increases by~$O(e'+1)$; in~mode~$\sigma = 1$, $S(Q_\beta) \le S(Q) + M \cdot O((e'+1)2^{e'}) = S(Q) + (M+1)^{O(1)}$, so~$\log(1 + S(Q_\beta)) \le \log(1 + S(Q)) + O(\log(M+1))$.
+Moreover, the mean change at~step~$i$ equals
+\[ \E_{z}\left[Q_0 + g_{\mathrm{nw}}(Q_1 - Q_0) - \frac{Q_0 + Q_1}{2}\right] = \frac{1}{4}\E_{z}\left[(-1)^{g_{\mathrm{nw}}+Q_1} - (-1)^{g_{\mathrm{nw}}+Q_0}\right]. \]
+Hence $\max\{\rho(g_{\mathrm{nw}}, Q_0), \rho(g_{\mathrm{nw}}, Q_1)\} > 1/(4M) > 2^{-e'}$.
+Applying \Cref{lem:amplify} with $s = p$ and $e = e' = \lceil\log(16M)\rceil$ gives $\mathcal{C}(w) \le \mathcal{C}_*(P) \le \mathcal{C}(Q) + O(\log(M+1) + \log(p+1))$, establishing~\eqref{eq:nw-sample}.
+\end{proof}
+
+Now let $P_1, \dots, P_s\colon K^s \to K$ be~any polynomial sequence produced by~\Cref{thm:chen-pspace}, with field dimension $s \le B \le 3s$, coordinates $a_j \in [s]$, and operations $S_j\colon K^3 \to K$ satisfying~\eqref{eq:chen-self-red}.
+By~\Cref{thm:chen-pspace}(2)--(3), there is~an~absolute constant $K_7 \ge 1$ such that for $\sigma \in \{0, 1\}$,
+\begin{equation}
+\label{eq:chen-drop}
+\mathcal{C}_*(P_s) \le K_7 \log(s+1), \qquad \mathcal{C}_*(P_j) \le \mathcal{C}_*(P_{j+1}) + K_7 \log(s+1) \qquad (1 \le j < s).
+\end{equation}
+Indeed, in~mode $\sigma = 0$, $P_s$ and each $S_j$ have binary depth $O(\log(s+1))$; in~mode $\sigma = 1$, computing the two $B$-bit evaluations $P_{j+1}(z_{a_j\leftarrow 0})$ and $P_{j+1}(z_{a_j\leftarrow 1})$ and applying the polynomial-size circuit for $S_j$ multiplies $1 + S_*(P_{j+1})$ by~a~factor polynomial in~$s+1$.
+
+\paragraph{The suffix consistency test.}
+Fix an~index $i \in [s]$, a~point $z \in K^s$, an~integer threshold $d \ge 1$, and proposed descriptions $A_i, \dots, A_s\colon K^s \to K$ on~$sB$ input bits.
+In~mode $\sigma = 0$, each $A_j$ is~specified by~$B$ binary formulas of~depth at~most~$d$ (each having at~most $2^{d+1}$ nodes).
+In~mode $\sigma = 1$, each $A_j$ is~specified by~$B$ unrestricted circuits of~at~most $2^d - 1$ gates each.
+Given $M = sB$ random bits parsed as~independent uniform field elements $u_i, \dots, u_{s-1} \in K$ (ignoring spare bits), set $z_i = z$ and $z_{j+1} = (z_j)_{a_j \leftarrow u_j}$ for $i \le j < s$.
+At~each stage $j \in \{i, \dots, s-1\}$, let $R_j(X)$ be~the unique univariate polynomial of~degree at~most~$s$ over $K$ interpolating $X \mapsto A_{j+1}((z_j)_{a_j \leftarrow X})$ at~$s+1$ fixed distinct field elements of~$K$ including $0$ and~$1$.
+The \emph{suffix consistency test} $Q_{\mathrm{test}}\colon\bits^M\to\bits$ accepts if~and only if
+\begin{equation}
+\label{eq:suffix-check}
+A_j(z_j) = S_j\left((z_j)_{a_j}, R_j(0), R_j(1)\right) \quad\text{and}\quad R_j(u_j) = A_{j+1}(z_{j+1}) \qquad (i \le j < s),
+\end{equation}
+together with the terminal check $A_s(z_s) = P_s(z_s)$.
+
+\begin{lemma}[Soundness of~sample-certified suffixes]
+\label{lem:suffix-sound}
+There are absolute constants $K_T \ge 1$ and $K_9 = K_T + 3K_5$ with the following properties for $\sigma \in \{0, 1\}$.
+\begin{enumerate}[label=(\arabic*)]
+\item If~$A_j = P_j$ for all $i \le j \le s$, then $Q_{\mathrm{test}}$ accepts every random string in~$\bits^M$.
+\item If~$A_i(z) \neq P_i(z)$, then $Q_{\mathrm{test}}$ accepts a~uniformly random string in~$\bits^M$ with probability at~most $s^2 / |K|$.
+\item Viewed as~a~Boolean function of~its $M = sB$ random bits (for fixed descriptions $A_i, \dots, A_s$ and fixed $z$), $Q_{\mathrm{test}}$ satisfies $\mathcal{C}(Q_{\mathrm{test}}) \le d + K_T\log(s+1)$.
+On~explicit descriptions, $Q_{\mathrm{test}}$ can be~evaluated deterministically in~time polynomial in~$s$ and $2^d$.
+\item For all sufficiently large~$h$, if~$s \ge 8$, $\log(sB) = o(p)$, and $Q_{\mathrm{test}}$ accepts on~every Nisan--Wigderson sample of~\Cref{lem:sample} from a~table $w\colon\bits^p\to\bits$ while $A_i(z) \neq P_i(z)$, then
+\begin{equation}
+\label{eq:sound-bound}
+\mathcal{C}(w) \le d + K_9\left(\log(s+1) + \log(p+1)\right).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), when $A_j = P_j$ for all $j \ge i$, the true line restriction $X \mapsto P_{j+1}((z_j)_{a_j\leftarrow X})$ has degree at~most~$s$, so~its degree-$\le s$ interpolant $R_j(X)$ coincides with it~everywhere; hence both equalities in~\eqref{eq:suffix-check} hold by~\eqref{eq:chen-self-red}, and $A_s(z_s) = P_s(z_s)$.
+
+For~(2), suppose $A_i(z_i) \neq P_i(z_i)$.
+If~$i = s$, the terminal test rejects with probability~$1$.
+Otherwise, for any stage $j \in \{i, \dots, s-1\}$, condition on~the earlier coins $u_i, \dots, u_{j-1}$ and assume $A_j(z_j) \neq P_j(z_j)$.
+If~the first equality in~\eqref{eq:suffix-check} holds, then~\eqref{eq:chen-self-red} implies that $R_j(0)$ or~$R_j(1)$ differs from $P_{j+1}((z_j)_{a_j\leftarrow 0})$ or~$P_{j+1}((z_j)_{a_j\leftarrow 1})$, so~$R_j(X)$ differs from the true degree-$\le s$ line polynomial $X \mapsto P_{j+1}((z_j)_{a_j\leftarrow X})$.
+Consequently they agree on~at~most~$s$ values of~the still uniform $u_j \in K$.
+Outside those at~most~$s$ values, either the second equality $R_j(u_j) = A_{j+1}(z_{j+1})$ fails, or~$A_{j+1}(z_{j+1}) \neq P_{j+1}(z_{j+1})$ propagates the error to~stage $j+1$.
+Since the terminal test catches any surviving error at~stage~$s$, a~union bound over the at~most~$s$ stages bounds the acceptance probability by~$s^2/|K|$.
+
+For~(3), every coordinate of~every queried point $z_j$ and $(z_j)_{a_j\leftarrow X}$ is~either a~fixed constant (from~$z$ or~the fixed interpolation points) or~a~copy of~the latest random field element replacing that coordinate.
+All $O(s^2)$ evaluations of~the descriptions $A_i, \dots, A_s$ therefore occur in~parallel on~literals and constants of~the random bits, followed by~uniform $\cc{TC}^0$ interpolation, evaluation of~$S_j$ and~$P_s$, equality tests, and a~conjunction (\Cref{thm:chen-pspace}(2)--(3)).
+In~mode~$\sigma = 0$, this adds $O(\log(s+1))$ depth; in~mode~$\sigma = 1$, taking $\poly(s)$ parallel copies of~$2^d$-bounded circuits together with $\poly(s)$ extra gates yields $1 + S(Q_{\mathrm{test}}) \le (s+1)^{O(1)} 2^d$, so~$\mathcal{C}_1(Q_{\mathrm{test}}) \le d + O(\log(s+1))$.
+Direct evaluation on~explicit descriptions runs in~time $\poly(s, 2^d)$.
+
+For~(4), since $B \ge s \ge 8$, the uniform acceptance probability is~at~most $s^2 2^{-s} \le 1/4$, whereas the sample acceptance probability is~$1$.
+The difference exceeds~$1/8$, so~\Cref{lem:sample} with $M = sB$ and~(3) give
+\[ \mathcal{C}(w) \le d + K_T\log(s+1) + K_5\left(\log(sB+1) + \log(p+1)\right) \le d + (K_T + 3K_5)\left(\log(s+1) + \log(p+1)\right), \]
+using $sB + 1 \le 3s^2 + 1 \le (s+1)^3$.
+\end{proof}
+
+Crucially, \Cref{lem:suffix-sound}(4) holds for \emph{every} table $w$, every starting point~$z$, and every fixed tuple $(A_i,\dots,A_s)$---even one chosen after inspecting $w$ and the input---provided the same tuple is~tested across all samples from~$w$.
+
+\paragraph{The depth-hard diagonal.}
+To~instantiate \Cref{thm:chen-pspace} for binary depth in~\Cref{sec:scale-transfer,sec:single-valued}, for each $b \in \pos$ let $J_b\colon\bits^{10b}\to\bits$ be~the lexicographically first truth table on~$10b$ bits satisfying $\rho(J_b, G) \le 2^{-b}$ for every Boolean function $G\colon\bits^{10b}\to\bits$ with $D(G) \le b$ (or~the all-zero function if~none exists).
+Unfolding a~depth-$b$ circuit gives a~tree of~at~most $2^{b+1}$ nodes, so~there are at~most $2^{O(2^b\log(b+1))}$ distinct functions of~depth at~most~$b$ on~$10b$ bits.
+For each fixed~$G$, Hoeffding's inequality bounds the probability that a~uniformly random table violates $\rho(J_b, G) \le 2^{-b}$ by~$2\exp(-2^{8b-1})$, so~a~union bound guarantees that a~valid table $J_b$ exists for all sufficiently large~$b$.
+The padded language evaluating $J_b$ on~the first $10b$ bits at~length $2^{10b}$ (and returning~$0$ at~all other lengths) belongs to~$\cc{PSPACE}$, because enumerating candidate tables and depth-$b$ formulas and summing agreements takes space polynomial in~$2^{10b}$.
+Applying \Cref{thm:chen-pspace} to~this fixed language yields an~integer $C \ge 1$, parameter $s(b) < 2^{Cb}$, field $K$ of~dimension $B \in [s, 3s]$, and polynomials $P_1, \dots, P_s\colon K^s \to K$ with $P_1(z(x)) = J_b(x)$ for $x \in \bits^{10b}$ (padded with zeros to~length~$2^{10b}$).
+
+\section{General Scale Transfer and Oracle-Free Formula Separations}
+\label{sec:scale-transfer}
+
+We~now prove the general scale-transfer theorem turning any minimum witness depth bound into an~average-case lower bound for oracle-free nondeterministic time, and instantiate it~at~the ratio scale $F = \Lambda_2/\Lambda_3$ to~establish \Cref{thm:intro-ratio}.
+
+\subsection{Scales, Rates, and the Scale-Transfer Theorem}
+
+\begin{definition}[Scale, rate, and table hypothesis]
+\label{def:scale}
+A~\emph{scale} is~a~quadruple $(\Psi, k, A, \Delta)$ satisfying:
+\begin{enumerate}[label=(S\arabic*)]
+\item $k\colon\pos\to\pos$ is~nondecreasing and unbounded, $k(h) \le h$, and $k(h)$ is~computable in~time polynomial in~$h$.
+\item $A\colon\pos\to\pos$ is~nondecreasing and unbounded, and $A(i)$ is~computable in~time polynomial in~$i$ (with binary output).
+\item $\Psi\colon\pos\to[1,\infty)$ satisfies $A(k(h)) \le \Psi(h)$ for all sufficiently large~$h$.
+\item $\Delta \ge 1$ is~a~real number such that, for every real $K_{\mathrm{len}} \ge 1$, there is~$h_K$ such that every $h \ge h_K$ and every integer $N$ with $h \le N \le 2^{K_{\mathrm{len}}\Psi(h)\log h}$ satisfy
+\[ k(N) \le k(h) + 1 \qquad\text{and}\qquad \Psi(N) \le \Delta\, A(k(h)). \]
+\item $\Psi(N)\log\log N = o(\log N)$.
+\end{enumerate}
+Given a~scale and an~integer $q_0 \ge 1$, a~\emph{$q_0$-rate} is~a~nondecreasing function $r\colon\pos\to\pos$, computable in~polynomial time on~unary input with binary output, such that
+\[ r(i) \le A(i), \qquad r(i+1) \le 2r(i) \quad (i \in \pos), \qquad\text{and}\qquad r(i) \ge q_0 \quad\text{for all sufficiently large } i. \]
+For a~$q_0$-rate $r$, we~set $R(N) = r(k(N))$.
+Finally, for a~scale and a~real $\alpha > 0$, the \emph{table hypothesis} $\mathsf{T}(\alpha)$ asserts that for infinitely many $h \in \pos$,
+\[ W_h \neq \varnothing \qquad\text{and}\qquad D(w) \ge \alpha\, A(k(h))\log h \quad\text{for every } w \in W_h. \]
+Such integers $h$ are called \emph{good}.
+\end{definition}
+
+Condition~(S4) is~often easiest to~verify via the following criterion.
+
+\begin{lemma}[Criterion for~(S4)]
+\label{lem:scale-criterion}
+Assume (S1)--(S3), and suppose there are constants $C_\Psi, C_A \ge 1$ such that $\Psi(N) \le C_\Psi A(k(N))$ for all large $N$ and $A(i+1) \le C_A A(i)$ for all $i \in \pos$.
+If~for every $K_{\mathrm{len}} \ge 1$, all sufficiently large $h$ and all $N$ with $h \le N \le 2^{K_{\mathrm{len}}\Psi(h)\log h}$ satisfy $k(N) \le k(h) + 1$, then~(S4) holds with $\Delta = C_\Psi C_A$.
+\end{lemma}
+
+\begin{proof}
+Since $A$ is~nondecreasing, $\Psi(N) \le C_\Psi A(k(N)) \le C_\Psi A(k(h)+1) \le C_\Psi C_A A(k(h))$.
+\end{proof}
+
+We~now state and prove the general scale-transfer theorem.
+
+\begin{theorem}[Scale-transfer theorem]
+\label{thm:scale-transfer}
+Let $(\Psi, k, A, \Delta)$ be~a~scale and let $\alpha > 0$.
+Assume $\mathsf{T}(\alpha)$.
+Then there exist an~integer $q_0 \ge 1$ and a~real $c > 0$, depending only on~$\alpha$, $\Delta$, and the absolute constants of~\Cref{sec:prelims,sec:toolkit}, with the following properties.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{Rates.} For every $q_0$-rate $r$, writing $R(N) = r(k(N))$, there exist one total advice-free, oracle-free language
+\[ U \in \NTIME\left[2^{N^{R(N)/\Psi(N)}}\right] \]
+and one infinite set $I$ of~lengths such that, for every $N \in I$, simultaneously for every Boolean function $G\colon\bits^N\to\bits$ with $D(G) \le c\sqrt{R(N)}\log N$ or~with $L(G) \le N^{c\sqrt{R(N)}}$,
+\begin{equation}
+\label{eq:scale-corr}
+\rho(U_N, G) \le N^{-c\sqrt{R(N)}}.
+\end{equation}
+\item \emph{Arbitrary computable numerators.} For every nondecreasing unbounded total computable function $f\colon\pos\to\pos$, there exist one total advice-free, oracle-free language $U \in \NTIME[2^{N^{f(N)/\Psi(N)}}]$ and one infinite set $I$ of~lengths such that, for every fixed $a > 0$ and all sufficiently large $N \in I$, every formula $G\colon\bits^N\to\bits$ with $L(G) \le N^a$ satisfies $\rho(U_N, G) \le N^{-a}$.
+In~particular,
+\[ \NTIME\left[2^{N^{f(N)/\Psi(N)}}\right] \not\subseteq \NCone. \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We~first fix the explicit constants and construct the two-length nondeterministic machine for part~(a).
+Fix a~rational number $\gamma$ with $\alpha/8 \le \gamma < \alpha/4$, let $C \ge 1$ be~the constant of~\Cref{thm:chen-pspace} for the padded $J_b$ language, set $J = 12(C+1)$ and $\kappa = \max\{64, \lceil 22\Delta\rceil\}$, and define
+\[ q_0 = \left\lceil\left(\frac{64 C\kappa(K_1 + K_7 + K_9)}{\gamma}\right)^2\right\rceil, \qquad c_0 = \min\left\{\frac{1}{6},\, \frac{\gamma}{96 K_1 \kappa J}\right\}, \qquad c = \frac{c_0}{2K_B}, \]
+where $K_B, K_1, K_7, K_9$ are the absolute constants from \Cref{lem:balancing,lem:amplify,lem:suffix-sound} and~\eqref{eq:chen-drop}.
+
+Given a~$q_0$-rate $r$, for each integer $h \ge 2$ define
+\[ H = A(k(h)), \quad q = r(k(h)), \quad u = \lceil\log h\rceil, \quad a = \kappa u \lceil H/q \rceil, \quad b = a\lfloor\sqrt{q}\rfloor, \]
+\[ d = \lfloor\gamma H u\rfloor, \qquad e = \lfloor d/(4K_1)\rfloor, \qquad s = s(b). \]
+The \emph{valid lengths} associated with parameter~$h$ are
+\begin{equation}
+\label{eq:two-lengths}
+N_0(h) = 2\left(2^a + h\right), \qquad N_i(h) = 2\left(2^{Jb} + h\,2^{Cb} + i\right) + 1 \qquad (1 \le i \le s).
+\end{equation}
+We~fix a~constant cutoff $h_0$ large enough for all asymptotic inequalities below.
+
+We~now describe the advice-free, oracle-free nondeterministic machine deciding~$U$.
+On~an~input of~length $N$, the machine first decodes the format: for even $N$, it~writes $N/2 = 2^E + \mathrm{rem}$ with $0 \le \mathrm{rem} < 2^E$, sets $h = \mathrm{rem}$, computes $k(h), H, q, a$, and accepts the format if~$h \ge h_0$ and $E = a$; for odd $N$, it~writes $\lfloor N/2\rfloor = 2^E + \mathrm{rem}$ with $0 \le \mathrm{rem} < 2^E$, requires $J \mid E$, sets $b' = E/J$, splits $\mathrm{rem} = h\,2^{Cb'} + i$ with $0 \le i < 2^{Cb'}$, computes $k(h), H, q, a, b$ from~$h$, and accepts the format if~$h \ge h_0$, $b = b'$, and $1 \le i \le s(b)$ (computing $s(b)$ only after checking $b = b'$).
+All inputs of~invalid length are rejected immediately.
+At~a~valid even length $N_0(h)$, the machine guesses an~explicit $2^p$-bit table $w$, verifies $w \in W_h$ (\Cref{thm:verifier-input}(1)), reads the first $10b$ input bits $x'$, computes $z(x')$, guesses mode-$0$ descriptions $A_1, \dots, A_s$ of~depth at~most~$d$ (each formula having at~most $2^{d+1}$ nodes, syntax checked), runs the suffix consistency test~\eqref{eq:suffix-check} starting at~$i = 1$ and point~$z(x')$ on~every Nisan--Wigderson sample of~\Cref{lem:sample} from~$w$, and accepts if~and only if~every sample passes and $A_1(z(x')) = 1_K$.
+At~a~valid odd length $N_i(h)$ ($1 \le i \le s$), the machine guesses and verifies $w \in W_h$, reads the first $t_s(e)$ consecutive blocks $(z^{(\tau)}, y^{(\tau)})$ of~$(s+1)B$ input bits, guesses mode-$0$ descriptions $A_i, \dots, A_s$, runs the suffix consistency test at~every $z^{(\tau)}$ on~every sample from~$w$, and accepts if~and only if~all tests pass and $\bigoplus_{\tau=1}^{t_s(e)} \langle A_i(z^{(\tau)}), y^{(\tau)}\rangle_{\F_2} = 1$.
+All remaining input bits are ignored.
+Existence of~an~accepting branch defines a~total language $U$ at~all lengths, including non-good parameters~$h$.
+
+Next, we~verify the parameter bounds, unambiguous decoding, and running time for all $h \ge h_0$.
+Since $1 \le q \le H$, $\lceil x\rceil \le 2x$ for $x \ge 1$, and $\sqrt{q}/2 \le \lfloor\sqrt{q}\rfloor \le \sqrt{q}$, we~have
+\begin{equation}
+\label{eq:ab-bounds}
+\frac{\kappa H u}{q} \le a \le \frac{2\kappa H u}{q}, \qquad \frac{\kappa H u}{2\sqrt{q}} \le b \le \frac{2\kappa H u}{\sqrt{q}}, \qquad \frac{a\sqrt{q}}{2} \le b, \qquad b \ge a \ge \kappa u \ge 64u.
+\end{equation}
+Because $h \le 2^u \le 2^{a-1}$, $h < 2^b$, and $i \le s < 2^{Cb}$, we~have $h\,2^{Cb} + i < 2^{(C+1)b} < 2^{Jb-1}$.
+Thus the leading powers in~\eqref{eq:two-lengths} are unambiguous, distinct triples $(\text{parity}, h, i)$ yield distinct lengths, $N \ge h$, and
+\begin{equation}
+\label{eq:logN-bounds}
+a + 1 \le \log N_0(h) \le a + 2, \qquad Jb + 1 \le \log N_i(h) \le Jb + 2.
+\end{equation}
+By~\eqref{eq:ab-bounds}, \eqref{eq:logN-bounds}, and~(S3), every valid length~$N$ satisfies
+\[ a \le \log N \le Jb + 2 \le 2J\kappa H u + 2 \le 5J\kappa\,\Psi(h)\log h. \]
+Taking $h_0$ above the threshold of~(S4) for $K_{\mathrm{len}} = 5J\kappa$, monotonicity of~$k$ and~$r$ together with $r(i+1) \le 2r(i)$ gives
+\begin{equation}
+\label{eq:scale-shift}
+k(h) \le k(N) \le k(h) + 1, \qquad q \le R(N) \le 2q, \qquad \Psi(N) \le \Delta H.
+\end{equation}
+By~(S5) and~(S3), $H \le \Psi(h) \le \log h$ eventually, so~$Hu \le 2\log^2 h = o(h)$; consequently $b = O(Hu) = o(h)$, $d = o(h)$, $\log(sB) \le 2Cb + 2 = o(p)$, and $\log N = o(h)$.
+Also $H, b, s, d \to \infty$ and $e \ge 1$ eventually, with $2^B - 1 \ge 2^s - 1 \ge s + 1$.
+For input room, $10b < 2^a < N_0(h)$ since $2^a \ge h^{64}$, while at~odd lengths $e + 1 \le \gamma Hu + 1 \le 2^b$ eventually gives $t_s(e)(s+1)B \le 2^{15}(e+1)2^{4Cb} \le 2^{15+b+4Cb} \le 2^{Jb} < N_i(h)$.
+
+To~bound the running time, note that initial decoding and format checks take time $\poly(N)$ even on~rejected inputs, because $h \le N$, computing $k(h)$, $A(k(h))$, and $r(k(h))$ takes time $\poly(h)$ by~(S1)--(S2), and $s(b)$ is~computed (in~time $2^{O(b)}$) only after verifying $b = b'$ (so~$N \ge 2^{Jb}$).
+At~a~valid length, table verification takes time $2^{O(h)}$, computing $s$, the sequence data, and $z(x')$ takes time $2^{O(b)}$, enumerating the Nisan--Wigderson samples takes time at~most $2^{h^{20}}$ (\Cref{lem:sample}), and running at~most $t_s(e)$ consistency checks per sample on~descriptions of~size $sB \cdot 2^{d+1}$ takes time $2^{o(h)}$ per sample.
+Hence the total running time on~a~valid length is~at~most $2^{h^{20}+o(h)} + 2^{O(h)} \le 2^{h^{21}}$ eventually.
+By~\eqref{eq:scale-shift}, $\log N \ge a$, and~\eqref{eq:ab-bounds},
+\[ \log\left(N^{R(N)/\Psi(N)}\right) = \frac{R(N)\log N}{\Psi(N)} \ge \frac{q a}{\Delta H} \ge \frac{\kappa u}{\Delta} \ge 22u, \]
+so~$2^{h^{21}} \le 2^{2^{21u}} \le 2^{N^{R(N)/\Psi(N)}}$.
+On~rejected lengths, the running time is~$N^{O(1)}$, which fits inside $2^{N^{R(N)/\Psi(N)}}$ by~(S5) since $R(N) \ge 1$ and $\log N / \Psi(N) = \omega(\log\log N)$.
+Thus $U \in \NTIME[2^{N^{R(N)/\Psi(N)}}]$.
+
+We~now establish the correlation bound on~an~infinite set of~lengths.
+Let $h \ge h_0$ be~a~sufficiently large good parameter; then $W_h \neq \varnothing$, $D(w) \ge \alpha H \log h$ for all $w \in W_h$, and $q = r(k(h)) \ge q_0$ since $k(h) \to \infty$.
+Using $\log(s+1) \le Cb \le 2C\kappa Hu/\sqrt{q} \le 4C\kappa H\log h/\sqrt{q}$, $\log(p+1) \le 2\log h$, and the choice of~$q_0$ with $\gamma < \alpha/4$, we~verify three inequalities:
+\begin{itemize}
+\item $d + K_9(\log(s+1) + \log(p+1)) \le 2\gamma H\log h + (\gamma/16) H\log h + 2K_9\log h < \alpha H\log h$ once $H \ge 16K_9/\alpha$;
+\item $K_7\log(s+1) \le (\gamma/16) H u \le \gamma H u - 1 \le d$ once $\gamma Hu \ge 2$;
+\item $(K_1 + K_7)\log(s+1) \le (\gamma/16) Hu \le (\gamma Hu - 1)/4 \le d/4$ once $\gamma Hu \ge 2$.
+\end{itemize}
+By~the first inequality and~\Cref{lem:suffix-sound}(4), for every $w \in W_h$, every $i \in [s]$, every $z \in K^s$, and every mode-$0$ tuple $(A_i, \dots, A_s)$ of~depth at~most~$d$, passing all samples from~$w$ forces $A_i(z) = P_i(z)$.
+Write $D_j = D_*(P_j)$ and consider two cases.
+
+In~the first case, $D_j \le d$ for all $j \in [s]$.
+Unfolding depth-$d$ circuits yields valid mode-$0$ descriptions of~$P_1, \dots, P_s$.
+Because $W_h \neq \varnothing$, completeness (\Cref{lem:suffix-sound}(1)) and soundness (\Cref{lem:suffix-sound}(4)) imply that at~length $N = N_0(h)$, $U_N(x', \mathrm{rest}) = P_1(z(x')) = J_b(x')$.
+For any $G\colon\bits^N\to\bits$ with $D(G) \le b$, fixing the ignored input bits yields functions of~depth at~most~$b$ on~$\bits^{10b}$, so~averaging signed correlations over those fixings gives $\rho(U_N, G) \le 2^{-b}$.
+By~\eqref{eq:ab-bounds}, \eqref{eq:logN-bounds}, and~\eqref{eq:scale-shift}, for $\log N \ge 4$,
+\[ b \ge \frac{a\sqrt{q}}{2} \ge \frac{\sqrt{q}}{2}(\log N - 2) \ge \frac{\sqrt{q}}{4}\log N \ge \frac{\sqrt{R(N)}}{4\sqrt{2}}\log N \ge c_0\sqrt{R(N)}\log N. \]
+
+In~the second case, some $D_j > d$.
+Set $i^* = 1 + \max\{j \in [s] : D_j > d\}$.
+By~\eqref{eq:chen-drop} and the second inequality above, $D_s \le K_7\log(s+1) \le d$, so~$2 \le i^* \le s$, every $j \ge i^*$ satisfies $D_j \le d$, and $D_{i^*} \ge D_{i^*-1} - K_7\log(s+1) > d - K_7\log(s+1)$.
+Again by~completeness and soundness, at~length $N = N_{i^*}(h)$ the function $U_N$ equals $\Phi_{P_{i^*}}^{\oplus t_s(e)}$ on~its first $t_s(e)$ input blocks and ignores all remaining bits.
+Suppose some $G\colon\bits^N\to\bits$ with $D(G) \le d/4$ satisfies $\rho(U_N, G) > 2^{-e}$.
+Fixing the ignored bits produces $G'$ with $D(G') \le d/4$ and $\rho(\Phi_{P_{i^*}}^{\oplus t_s(e)}, G') > 2^{-e}$.
+By~\Cref{lem:amplify} and $K_1 e \le d/4$,
+\[ D_{i^*} \le \frac{d}{4} + K_1 e + K_1\log(s+1) \le \frac{d}{2} + K_1\log(s+1), \]
+which together with $D_{i^*} > d - K_7\log(s+1)$ gives $d/2 < (K_1 + K_7)\log(s+1) \le d/4$, contradicting $d > 0$.
+Thus $\rho(U_N, G) \le 2^{-e}$ whenever $D(G) \le d/4$.
+Since $d \ge 8K_1$, we~have $d/(8K_1) \le e \le d/4$, and by~\eqref{eq:ab-bounds}, \eqref{eq:logN-bounds}, and~\eqref{eq:scale-shift},
+\[ \frac{d}{8K_1} \ge \frac{\gamma Hu}{16K_1} \ge \frac{\gamma b\sqrt{q}}{32K_1\kappa} \ge \frac{\gamma\sqrt{q}(\log N - 2)}{32K_1\kappa J} \ge \frac{\gamma\sqrt{R(N)}}{64\sqrt{2}\,K_1\kappa J}\log N \ge c_0\sqrt{R(N)}\log N. \]
+
+Hence in~either case, for every sufficiently large good~$h$, there is~a~length $N = N^*(h) \in \{N_0(h), \dots, N_s(h)\}$ (with $N \ge h$) at~which every $G\colon\bits^N\to\bits$ with $D(G) \le c_0\sqrt{R(N)}\log N$ satisfies $\rho(U_N, G) \le N^{-c_0\sqrt{R(N)}}$.
+By~\Cref{lem:balancing}, any formula $G$ with $L(G) \le N^{c\sqrt{R(N)}}$ has depth at~most $K_B(1 + c\sqrt{R(N)}\log N) \le 2K_B c\sqrt{R(N)}\log N = c_0\sqrt{R(N)}\log N$ once $c\log N \ge 1$.
+Since $c \le c_0$ and $N^*(h) \ge h$, collecting $N^*(h)$ over all sufficiently large good~$h$ yields an~infinite set~$I$ satisfying~\eqref{eq:scale-corr}, proving part~(a).
+
+Finally, we~deduce part~(b) from part~(a).
+Fix a~Turing machine computing $f(1), f(2), \dots$ in~order, spending at~least one step per index, and let $v(i)$ be~the largest value $f(j)$ completed within $i$~steps (or~$1$ if~none).
+Because $f$ is~nondecreasing and unbounded, $v$ is~nondecreasing, unbounded, and satisfies $v(i) \le f(i)$.
+Define $r(1) = 1$ and $r(i) = \min\{v(i),\, r(i-1)+1,\, A(i)\}$ for $i \ge 2$.
+Then $r$ is~nondecreasing, computable in~polynomial time on~unary input, satisfies $r(i) \le A(i)$ and $r(i+1) \le r(i) + 1 \le 2r(i)$, and is~unbounded (since $v(i)$ and $A(i)$ both diverge).
+Thus $r$ is~a~$q_0$-rate with $R(N) = r(k(N)) \le v(k(N)) \le f(k(N)) \le f(N)$ by~(S1).
+Applying part~(a) to~$r$ yields $U \in \NTIME[2^{N^{R(N)/\Psi(N)}}] \subseteq \NTIME[2^{N^{f(N)/\Psi(N)}}]$ and an~infinite set~$I$.
+Since $R(N) \ge r(k(h)) \to \infty$ along~$I$, for every fixed $a > 0$ we~have $c\sqrt{R(N)} \ge a$ for all sufficiently large $N \in I$, giving $\rho(U_N, G) \le N^{-a}$ against all $N^a$-leaf formulas and therefore $U \notin \NCone$.
+\end{proof}
+
+\subsection{Instantiation at~the Ratio Scale}
+
+We~now verify the scale conditions for $F = \Lambda_2 / \Lambda_3$ and prove the formal version of~\Cref{thm:intro-ratio}.
+
+\begin{theorem}[Formal version of~\Cref{thm:intro-ratio}]
+\label{thm:ratio-time}
+Let $F(N) = \Lambda_2(N)/\Lambda_3(N)$, $k_{\mathrm{rat}}(N) = \lfloor\Lambda_3(N)\rfloor$, and $A_{\mathrm{rat}}(i) = \lfloor 2^i / i\rfloor$.
+\begin{enumerate}[label=(\arabic*)]
+\item There exist absolute constants $c > 0$ and $q_0 \ge 1$ such that, for every $q_0$-rate $r$ for the scale $(F, k_{\mathrm{rat}}, A_{\mathrm{rat}}, 3)$ with $R(N) = r(k_{\mathrm{rat}}(N))$, there exist one total advice-free, oracle-free language $U \in \NTIME[2^{N^{R(N)/F(N)}}]$ and one infinite set $I$ of~lengths such that, for every $N \in I$, every $G\colon\bits^N\to\bits$ with $D(G) \le c\sqrt{R(N)}\log N$ or~$L(G) \le N^{c\sqrt{R(N)}}$ satisfies $\rho(U_N, G) \le N^{-c\sqrt{R(N)}}$.
+\item For every nondecreasing unbounded total computable function $f\colon\pos\to\pos$, there exist one total advice-free, oracle-free language $U \in \NTIME[2^{N^{f(N)/F(N)}}]$ and one infinite set $I$ such that, for every fixed $a > 0$ and all sufficiently large $N \in I$, every formula $G\colon\bits^N\to\bits$ with $L(G) \le N^a$ satisfies $\rho(U_N, G) \le N^{-a}$.
+In~particular, $\NTIME[2^{N^{f(N)/F(N)}}] \not\subseteq \NCone$.
+\item There is~an~absolute constant $c' > 0$ such that, for each $g \in \{\ell, \Lambda_3, \Lambda_2/\Lambda_3^2\}$, there exists a~total advice-free, oracle-free language $U \in \NTIME[2^{N^{1/g(N)}}]$ with correlation at~most $N^{-c'\sqrt{F(N)/g(N)}}$ against all circuits of~depth at~most $c'\sqrt{F(N)/g(N)}\log N$ and all formulas of~at~most $N^{c'\sqrt{F(N)/g(N)}}$ leaves at~infinitely many common lengths.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Comparison with the counting argument in~\cite{acn2026counting}.}
+In~part~(1), take $r(i)=2^{\lfloor i/2\rfloor}$.
+This is~an~admissible rate since it~is~nondecreasing, unbounded, computable in~polynomial time on~unary inputs, and at~most doubles at~each step.
+Also $r(i)\le A_{\mathrm{rat}}(i)$ since $i\le 2^{\lceil i/2\rceil}$.
+Thus $R(N)=\Theta(\sqrt{\log\log N})$ and
+\[ \frac{R(N)}{F(N)}=O\left(\frac{\log\log\log N}{\sqrt{\log\log N}}\right)=o\left((\log\log N)^{-1/3}\right). \]
+On~one infinite set of~lengths, we~therefore bound correlation by~$N^{-b(\log\log N)^{1/4}}$ for formulas with at~most $N^{b(\log\log N)^{1/4}}$ leaves, for some constant $b>0$.
+This time bound is~smaller than both time bounds in~\cite[Theorem~7.2]{acn2026counting}.
+The exponent of~the formula size grows faster than both $F(N)^{1/4}$ and $(\log\log N)^{1/7}$, and the correlation bound rules out even approximate computation with larger advantage.
+
+\begin{proof}
+We~first verify that $(F, k_{\mathrm{rat}}, A_{\mathrm{rat}}, 3)$ satisfies conditions (S1)--(S5) of~\Cref{def:scale}.
+Conditions (S1), (S2), and (S5) are immediate: $k_{\mathrm{rat}}(h) = \lfloor\Lambda_3(h)\rfloor \le h$ is~computable in~time $\poly(h)$ by~three floored integer logarithms, $A_{\mathrm{rat}}(i) = \lfloor 2^i / i\rfloor$ is~nondecreasing and computable in~time $\poly(i)$ in~binary, and $F(N)\log\log N \le (\log\log N)^2 = o(\log N)$.
+For~(S3), letting $i = k_{\mathrm{rat}}(h) \ge 2$, we~have $\Lambda_2(h) \ge 2^i \ge e$, and since $x/\log x$ increases for $x \ge e$, $F(h) \ge 2^i / i \ge A_{\mathrm{rat}}(i)$.
+For~(S4), given $K_{\mathrm{len}} \ge 1$ and $h \le N \le 2^{K_{\mathrm{len}} F(h)\log h}$, taking two logarithms gives
+\[ \Lambda_2(N) \le \Lambda_2(h) + \Lambda_3(h) + \log K_{\mathrm{len}} = (1 + o(1))\Lambda_2(h), \]
+so~$\Lambda_3(N) \le \Lambda_3(h) + o(1)$ and hence $k_{\mathrm{rat}}(N) \le k_{\mathrm{rat}}(h) + 1$ for all large~$h$.
+Moreover, $\Lambda_3(N) \ge \Lambda_3(h) \ge i$ and $\Lambda_2(h) < 2^{i+1}$ yield $F(N) \le (1 + o(1))2^{i+1}/i \le (2 + o(1))(A_{\mathrm{rat}}(i) + 1) \le 3 A_{\mathrm{rat}}(i)$ eventually.
+Thus $(F, k_{\mathrm{rat}}, A_{\mathrm{rat}}, 3)$ is~a~scale.
+By~\Cref{lem:min-witness}(2), the table hypothesis $\mathsf{T}(\alpha)$ holds for this scale with an~absolute constant $\alpha > 0$.
+Applying \Cref{thm:scale-transfer} immediately proves parts~(1) and~(2).
+
+For part~(3), we~construct explicit $q_0$-rates for each of~the three denominators~$g$.
+For $g = \Lambda_2/\Lambda_3^2$, set $r(i) = \min\{i, A_{\mathrm{rat}}(i)\}$.
+Because $A_{\mathrm{rat}}(1), \dots, A_{\mathrm{rat}}(5) = 2, 2, 2, 4, 6$ and $A_{\mathrm{rat}}(i) \ge i$ for all $i \ge 4$, $r$ is~a~nondecreasing unbounded $q_0$-rate with $r(i) = i$ for $i \ge 4$.
+At~$i = k_{\mathrm{rat}}(N)$, we~have $R(N) = k_{\mathrm{rat}}(N) \le \Lambda_3(N) = F(N)/g(N)$ and $R(N) \sim F(N)/g(N)$.
+
+For $g = \ell$ set $G(i) = 4 + \ell(i)$, and for $g = \Lambda_3$ set $G(i) = i + 1$; in~both cases define
+\[ r(k) = \max_{1 \le i \le k}\left\lceil\frac{2^i}{8i G(i)}\right\rceil. \]
+Then $r$ is~nondecreasing, unbounded, and computable in~polynomial time on~unary input.
+Since $i G(i)$ is~nondecreasing and $\lceil 2x\rceil \le 2\lceil x\rceil$ for all $x > 0$, we~have $r(k+1) \le 2r(k)$ for all $k \ge 1$.
+Also $r(k) \le A_{\mathrm{rat}}(k)$, because any term with $2^i/(8iG(i)) \le 1$ has ceiling $1 \le A_{\mathrm{rat}}(k)$, while any larger term has ceiling strictly below $2^i/(4iG(i)) \le 2^i/(8i) \le A_{\mathrm{rat}}(i) \le A_{\mathrm{rat}}(k)$.
+For $\lceil k/2\rceil \le i \le k$ and large~$k$, we~have $G(i) \ge G(k)/2$ (using $\ell(i) \ge \ell(k) - 1$ for $g = \ell$), whereas terms with $i < k/2$ are at~most $2^{k/2} + 1$.
+Hence for all sufficiently large~$k$,
+\[ \frac{2^k}{8k G(k)} \le r(k) \le \frac{2^k}{k G(k)}. \]
+At~$k = k_{\mathrm{rat}}(N)$, we~have $g(N) \le G(k) = O(g(N))$ (since $k \le \Lambda_3(N) < k + 1 \le 2^k$ and $\ell(N) = 3 + \ell(\Lambda_3(N))$ eventually) and $2^k/k \le F(N) \le 2^{k+1}/k$.
+Therefore $R(N) \le F(N)/g(N)$ and $R(N) = \Omega(F(N)/g(N))$, so~part~(1) yields part~(3) with an~absolute constant $c' > 0$.
+\end{proof}
+
+\begin{remark}[Recovering slower scales]
+The same verification shows that the scales $(\ell, \ell, i \mapsto i, 2)$, $(\Lambda_5, \lfloor\Lambda_5\rfloor, i \mapsto i, 3)$, and $(\Lambda_3, \lfloor\Lambda_3\rfloor, i \mapsto i, 3)$ satisfy (S1)--(S5) and, paired with their respective witness depth bounds, recover the corresponding separations via~\Cref{thm:scale-transfer}.
+\end{remark}
+
+\section{Single-Valued Nondeterministic Time with One Advice Bit}
+\label{sec:single-valued}
+
+We~now show that the oracle-free machines of~\Cref{sec:scale-transfer} actually compute single-valued functions on~every selected hard length, upgrading \Cref{thm:scale-transfer,thm:ratio-time} to~$(\NTIME[T]\cap\coNTIME[T])/1$ and giving an~equivalent advice-free formulation.
+
+\subsection{Transducers and the Content of~One Advice Bit}
+
+A~\emph{transducer} is~a~nondeterministic Turing machine $M$ without advice or~oracle such that every computation branch halts with an~output in~$\{0, 1, \bot\}$.
+For each $x \in \bits^*$, let $\Val_M(x) \subseteq \{0, 1\}$ denote the set of~non-$\bot$ outputs produced by~branches of~$M(x)$, and define
+\[ U_M = \{x \in \bits^* : 1 \in \Val_M(x)\}, \qquad Z_M = \{x \in \bits^* : 0 \in \Val_M(x)\}. \]
+We~call a~length $N \in \pos$ \emph{single-valued for~$M$} if~$|\Val_M(x)| = 1$ for every $x \in \bits^N$ (equivalently, $(U_M)_N$ and $(Z_M)_N$ partition $\bits^N$).
+Let $S_M$ be~the set of~single-valued lengths of~$M$, and for $N \in S_M$ and $x \in \bits^N$ write $v_M(x)$ for the unique element of~$\Val_M(x)$.
+Define the advice sequence $\beta_N^M = [N \in S_M]$ (the Iverson bracket) and the \emph{cleaned language}
+\[ A_M = \left\{x \in \bits^* : |x| \in S_M \text{ and } v_M(x) = 1\right\}, \]
+so~that $(A_M)_N = (U_M)_N$ for $N \in S_M$ and $(A_M)_N = \varnothing$ for $N \notin S_M$.
+
+\begin{lemma}[Cleaning and equivalence of~one advice bit]
+\label{lem:cleaning-equiv}
+Let $T\colon\pos\to[1,\infty)$.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Cleaning.} If~every branch of~a~transducer $M$ on~inputs of~length~$N$ halts within $T_0(N)$ steps, then $A_M \in (\NTIME[T]\cap\coNTIME[T])/1$ for every $T$ with $T(N) \ge T_0(N) + O(1)$ eventually, using advice $\beta_N^M = [N \in S_M]$.
+Moreover, the witnessing machines $M_1, M_0$ satisfy $L(M_1(\cdot, 1)) = U_M$ and $L(M_0(\cdot, 1)) = Z_M$.
+\item \emph{Exact content of~one advice bit.} Let $E \subseteq \pos$ be~a~set of~lengths and let $\varphi_N\colon\bits^N\to\bits$ for each $N \in E$.
+Up~to~an~additive constant in~the running time~$T$, the following are equivalent:
+\begin{itemize}
+\item there exists $A \in (\NTIME[T]\cap\coNTIME[T])/1$ with witnessing machines $M_1, M_0$ and advice $(\beta_N)$ satisfying~\eqref{eq:sv-class} such that $\beta_N = 1$ and $A_N = \varphi_N$ for every $N \in E$;
+\item there exist two advice-free, oracle-free nondeterministic machines $G_1$ and~$G_0$, each halting within $T(N)$ steps on~all inputs of~length~$N$, such that $L(G_1)_N = \varphi_N^{-1}(1)$ and $L(G_0)_N = \varphi_N^{-1}(0)$ for every $N \in E$.
+\end{itemize}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), define $M_1(x, \beta)$ to~reject immediately if~$\beta = 0$, and if~$\beta = 1$ to~run $M(x)$ and accept on~a~branch precisely when that branch outputs~$1$.
+Define $M_0(x, \beta)$ to~accept immediately if~$\beta = 0$, and if~$\beta = 1$ to~run $M(x)$ and accept on~a~branch precisely when that branch outputs~$0$.
+Both machines add $O(1)$ steps to~$M$, and with $\beta = 1$ they decide $U_M$ and $Z_M$ by~definition.
+For $x \in \bits^N$, if~$N \in S_M$ then $\beta_N^M = 1$ and $\Val_M(x) = \{v_M(x)\}$, so~$M_1(x, 1)$ accepts if~and only if~$v_M(x) = 1$ (equivalently $x \in A_M$), while $M_0(x, 1)$ accepts if~and only if~$v_M(x) = 0$ (equivalently $M_1(x, 1)$ has no~accepting branch).
+If~$N \notin S_M$, then $\beta_N^M = 0$, $x \notin A_M$, $M_1(x, 0)$ rejects, and $M_0(x, 0)$ accepts.
+Hence~\eqref{eq:sv-class} holds at~every length.
+
+For~(2), if~$A$ is~witnessed by~$M_1, M_0$ with $\beta_N = 1$ on~$E$, setting $G_1 = M_1(\cdot, 1)$ and $G_0 = M_0(\cdot, 1)$ immediately satisfies the second condition by~\eqref{eq:sv-class}.
+Conversely, given $G_1$ and~$G_0$, define a~transducer $M$ that guesses $b \in \{0, 1\}$, runs $G_b(x)$, and outputs $b$ if~the branch accepts and $\bot$ otherwise.
+Then $U_M = L(G_1)$, $Z_M = L(G_0)$, every $N \in E$ is~single-valued with $v_M = \varphi_N$, and part~(1) produces the required language $A_M$.
+\end{proof}
+
+\subsection{Single-Valuedness of~the Scale-Transfer Transducer}
+
+Fix a~scale $(\Psi, k, A, \Delta)$ satisfying $\mathsf{T}(\alpha)$ (in~particular, the ratio scale $(F, k_{\mathrm{rat}}, A_{\mathrm{rat}}, 3)$) and a~$q_0$-rate $r$ as~in~\Cref{thm:scale-transfer}.
+Turn the machine of~\Cref{thm:scale-transfer} into a~transducer $M^{(r)}$ as~follows: a~branch outputs $\bot$ if~the input length is~invalid, if~$h < h_0$, if~$w \notin W_h$, if~a~syntax check fails, or~if~any sample test fails; a~branch that passes every check outputs
+\[ \left[A_1(z(x')) = 1_K\right] \quad\text{at } N_0(h), \qquad \bigoplus_{\tau=1}^{t_s(e)} \left\langle A_i(z^{(\tau)}), y^{(\tau)}\right\rangle_{\F_2} \quad\text{at } N_i(h)\ (1 \le i \le s). \]
+By~construction, $U_{M^{(r)}}$ is~precisely the language $U$ of~\Cref{thm:scale-transfer}.
+On~valid lengths of~parameter~$h$, define the target functions $\varphi_{N_0(h)}(x) = J_b(x')$ and $\varphi_{N_i(h)}(x) = \Phi_{P_i}^{\oplus t_s(e)}(\text{first } t_s(e) \text{ blocks})$.
+Let $\mathcal{G}$ denote the infinite set of~good parameters for $\mathsf{T}(\alpha)$.
+
+\begin{proposition}[Single-valuedness at~good parameters]
+\label{prop:single-valued-lengths}
+There is~a~threshold $h_1 = h_1(r) \ge h_0$ (at~least both the soundness threshold of~\Cref{lem:suffix-sound} and the hardness threshold of~\Cref{thm:scale-transfer}) such that for every $h \in \mathcal{G}$ with $h \ge h_1$:
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{All-length soundness.} At~every valid length $N \in \{N_0(h), N_1(h), \dots, N_s(h)\}$ and every $x \in \bits^N$, every branch of~$M^{(r)}(x)$ with output in~$\{0, 1\}$ outputs $\varphi_N(x)$; in~particular,
+\[ \left(U_{M^{(r)}}\right)_N \subseteq \varphi_N^{-1}(1) \qquad\text{and}\qquad \left(Z_{M^{(r)}}\right)_N \subseteq \varphi_N^{-1}(0). \]
+\item \emph{Single-valuedness on~shallow suffixes.} Let $i^* = 0$ if~$D_*(P_j) \le d$ for all $j \in [s]$, and $i^* = 1 + \max\{j \in [s] : D_*(P_j) > d\}$ otherwise, and set $N^*(h) = N_{i^*}(h)$.
+Then $N^*(h)$ is~single-valued for $M^{(r)}$ with $v_{M^{(r)}} = \varphi_{N^*(h)}$; more generally, every $N_i(h)$ with $i \ge \max\{i^*, 1\}$ is~single-valued with $v_{M^{(r)}} = \varphi_{N_i(h)}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(1), let $h \in \mathcal{G}$ satisfy $h \ge h_1$, where $h_1$ is~large enough that $q = r(k(h)) \ge q_0$, $s \ge 8$, and the three depth inequalities of~\Cref{thm:scale-transfer} hold.
+Then $\min_{w\in W_h} D(w) \ge \alpha H \log h > d + K_9(\log(s+1) + \log(p+1))$.
+Consider any valid length $N$ of~parameter~$h$ (whether even or~odd, and for any index~$i \in [s]$), any $x \in \bits^N$, and any branch of~$M^{(r)}(x)$ outputting a~bit in~$\{0, 1\}$.
+That branch verified $w \in W_h$ and passed all Nisan--Wigderson samples from~$w$ at~every queried point~$z$ using its fixed guessed tuple $(A_{i'}, \dots, A_s)$ (where $i' = 1$ for $N_0(h)$ and $i' = i$ for $N_i(h)$).
+By~\Cref{lem:suffix-sound}(4), we~must have $A_{i'}(z) = P_{i'}(z)$ at~every queried point~$z$.
+Hence the branch outputs $P_1(z(x')) = J_b(x') = \varphi_{N_0(h)}(x)$ at~$N_0(h)$, and $\bigoplus_{\tau} \langle P_i(z^{(\tau)}), y^{(\tau)}\rangle_{\F_2} = \varphi_{N_i(h)}(x)$ at~$N_i(h)$, independently of~$w$ and of~the guessed descriptions.
+
+For~(2), at~$N^*(h)$ and at~every $N_i(h)$ with $i \ge \max\{i^*, 1\}$, we~have $D_*(P_j) \le d$ for all $j \ge i'$.
+Because $W_h \neq \varnothing$, on~every $x \in \bits^N$ there exists a~branch guessing any $w \in W_h$ together with unfolded depth-$d$ formulas for $P_{i'}, \dots, P_s$.
+By~\Cref{lem:suffix-sound}(1), this branch passes every syntax and sample check, so~$\Val_{M^{(r)}}(x) \neq \varnothing$.
+Combined with~(1), we~obtain $\Val_{M^{(r)}}(x) = \{\varphi_N(x)\}$ for every $x \in \bits^N$.
+\end{proof}
+
+Combining \Cref{lem:cleaning-equiv}, \Cref{prop:single-valued-lengths}, and \Cref{thm:ratio-time} yields both the single-valued $(\NTIME\cap\coNTIME)/1$ bounds and the advice-free complementary-agreement theorem.
+
+\begin{theorem}[Single-valued separations at~the ratio scale; formal version of~\Cref{thm:intro-single-valued}]
+\label{thm:single-valued-rates}
+Let $c > 0$ and $q_0 \ge 1$ be~the absolute constants of~\Cref{thm:ratio-time}(1).
+For every $q_0$-rate $r$ for the ratio scale $(F, k_{\mathrm{rat}}, A_{\mathrm{rat}}, 3)$ with $R(N) = r(k_{\mathrm{rat}}(N))$, the cleaned language $A^{(r)} = A_{M^{(r)}}$ is~total and belongs to
+\[ \left(\NTIME\left[2^{N^{R(N)/F(N)}}\right] \cap \coNTIME\left[2^{N^{R(N)/F(N)}}\right]\right)/1. \]
+At~infinitely many lengths $N$, all with advice bit $\beta_N = 1$, every $G\colon\bits^N\to\bits$ with $D(G) \le c\sqrt{R(N)}\log N$ or~$L(G) \le N^{c\sqrt{R(N)}}$ satisfies $\rho(A^{(r)}_N, G) \le N^{-c\sqrt{R(N)}}$.
+Moreover, at~every length~$N$, $A^{(r)}_N$ equals either $U_N$ or~$\varnothing$, with $A^{(r)}_N = U_N$ on~all hard lengths.
+Consequently, for every nondecreasing unbounded total computable $f\colon\pos\to\pos$ with $T_f(N) = 2^{N^{f(N)/F(N)}}$,
+\[ \left(\NTIME[T_f]\cap\coNTIME[T_f]\right)/1 \not\subseteq \NCone, \]
+with correlation at~most $N^{-a}$ against all $N^a$-leaf formulas on~one infinite set of~lengths (for all fixed $a > 0$), and for each $g \in \{\ell, \Lambda_3, \Lambda_2/\Lambda_3^2\}$ the bound at~time $2^{N^{1/g(N)}}$ holds with exponent $c'\sqrt{F(N)/g(N)}$ in~$(\NTIME[2^{N^{1/g(N)}}]\cap\coNTIME[2^{N^{1/g(N)}}])/1$.
+\end{theorem}
+
+\begin{proof}
+In~the proof of~\Cref{thm:scale-transfer}, the transducer $M^{(r)}$ runs in~time at~most $2^{h^{21}}$ on~valid lengths while $\log(N^{R(N)/F(N)}) \ge 22u$, and in~time $\poly(N)$ on~invalid lengths, leaving slack that absorbs the $O(1)$ extra steps of~$M_1$ and~$M_0$ in~\Cref{lem:cleaning-equiv}(1).
+Thus $A^{(r)} \in (\NTIME[2^{N^{R(N)/F(N)}}]\cap\coNTIME[2^{N^{R(N)/F(N)}}])/1$.
+Let $E = \{N^*(h) : h \in \mathcal{G},\, h \ge h_1\}$, where $h_1$ is~chosen as~in~\Cref{prop:single-valued-lengths}.
+Because $N^*(h) \ge h$, the set~$E$ is~infinite; by~\Cref{prop:single-valued-lengths}(2), every $N \in E$ is~single-valued for $M^{(r)}$, so~$\beta_N = 1$ and $A^{(r)}_N = \varphi_N = U_N$.
+The depth, formula, and correlation bounds on~$E$ then follow directly from~\Cref{thm:scale-transfer}(a).
+Applying the exact rates of~\Cref{thm:ratio-time}(2)--(3) gives the remaining claims.
+\end{proof}
+
+\begin{theorem}[Advice-free complementary agreement on~an~infinite set]
+\label{thm:advice-free-agreement}
+For every $q_0$-rate $r$ as~in~\Cref{thm:single-valued-rates}, there exist two advice-free, oracle-free nondeterministic machines $G_1$ and~$G_0$, both halting within $2^{N^{R(N)/F(N)}}$ steps on~all inputs of~length~$N$ for all large~$N$, and an~infinite set $E$ of~lengths such that:
+\begin{enumerate}[label=(\arabic*)]
+\item $L(G_1) = U$, the total advice-free language of~\Cref{thm:ratio-time}(1);
+\item $L(G_0)_N = \bits^N \setminus L(G_1)_N$ for every $N \in E$;
+\item for every $N \in E$, every $G\colon\bits^N\to\bits$ with $D(G) \le c\sqrt{R(N)}\log N$ or~$L(G) \le N^{c\sqrt{R(N)}}$ satisfies $\rho(L(G_1)_N, G) \le N^{-c\sqrt{R(N)}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $G_1 = M_1(\cdot, 1)$, $G_0 = M_0(\cdot, 1)$ from \Cref{lem:cleaning-equiv}(1) applied to~$M^{(r)}$, and $E = \{N^*(h) : h \in \mathcal{G},\, h \ge h_1\}$ as~in~\Cref{prop:single-valued-lengths} and~\Cref{thm:single-valued-rates}.
+Then $L(G_1) = U_{M^{(r)}} = U$, $L(G_0) = Z_{M^{(r)}}$, and properties~(2) and~(3) follow immediately from \Cref{prop:single-valued-lengths}(2) and \Cref{thm:ratio-time}(1).
+\end{proof}
+
+\section{Wide-Gate Circuits in~Oracle-Free Nondeterministic Time}
+\label{sec:wide-transfer}
+
+By~\Cref{lem:min-witness}(1), every accepting table $w \in W_h$ resists not only binary depth $\Omega(F(h)\log h)$ but also $\Omega(F(h))$ levels of~arbitrary gates of~fan-in $m_h = 2^{\lfloor(\log p)/8\rfloor}$.
+In~this section we~lift the entire scale-transfer machine of~\Cref{sec:scale-transfer} from binary depth to~the wide-gate level measure $L_m$, proving average-case hardness against $\mathcal{G}_N(m',\lambda)$ up~to~fan-in $m' = c\sqrt{R}\log N$ and demonstrating that this fan-in limit is~sharp for the two-length construction.
+
+\subsection{Level-Measure Toolkit and the Wide Diagonal}
+
+We~begin with the elementary closure and regrouping properties of~$L_m$.
+
+\begin{lemma}[Closure, band grouping, and regrouping for wide gates]
+\label{lem:wide-elementary}
+Let $m \ge 2$ be~an~integer and put $\mu = \lfloor\log m\rfloor \ge 1$.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Closure.} If~$g \in \mathcal{G}(m, \lambda)$, then every substitution of~literals and constants for variables of~$g$ lies in~$\mathcal{G}(m, \lambda)$, $\neg g \in \mathcal{G}(m, \lambda)$, and substituting functions $\varphi_v$ with $L_m(\varphi_v) \le \lambda'$ for the variables of~$g$ yields a~function with $L_m \le \lambda + \lambda'$.
+\item \emph{Band grouping.} If~$g$ is~computed by~a~tree of~at~most~$T$ gate levels of~fan-in at~most~$f \ge 1$ over leaves that are literals, constants, or~argument symbols, then for every integer $j \ge 1$, $g$ is~computed by~a~tree of~at~most $\lceil T/j\rceil$ gate levels of~fan-in at~most $\max\{f^j, 1\}$ over the same leaves.
+\item \emph{Composition with binary circuits.} If~$C$ is~a~binary circuit of~depth at~most~$t$ over literals, constants, and argument symbols $y_1, \dots, y_r$, and $g_1, \dots, g_r$ satisfy $L_m(g_j) \le \lambda$, then $L_m(C(g_1, \dots, g_r)) \le \lambda + \lceil t/\mu\rceil$.
+In~particular, $L_m(g) \le \lceil D(g)/\mu\rceil$.
+\item \emph{Regrouping smaller fan-ins.} For any integer $m' \ge 2$ with $\mu' = \lceil\log m'\rceil \le \mu$, every Boolean function~$g$ satisfies
+\[ L_m(g) \le \left\lceil\frac{L_{m'}(g)}{\lfloor\mu/\mu'\rfloor}\right\rceil \le \frac{2\mu'}{\mu}L_{m'}(g) + 1. \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is~immediate: substituting literals or~constants preserves levels; negating the output gate or~literal preserves levels; replacing each leaf $v$ (or~$\neg v$) by~a~circuit of~level at~most~$\lambda'$ for $\varphi_v$ (or~$\neg\varphi_v$) raises every gate's level by~at~most~$\lambda'$.
+
+For~(2), insert single-input identity gates directly above the leaves so~that every leaf lies below exactly $j\lceil T/j\rceil$ gates, partition the levels into $\lceil T/j\rceil$ consecutive bands of~$j$ levels, and replace the subtree inside each band by~a~single gate of~fan-in at~most~$f^j$ (replacing any gate whose function depends on~no~argument by~its constant value).
+
+For~(3), unfold $C$ to~a~binary tree of~depth at~most~$t$ (keeping negated argument symbols $\neg y_j$ at~the leaves), apply~(2) with $f = 2$ and $j = \mu$ (so~$2^\mu \le m$), and substitute circuits of~level at~most~$\lambda$ for $y_j$ and $\neg y_j$ via~(1).
+
+For~(4), unfold a~circuit for~$g$ of~fan-in at~most $m' \le 2^{\mu'}$ and level $L_{m'}(g)$ to~a~tree and apply~(2) with $f = m'$ and $j = \lfloor\mu/\mu'\rfloor \ge 1$, giving fan-in at~most $(m')^j \le 2^{j\mu'} \le 2^\mu \le m$.
+Using $\lceil x/j\rceil \le x/j + 1$ and $\lfloor y\rfloor \ge y/2$ for $y \ge 1$ yields the stated bound.
+\end{proof}
+
+We~now translate \Cref{lem:amplify,lem:sample,lem:suffix-sound} and~\eqref{eq:chen-drop} into the level measure $L_m$.
+In~each proof of~\Cref{sec:toolkit}, every additive binary depth loss $t$ comes from applying a~fixed binary top circuit $C$ of~depth~$t$ to~literal substitutions of~the given function (with one non-literal substitution in~the Nisan--Wigderson hybrid step, which fits inside a~single wide gate).
+
+\begin{lemma}[Wide-gate amplification, sampling, and suffix soundness]
+\label{lem:wide-toolkit}
+There exist absolute integer constants $K_1', K_7', K_T' \ge 1$ and $K_9' = K_T' + 2K_1'$ such that for every integer $m \ge 2$ with $\mu = \lfloor\log m\rfloor$:
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Wide amplification.} Under the hypotheses of~\Cref{lem:amplify}, for every $\lambda \ge 0$ and every $G \in \mathcal{G}(m, \lambda)$ on~$t_s(e)$ blocks,
+\[ \rho\left(\Phi_P^{\oplus t_s(e)}, G\right) > 2^{-e} \implies L_m(P) \le \lambda + \left\lceil\frac{K_1'(e + \log(s+1))}{\mu}\right\rceil. \]
+\item \emph{Wide sampling.} Under the hypotheses of~\Cref{lem:sample} (using the exact same Nisan--Wigderson multiset), let $e_3 = \lceil\log(16M)\rceil$.
+If~$m \ge e_3$, then every test $Q\colon\bits^M\to\bits$ with $\left|\Pr_{\mathrm{samples}}[Q=1] - \Pr_{\mathrm{uniform}}[Q=1]\right| > 1/8$ satisfies
+\[ L_m(w) \le L_m(Q) + 1 + \left\lceil\frac{K_1'(e_3 + \log(p+1))}{\mu}\right\rceil. \]
+\item \emph{Wide suffix soundness.} Let $P_1, \dots, P_s\colon K^s \to K$ be~any polynomial sequence from~\Cref{thm:chen-pspace}, and let $A_i, \dots, A_s\colon K^s \to K$ be~proposed descriptions where each of~the $B$ output bits is~given as~a~tree of~gates of~fan-in at~most~$m$ with at~most~$d'$ levels.
+Then
+\[ L_m(P_s) \le \left\lceil\frac{K_7'\log(s+1)}{\mu}\right\rceil, \qquad L_m(P_j) \le L_m(P_{j+1}) + \left\lceil\frac{K_7'\log(s+1)}{\mu}\right\rceil \quad (1 \le j < s). \]
+The consistency test $Q_{\mathrm{test}}$ of~\eqref{eq:suffix-check} retains completeness~$1$ and soundness probability at~most $s^2/|K|$, runs in~time polynomial in~$s$ and the total description length, and satisfies $L_m(Q_{\mathrm{test}}) \le d' + \lceil K_T'\log(s+1)/\mu\rceil$.
+Consequently, for large~$h$, $s \ge 8$, $\log(sB) = o(p)$, and $m \ge e_3 = \lceil\log(16sB)\rceil$, if~$Q_{\mathrm{test}}$ accepts on~every sample from~$w$ while $A_i(z) \neq P_i(z)$, then
+\begin{equation}
+\label{eq:wide-sound}
+L_m(w) \le d' + 3 + \frac{K_9'\log(s+1) + K_1'(7 + \log(p+1))}{\mu}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), repeat the proof of~\Cref{lem:amplify} taking $\mathcal{P}$ to~be~the class of~single-block functions in~$\mathcal{G}(m, \lambda)$.
+By~\Cref{lem:wide-elementary}(1), $\mathcal{P}$ is~finite, closed under restriction, and closed under complementation, so~the minimax step yields $g_1, \dots, g_{k_{\mathrm{maj}}} \in \mathcal{G}(m, \lambda)$ whose majority $Q_0$ has error at~most~$\delta_s$ for $\Phi_P$.
+In~the line-interpolation step, for fixed randomness every occurrence of~$g_j$ is~evaluated on~literal/constant substitutions of~$z$, hence lies in~$\mathcal{G}(m, \lambda)$ by~\Cref{lem:wide-elementary}(1).
+The remaining computation---the majority of~$k_{\mathrm{maj}}$ predictions, one XOR layer, the fixed $\F_2$-linear interpolation map on~$(s+1)B$ bits, and the outer majority over $O(sB+1)$ repetitions---is~a~binary circuit $C$ of~depth at~most $K_1'(e + \log(s+1))$.
+\Cref{lem:wide-elementary}(3) therefore gives~(1).
+
+For~(2), consider the hybrid step in~the proof of~\Cref{lem:sample} with $e_3 = \lceil\log(16M)\rceil$ and $g_{\mathrm{nw}} = \Phi_P^{\oplus t_p(e_3)}$.
+After fixing cells outside graph~$i$ and the independent suffix bits, each earlier graph output $y_j(z)$ depends on~at~most $e_3 \le m$ free variables and is~therefore computed by~a~single gate of~fan-in at~most~$m$ (or~a~constant), so~$L_m(y_j) \le 1$.
+By~\Cref{lem:wide-elementary}(1), the resulting tests $Q_0, Q_1$ satisfy $L_m(Q_\beta) \le L_m(Q) + 1$, and one of~them has $\rho(g_{\mathrm{nw}}, Q_\beta) > 2^{-e_3}$.
+Applying~(1) with $s = p$ and $\lambda = L_m(Q) + 1$ bounds $L_m(P)$, and restricting to~Boolean inputs gives $L_m(w) \le L_m(P)$ by~\Cref{lem:wide-elementary}(1).
+
+For~(3), the bounds on~$L_m(P_s)$ and $L_m(P_j)$ follow directly from~\Cref{thm:chen-pspace}(2)--(3) and~\Cref{lem:wide-elementary}(1),(3), since $P_{j+1}(z_{a_j\leftarrow c})$ is~a~restriction of~$P_{j+1}$ and each $S_j$ has binary depth $O(\log(s+1))$.
+Completeness and the $s^2/|K|$ soundness error of~$Q_{\mathrm{test}}$ hold for arbitrary functions $A_i, \dots, A_s$.
+For fixed descriptions and $z$, every queried evaluation of~$A_j$ takes constants and copied coin bits as~inputs, so~every output bit lies in~$\mathcal{G}(m, d')$ by~\Cref{lem:wide-elementary}(1); the remaining interpolation, $S_j$, $P_s$, and equality checks form a~binary circuit of~depth at~most $K_T'\log(s+1)$, giving $L_m(Q_{\mathrm{test}}) \le d' + \lceil K_T'\log(s+1)/\mu\rceil$ by~\Cref{lem:wide-elementary}(3).
+When $A_i(z) \neq P_i(z)$ passes all samples from~$w$ and $s \ge 8$, the acceptance gap exceeds~$1/8$; applying~(2) with $M = sB$ gives
+\[ L_m(w) \le d' + \left\lceil\frac{K_T'\log(s+1)}{\mu}\right\rceil + 1 + \left\lceil\frac{K_1'(e_3 + \log(p+1))}{\mu}\right\rceil, \]
+and using $\lceil x\rceil \le x + 1$ together with $e_3 = \lceil\log(16sB)\rceil \le \log(48s^2) + 1 \le 2\log(s+1) + 7$ establishes~\eqref{eq:wide-sound}.
+\end{proof}
+
+At~the short length~$N_0$, we~need a~diagonal function that simultaneously defeats binary depth~$b$ and all wide-gate classes up~to~fan-in~$b$.
+
+\begin{lemma}[Wide-gate diagonal in~$\cc{PSPACE}$]
+\label{lem:wide-diag}
+For each $b \in \pos$, let $\mathcal{H}_b$ be~the set of~all Boolean functions $f\colon\bits^{10b}\to\bits$ such that either $D(f) \le b$, or~$f \in \mathcal{G}_{10b}(m', \lambda)$ for some integers $2 \le m' \le b$ and $\lambda \ge 0$ with $\lambda\lceil\log m'\rceil \le b$.
+Let $J_b^W\colon\bits^{10b}\to\bits$ be~the lexicographically first truth table satisfying $\rho(J_b^W, f) \le 2^{-b}$ for every $f \in \mathcal{H}_b$ (or~$0$ if~none exists).
+Then:
+\begin{enumerate}[label=(\arabic*)]
+\item for all sufficiently large~$b$, such a~table $J_b^W$ exists;
+\item the padded language $L^W$ evaluating $J_b^W$ on~the first $10b$ bits at~length $2^{10b}$ (and~$0$ elsewhere) lies in~$\cc{PSPACE}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The functions on~$10b$ bits with $D(f) \le b$ number at~most $2^{O(2^b\log(b+1))}$.
+For any fixed pair $(m', \lambda)$ with $2 \le m' \le b$ and $\lambda\lceil\log m'\rceil \le b$, we~have $(m')^\lambda \le 2^{\lambda\lceil\log m'\rceil} \le 2^b$.
+Every $f \in \mathcal{G}_{10b}(m', \lambda)$ is~computed by~a~complete $m'$-ary tree of~exactly $\lambda$~gate levels (padding shorter paths with identity gates and smaller fan-ins with ignored dummy wires), containing at~most $2(m')^\lambda \le 2^{b+1}$ internal gates (each given by~a~truth table of~$2^{m'} \le 2^b$ bits) and $(m')^\lambda \le 2^b$ leaves (each chosen from $20b + 2$ literals and constants).
+Hence each pair $(m', \lambda)$ contributes at~most $2^{2^{2b+1}}(20b+2)^{2^b} \le 2^{2^{2b+2}}$ functions for large~$b$, and there are at~most $b(b+1)$ such pairs, yielding $|\mathcal{H}_b| \le 2^{2^{2b+3}}$ for all large~$b$.
+For a~uniformly random truth table on~$10b$ bits and any fixed $f \in \mathcal{H}_b$, Hoeffding's inequality gives $\Pr[\rho > 2^{-b}] \le 2\exp(-2^{8b-1})$.
+Since $2^{2^{2b+3}} \cdot 2\exp(-2^{8b-1}) < 1$ eventually, a~valid table $J_b^W$ exists for all large~$b$.
+
+For~(2), candidate truth tables ($2^{10b}$ bits), depth-$b$ binary formulas, and complete $m'$-ary trees of~description length $2^{O(b)}$ can be~enumerated lexicographically while computing exact correlations with an~$(10b+1)$-bit counter, using space $2^{O(b)} = \poly(2^{10b})$.
+\end{proof}
+
+Applying \Cref{thm:chen-pspace} to~the fixed $\cc{PSPACE}$ language $L^W$ yields a~constant $C^W \ge 1$, parameter $s^W(b) < 2^{C^W b}$, field $K$ of~dimension $B \in [s^W, 3s^W]$, and polynomials $P_1, \dots, P_{s^W}$ with $P_1(z(x)) = J_b^W(x)$.
+
+\subsection{The Wide Scale-Transfer Theorem and the Fan-In Ceiling}
+
+For a~scale $(\Psi, k, A, \Delta)$ and $\alpha' > 0$, define the \emph{wide table hypothesis} $\mathsf{T}^W(\alpha')$: for infinitely many $h \in \pos$, $W_h \neq \varnothing$ and no~$w \in W_h$ lies in~$\mathcal{G}_p(m_h, \lfloor\alpha' A(k(h))\rfloor)$, where $m_h = 2^{\lfloor(\log p)/8\rfloor}$.
+By~\Cref{lem:min-witness}(1), $\mathsf{T}^W(\alpha_P/2)$ holds unconditionally for the ratio scale $(F, k_{\mathrm{rat}}, A_{\mathrm{rat}}, 3)$.
+
+\begin{theorem}[Wide scale-transfer theorem]
+\label{thm:wide-scale-transfer}
+Let $(\Psi, k, A, \Delta)$ be~a~scale and let $\alpha' > 0$.
+Assume $\mathsf{T}^W(\alpha')$.
+Then there exist an~integer $q_0 \ge 1$ and a~real $c > 0$, depending only on~$\alpha'$, $\Delta$, and the absolute constants of~\Cref{sec:prelims,sec:toolkit,sec:wide-transfer}, such that for every $q_0$-rate $r$ with $R(N) = r(k(N))$, there exist one total advice-free, oracle-free language $U \in \NTIME[2^{N^{R(N)/\Psi(N)}}]$ and one infinite set $I$ of~lengths such that, for every $N \in I$, all integers $m' \ge 2$ and $\lambda \ge 0$ satisfying
+\begin{equation}
+\label{eq:wide-range}
+m' \le c\sqrt{R(N)}\log N \qquad\text{and}\qquad \lambda\lceil\log m'\rceil \le c\sqrt{R(N)}\log N,
+\end{equation}
+and every $G \in \mathcal{G}_N(m', \lambda)$,
+\[ \rho(U_N, G) \le N^{-c\sqrt{R(N)}}. \]
+At~the same lengths $N \in I$, the same correlation bound holds for all circuits of~binary depth at~most $c\sqrt{R(N)}\log N$ and all formulas of~at~most $N^{c\sqrt{R(N)}}$ leaves.
+\end{theorem}
+
+\begin{proof}
+Fix a~rational $\gamma$ with $\alpha'/8 \le \gamma < \alpha'/4$, set $\kappa = \max\{64, \lceil 22\Delta\rceil\}$, $C = C^W$, $J = 12(C+1)$, and define
+\[ q_0 = \left\lceil\left(\frac{256 C\kappa(K_1' + K_7' + K_9')}{\gamma}\right)^2\right\rceil, \qquad c_0 = \min\left\{\frac{1}{6J\kappa},\, \frac{\gamma}{1456 K_1' J\kappa}\right\}, \qquad c = \frac{c_0}{2K_B}. \]
+(Note that $c_0 < 1/6$ since $J \ge 24$ and $\kappa \ge 64$, and taking $c_0 \le 1/(6J\kappa)$ ensures that the bound $m' \le Hu$ below holds for every $\alpha' > 0$.)
+
+Modify the two-length machine of~\Cref{thm:scale-transfer} as~follows.
+Keep $H = A(k(h))$, $q = r(k(h))$, $u = \lceil\log h\rceil$, $a = \kappa u\lceil H/q\rceil$, $b = a\lfloor\sqrt{q}\rfloor$, and the length encodings~\eqref{eq:two-lengths} with $s = s^W(b)$ and $J = 12(C^W + 1)$.
+Replace $d$ and $e$ by
+\[ \mu = \mu_h = \left\lfloor\frac{\log p}{8}\right\rfloor, \qquad m = m_h = 2^\mu, \qquad d' = \lfloor\gamma H\rfloor, \qquad e = \left\lfloor\frac{d'\mu}{4K_1'}\right\rfloor. \]
+For each of~the $B$ output bits of~each proposed $A_j$, the machine now guesses a~tree of~gates of~fan-in at~most~$m$ with at~most~$d'$ levels and at~most $2m^{d'}$ gates (each gate specified by~its fan-in, argument pointers, and truth table), checks the syntax, and runs the exact same sample-certified checks using the point map of~$L^W$.
+
+We~verify the parameter bounds and running time.
+Inequalities~\eqref{eq:ab-bounds}, \eqref{eq:logN-bounds}, and~\eqref{eq:scale-shift} hold verbatim, as~do~$H \le \Psi(h) \le \log h$, $Hu = o(h)$, $b = o(h)$, and $\log(sB) \le 2Cb + 2 = o(p)$.
+For large~$h$, we~have $\mu \ge u/16$, $h^{1/8}/4 \le m \le (2h)^{1/8}$, and $e_3 = \lceil\log(16sB)\rceil \le 2Cb + 7 \le 8C\kappa\log^2 h + 7 \le m$, so~\Cref{lem:wide-toolkit}(2)--(3) apply.
+Moreover,
+\begin{equation}
+\label{eq:wide-ratios}
+\frac{\log(s+1)}{\mu} \le \frac{16Cb}{u} \le \frac{32C\kappa H}{\sqrt{q}}, \qquad \frac{7 + \log(p+1)}{\mu} \le \frac{16(7 + 2u)}{u} \le 33.
+\end{equation}
+At~odd lengths, $e + 1 \le \gamma H \mu + 1 \le \gamma Hu + 1 \le 2^b$ eventually, so~the $t_s(e)$ input blocks still fit inside $2^{Jb} < N_i(h)$.
+Each guessed tree has at~most $2m^{d'} = 2^{\mu d' + 1} \le 2^{\gamma H\log h + 1} = 2^{o(h)}$ gates, each with a~truth table of~at~most $2^m \le 2^{(2h)^{1/8}}$ bits and $O(m\log(m^{d'} + sB))$ pointer bits, so~each description has length $2^{(2h)^{1/8}+o(h)} = 2^{o(h)}$; there are $sB \le 2^{o(h)}$ trees per $A_j$ and at~most~$s$ functions $A_j$.
+Hence the total running time on~valid lengths remains at~most $2^{h^{20}+o(h)} + 2^{O(h)} \le 2^{h^{21}}$, which fits inside $2^{N^{R(N)/\Psi(N)}}$ by~the same calculation as~in~\Cref{thm:scale-transfer}.
+
+Now fix a~sufficiently large good parameter~$h$ for $\mathsf{T}^W(\alpha')$ with $q \ge q_0$.
+By~\eqref{eq:wide-ratios} and the choice of~$q_0$, for large~$H$:
+\begin{itemize}
+\item $d' + 3 + \left(K_9'\log(s+1) + K_1'(7 + \log(p+1))\right)/\mu \le \gamma H + (\gamma/8)H + 3 + 33K_1' \le \frac{3}{4}\alpha' H \le \lfloor\alpha' H\rfloor$;
+\item $\delta_7 \coloneqq \lceil K_7'\log(s+1)/\mu\rceil \le (\gamma/8)H + 1 \le \gamma H - 1 \le d'$;
+\item $(K_1' + K_7')\log(s+1)/\mu + 2 \le (\gamma/8)H + 2 < (\gamma H - 1)/2 \le d'/2$.
+\end{itemize}
+Since every $w \in W_h$ has $L_m(w) > \lfloor\alpha' H\rfloor$, the first inequality and~\eqref{eq:wide-sound} ensure that passing all samples from any $w \in W_h$ forces $A_i(z) = P_i(z)$.
+Write $\lambda_j = L_m(P_j)$ for $j \in [s]$ and consider two cases.
+
+In~the first case, $\lambda_j \le d'$ for all $j \in [s]$.
+Unfolding yields valid guessed trees of~at~most $\sum_{t=0}^{d'} m^t \le 2m^{d'}$ gates for every output bit of~every $P_j$.
+Completeness and soundness give $U_{N_0}(x', \mathrm{rest}) = J_b^W(x')$ at~$N = N_0(h)$.
+As~in~\Cref{thm:scale-transfer}, $b \ge \frac{\sqrt{R(N)}}{4\sqrt{2}}\log N > c_0\sqrt{R(N)}\log N$.
+For any $m', \lambda$ with $2 \le m' \le c_0\sqrt{R(N)}\log N \le b$ and $\lambda\lceil\log m'\rceil \le c_0\sqrt{R(N)}\log N \le b$, every fixing of~the ignored bits of~$G \in \mathcal{G}_N(m', \lambda)$ lies in~$\mathcal{H}_b$ by~\Cref{lem:wide-elementary}(1), so~\Cref{lem:wide-diag} and averaging give $\rho(U_N, G) \le 2^{-b} \le N^{-c_0\sqrt{R(N)}}$.
+
+In~the second case, some $\lambda_j > d'$.
+Set $i^* = 1 + \max\{j \in [s] : \lambda_j > d'\}$.
+By~\Cref{lem:wide-toolkit}(3) and the second inequality above, $\lambda_s \le \delta_7 \le d'$, so~$2 \le i^* \le s$, $\lambda_j \le d'$ for all $j \ge i^*$, and $\lambda_{i^*} \ge \lambda_{i^*-1} - \delta_7 > d' - \delta_7$.
+Completeness and soundness give $U_N = \Phi_{P_{i^*}}^{\oplus t_s(e)}$ on~the first $t_s(e)$ input blocks at~$N = N_{i^*}(h)$.
+We~claim that every $G\colon\bits^N\to\bits$ with $L_m(G) \le d'/4$ satisfies $\rho(U_N, G) \le 2^{-e}$.
+Indeed, otherwise fixing the ignored bits gives $G'$ with $L_m(G') \le \lfloor d'/4\rfloor$ and $\rho(\Phi_{P_{i^*}}^{\oplus t_s(e)}, G') > 2^{-e}$; applying \Cref{lem:wide-toolkit}(1) with $K_1' e \le d'\mu/4$ then yields
+\[ \lambda_{i^*} \le \frac{d'}{4} + \frac{K_1' e}{\mu} + \frac{K_1'\log(s+1)}{\mu} + 1 \le \frac{d'}{2} + \frac{K_1'\log(s+1)}{\mu} + 1, \]
+which with $\lambda_{i^*} > d' - \delta_7$ implies $d'/2 < (K_1' + K_7')\log(s+1)/\mu + 2$, contradicting the third inequality above.
+Next, since $d' \ge \gamma H/2$, $\mu \ge u/16$, $\log N \le 2Jb \le 4J\kappa Hu/\sqrt{q}$, and $R(N) \le 2q$, we~obtain for large~$h$
+\[ e \ge \frac{\gamma H u}{256 K_1'} \ge \frac{\gamma\sqrt{q}\log N}{1024 K_1' J\kappa} \ge \frac{\gamma\sqrt{R(N)}\log N}{1024\sqrt{2}\,K_1' J\kappa} \ge c_0\sqrt{R(N)}\log N. \]
+Finally, let $2 \le m' \le c_0\sqrt{R(N)}\log N$ and $\lambda\lceil\log m'\rceil \le c_0\sqrt{R(N)}\log N$.
+Because $\sqrt{R(N)}\log N \le \sqrt{2q} \cdot 4J\kappa Hu/\sqrt{q} = 4\sqrt{2}J\kappa Hu$ and $c_0 \le 1/(6J\kappa)$, we~have $m' \le 4\sqrt{2}\,c_0 J\kappa Hu \le Hu \le 2\log^2 h$, so~$\mu' \coloneqq \lceil\log m'\rceil \le 2\log\log h + 2 \le \mu$ for large~$h$.
+Applying \Cref{lem:wide-elementary}(4) and $\mu \ge u/16$ to~any $G \in \mathcal{G}_N(m', \lambda)$ gives
+\[ L_m(G) \le \frac{2\lambda\mu'}{\mu} + 1 \le \frac{32 c_0\sqrt{R(N)}\log N}{u} + 1 \le 128\sqrt{2}\,c_0 J\kappa H + 1 \le \frac{\gamma H}{8} + 1 \le \frac{d'}{4}, \]
+using $128\sqrt{2} < 182 = 1456/8$ and $K_1' \ge 1$.
+Therefore $\rho(U_N, G) \le 2^{-e} \le N^{-c_0\sqrt{R(N)}}$.
+
+Since $c \le c_0$, taking $I$ to~be~the set of~selected lengths $N \in \{N_0(h), N_{i^*}(h)\}$ over all sufficiently large good~$h$ proves the wide-gate bound.
+The binary-depth bound is~the case $m' = 2$, and the formula-leaf bound follows from \Cref{lem:balancing} because $K_B(1 + c\sqrt{R(N)}\log N) \le c_0\sqrt{R(N)}\log N$ once $c\log N \ge 1$.
+\end{proof}
+
+Instantiating \Cref{thm:wide-scale-transfer} at~the ratio scale with \Cref{lem:min-witness}(1) immediately proves the unconditional wide-gate theorem and its arbitrary-numerator corollary.
+
+\begin{theorem}[Wide-gate lower bounds at~the ratio scale]
+\label{thm:wide-ratio-time}
+Let $F = \Lambda_2/\Lambda_3$, $k_{\mathrm{rat}} = \lfloor\Lambda_3\rfloor$, and $A_{\mathrm{rat}}(i) = \lfloor 2^i / i\rfloor$.
+There exist absolute constants $c > 0$ and $q_0 \ge 1$ such that, for every $q_0$-rate $r$ for the ratio scale with $R(N) = r(k_{\mathrm{rat}}(N))$, there exist one total advice-free, oracle-free language $U \in \NTIME[2^{N^{R(N)/F(N)}}]$ and one infinite set $I$ such that, for every $N \in I$, all integers $m' \ge 2$ and $\lambda \ge 0$ satisfying~\eqref{eq:wide-range}, and every $G \in \mathcal{G}_N(m', \lambda)$, we~have $\rho(U_N, G) \le N^{-c\sqrt{R(N)}}$.
+Moreover, for every nondecreasing unbounded total computable $f\colon\pos\to\pos$, there exist one total advice-free, oracle-free language $U \in \NTIME[2^{N^{f(N)/F(N)}}]$ and one infinite set $I$ such that, for every fixed $a > 0$ and all sufficiently large $N \in I$, every $G \in \mathcal{G}_N(m', \lambda)$ with $2 \le m' \le a\log N$ and $\lambda\lceil\log m'\rceil \le a\log N$ satisfies $\rho(U_N, G) \le N^{-a}$.
+\end{theorem}
+
+\begin{proof}
+By~\Cref{lem:min-witness}(1), the ratio scale $(F, k_{\mathrm{rat}}, A_{\mathrm{rat}}, 3)$ satisfies $\mathsf{T}^W(\alpha_P/2)$, so~\Cref{thm:wide-scale-transfer} proves the first statement.
+The second statement follows from the bounded-simulation rate construction in~the proof of~\Cref{thm:scale-transfer}(b), which uses only the scale and satisfies $R(N) \le f(N)$ with $R(N) \to \infty$ along~$I$.
+\end{proof}
+
+We~conclude this section by~proving that the fan-in cap $O(\sqrt{R}\log N)$ in~\Cref{thm:wide-scale-transfer,thm:wide-ratio-time} cannot be~improved for this two-length construction.
+
+\begin{proposition}[Fan-in ceiling of~the two-length method]
+\label{prop:fan-in-ceiling}
+For the language $U$ of~\Cref{thm:scale-transfer} or~\Cref{thm:wide-scale-transfer}, at~every valid even length $N_0 = N_0(h)$, the function $U_{N_0}$ depends on~at~most $10b \le 10\sqrt{R(N_0)}\log N_0$ input bits.
+Consequently, $U_{N_0} \in \mathcal{G}_{N_0}(m', 1)$ for every integer $m' \ge 10\sqrt{R(N_0)}\log N_0$.
+\end{proposition}
+
+\begin{proof}
+At~every valid even length $N_0(h)$, the machine reads only the first $10b$ input bits and ignores all remaining bits.
+By~\eqref{eq:ab-bounds}, \eqref{eq:logN-bounds}, and~\eqref{eq:scale-shift},
+\[ b = a\lfloor\sqrt{q}\rfloor \le \sqrt{q}\,\log N_0 \le \sqrt{R(N_0)}\log N_0. \]
+Any Boolean function of~at~most $10b$ variables is~computed by~a~single gate of~fan-in $10b$, giving $U_{N_0} \in \mathcal{G}_{N_0}(m', 1)$ for every $m' \ge 10b$.
+\end{proof}
+
+Because the proof of~\Cref{thm:wide-scale-transfer} does not rule out Case~1 occurring at~all sufficiently large good~$h$, the hard set $I$ may consist entirely of~even lengths, where \Cref{prop:fan-in-ceiling} forbids any nontrivial lower bound once $m' \ge 10\sqrt{R(N)}\log N$.
+By~contrast, in~Case~2 alone (at~odd lengths $N_{i^*}$), the proof already establishes hardness against $\mathcal{G}_{N_{i^*}}(m_h, \lfloor d'/4\rfloor)$ with polynomial-type fan-in $m_h = N_{i^*}^{\Theta(\sqrt{R}/\Psi(N_{i^*}))}$.
+
+\section{Quantitative Circuit-Value versus General-Circuit Dichotomies}
+\label{sec:dichotomies}
+
+We~now turn from bounded-depth and wide-gate models to~unrestricted Boolean circuits, proving the quantitative tradeoffs between formula lower bounds for \problemname{Circuit Value} and average-case hardness against general circuits in~$\ENP$, oracle-free $\NTIME$, and single-valued $(\NTIME\cap\coNTIME)/1$.
+
+\subsection{A~Compact Evaluator and the All-Length \texorpdfstring{$\ENP$}{E\^{}NP} Tradeoff}
+
+For any language $L \subseteq \bits^*$, let $\rform_L(n, t)$ and $\rcirc_L(n, s)$ denote the maximum of~$\rho(L_n, Q)$ over all Boolean functions $Q\colon\bits^n\to\bits$ with $L(Q) \le t$ and $S(Q) \le s$, respectively.
+We~first construct a~fixed polynomial-time \problemname{Circuit Value} language $V \in \cc{P}$ such that every small circuit is~a~restriction of~$V$ at~every sufficiently large encoding length.
+
+\begin{lemma}[Finite evaluator restriction]
+\label{lem:evaluator}
+There exists a~fixed total advice-free language $V \in \cc{P}$ with the following property.
+For integers $n \ge 1$ and $s \ge 0$, let $k_n = \lfloor\log n\rfloor + 1$ and set
+\[ M(n, s) = 2k_n + 1 + n + 5s + (s+1)\left(1 + \lceil\log(2n + s + 2)\rceil\right). \]
+Then every circuit $Q\colon\bits^n\to\bits$ with $S(Q) \le s$ is~a~restriction of~$V_r$ (fixing header, circuit description, and padding bits while leaving the $n$ input bits free) for every integer $r \ge M(n, s)$.
+Consequently, for every language $L \subseteq \bits^*$,
+\begin{equation}
+\label{eq:finite-restriction}
+\rcirc_L(n, s) \le \rform_L\left(n,\, \min_{r \ge M(n,s)} L(V_r)\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We~define $V$ by~the following deterministic polynomial-time evaluator.
+On~an~input string of~length~$r$, the evaluator reads $1^{k_n}0$, the $k_n$-bit binary encoding of~$n$, and the $n$ data bits $x \in \bits^n$.
+It~initializes a~value list with the $2n$ literals ($x_1, \neg x_1, \dots, x_n, \neg x_n$) in~a~fixed order followed by~the two constants $0$ and~$1$, and then parses one recursive expression:
+\begin{itemize}
+\item a~leading~$0$ followed by~a~$\lceil\log t\rceil$-bit zero-based index into the current list of~length~$t$ returns the referenced entry;
+\item a~leading~$1$ followed by~four truth-table bits recursively evaluates two child expressions in~order, applies the four-bit gate to~their values, appends the result to~the list, and returns it.
+\end{itemize}
+Trailing bits are ignored, and any malformed input (including a~declared~$n$ exceeding~$r$, a~truncated expression, or~an~out-of-range index) outputs~$0$.
+Each recursive call consumes at~least one bit and appends at~most one list entry, so~$V$ runs in~polynomial time in~$r$.
+
+To~encode a~circuit $Q\colon\bits^n\to\bits$ with $q \le s$ reachable gates, traverse the circuit recursively starting at~the output.
+On~visiting a~gate for the first time, output~$1$, its four truth-table bits, and the encodings of~its two incoming wires in~order.
+On~visiting a~literal, constant, or~already completed gate, output~$0$ followed by~its list index.
+Because unfinished gates are strict ancestors of~the current node, acyclicity prevents revisiting an~unfinished gate, so~arbitrary fan-out is~handled without duplicating subcircuits.
+The resulting expression tree has $q \le s$ internal nodes and $q + 1 \le s + 1$ leaf references (including when $q = 0$), while the list never exceeds $2n + s + 2$ entries.
+The header, data bits, and expression therefore occupy at~most $M(n, s)$ bits.
+For any $r \ge M(n, s)$, fixing all bits of~$V_r$ other than the $n$ data bits restricts any minimum formula for $V_r$ to~a~formula for~$Q$ without adding leaves, while keeping the uniform distribution over $x \in \bits^n$.
+Minimizing over $r \ge M(n, s)$ (attained by~integrality) gives~\eqref{eq:finite-restriction}.
+\end{proof}
+
+Combining \Cref{lem:evaluator} with the all-length $\ENP$ formula correlation bound of~\Cref{thm:enp-formula-input} gives our first quantitative dichotomy.
+
+\begin{theorem}[All-length $\ENP$ quantitative dichotomy]
+\label{thm:all-length-dichotomy}
+Let $V \in \cc{P}$ be~the \problemname{Circuit Value} language of~\Cref{lem:evaluator}, and let $H \in \ENP$ and $\Gamma > 0$ be~the fixed language and absolute constant of~\Cref{thm:enp-formula-input}.
+Then for every fixed $a, c > 0$ with $ac < \Gamma$, at~least one of~the following holds:
+\begin{enumerate}[label=(\arabic*)]
+\item infinitely many $m \in \pos$ satisfy $L(V_m) > m^{a\sqrt{F(m)}}$;
+\item for every fixed $\eps > 0$ and all sufficiently large $n$, every unrestricted circuit $Q\colon\bits^n\to\bits$ with $S(Q) \le n^{c\sqrt{F(n)}}$ satisfies $\rho(H_n, Q) \le 2^{-n^{1-\eps}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We~first estimate the description length $m = M(n, \lfloor n^b\rfloor)$ uniformly for $1 \le b \le F(n)$.
+In~this range we~have $n^b \le m = O(n^b b\log n)$, so
+\[ \log m = b\log n + O(\log(b\log n)) = (1 + o(1)) b\log n. \]
+Taking one more logarithm gives $0 \le \Lambda_2(m) - \Lambda_2(n) = \log b + o(1) \le \Lambda_3(n) + o(1)$, whence $\Lambda_2(m)/\Lambda_2(n) = 1 + o(1)$ and $\Lambda_3(m) - \Lambda_3(n) = o(1)$.
+Therefore $F(m)/F(n) = 1 + o(1)$ uniformly for $1 \le b \le F(n)$.
+
+Now suppose~(1) fails, so~$L(V_m) \le m^{a\sqrt{F(m)}}$ for all sufficiently large~$m$.
+Set $b = c\sqrt{F(n)}$ and $m = M(n, \lfloor n^b\rfloor)$.
+For all sufficiently large~$n$, we~have $1 \le b \le F(n)$ and
+\[ \log L(V_m) \le a\sqrt{F(m)}\log m = (ac + o(1)) F(n)\log n < \Gamma F(n)\log n, \]
+since $ac < \Gamma$.
+Thus $\min_{r \ge M(n, \lfloor n^b\rfloor)} L(V_r) \le L(V_m) \le n^{\Gamma F(n)}$.
+Applying~\eqref{eq:finite-restriction} and~\Cref{thm:enp-formula-input} yields $\rcirc_H(n, n^{c\sqrt{F(n)}}) \le 2^{-n^{1-\eps}}$ for every fixed $\eps > 0$ and all sufficiently large~$n$, proving~(2).
+\end{proof}
+
+\begin{remark}[Limiting tradeoff and $\log^*$ version]
+\label{rem:limiting-tradeoff}
+Writing $S_\eps(n)$ for the least gate count attaining correlation strictly above $2^{-n^{1-\eps}}$ with $H_n$ and setting $A_{\mathrm{cvp}} = \limsup_{m\to\infty} \frac{\log\min_{r \ge m} L(V_r)}{\sqrt{F(m)}\log m}$, the proof of~\Cref{thm:all-length-dichotomy} directly yields the limiting inequality $\inf_{\eps>0}\liminf_{n\to\infty} \frac{\log S_\eps(n)}{\sqrt{F(n)}\log n} \ge \frac{\Gamma}{A_{\mathrm{cvp}}}$ (with $\Gamma/0 = +\infty$ and $\Gamma/(+\infty) = 0$).
+Moreover, because $\ell(n) = o(F(n))$, replacing $F$ by~$\ell$ in~\Cref{thm:all-length-dichotomy} makes the disjunction hold for \emph{every} fixed pair $a, c > 0$ using the same $V$ and $H$.
+\end{remark}
+
+\subsection{Minimum Witness Size, the Short Diagonal, and Full Dichotomies}
+
+To~raise the formula lower bound from $m^{\Omega(\sqrt{F(m)})}$ all the way to~$m^{\Omega(F(m))}$ and to~incorporate oracle-free nondeterministic time simultaneously, we~measure the minimum circuit size over all accepting tables in~$W_h$.
+For each $h \ge 2$, write $u = \lceil\log h\rceil$, $l_h = \lfloor\Lambda_2(h)\rfloor$, $r_h = \lfloor\Lambda_3(h)\rfloor$, and define
+\begin{equation}
+\label{eq:Z-def}
+Z(h) = \left\lfloor\frac{\min_{w \in W_h} \log(1 + S(w))}{u}\right\rfloor \quad (W_h \neq \varnothing), \qquad Z(h) = 0 \quad (W_h = \varnothing).
+\end{equation}
+
+For each of~the four clock denominators $g \in \{1, \ell, \Lambda_3, \Lambda_2/\Lambda_3^2\}$, put $R = F/g$ and define its integer proxy $A_g(h)$ to~be~$1$, $\ell(h)$, $r_h$, or~$\max\{1, \lfloor l_h / r_h^2\rfloor\}$, respectively.
+Each $A_g(h)$ is~computable in~time $\poly(h)$ and satisfies $A_g(h) \sim g(h)$ and $1 \le A_g(h) \le l_h$ eventually.
+Moreover, for any fixed $C', j > 0$ and all $x$ with $h \le x \le 2^{C' u l_h^j}$, we~have $F(x) \sim F(h)$ and $g(x) \sim g(h)$ uniformly: indeed, $\Lambda_2(x)$ changes by~at~most $O(1 + \log l_h) = o(\Lambda_2(h))$, and $\ell(x)$ changes by~at~most~$1$ since $x \le 2^h$.
+
+\begin{lemma}[Small $\CVP$ formulas force large witness circuits]
+\label{lem:Z-growth}
+Let $g \in \{1, \ell, \Lambda_3, \Lambda_2/\Lambda_3^2\}$ and $R = F/g$.
+If~$\log L(V_m) = o(R(m)\log m)$, then $Z(h)/A_g(h) \to \infty$ as~$h \to \infty$ along the infinite set $\mathcal{G}$ of~good parameters from~\Cref{lem:min-witness}(2).
+In~particular, if~$Z(h)$ is~bounded on~$\pos$, then there exists $\eta > 0$ such that $L(V_m) > m^{\eta F(m)}$ for infinitely many $m \in \pos$.
+\end{lemma}
+
+\begin{proof}
+Suppose $\log L(V_m) = o(R(m)\log m)$, and assume for contradiction that along infinitely many good $h \in \mathcal{G}$ some witness $w \in W_h$ satisfies $1 + S(w) \le 2^{O(A_g(h) u)}$.
+By~\Cref{lem:evaluator}, $w$ is~a~restriction of~$V_m$ at~$m = M(p, S(w))$, where $h \le m \le 2^{O(A_g(h) u)} \le 2^{O(u l_h)}$.
+By~uniform stability of~$R$, we~have $R(m) \sim R(h)$, so~\Cref{lem:balancing} gives
+\[ D(w) \le K_B\left(1 + \log L(V_m)\right) = o\left(R(h)\cdot A_g(h) u\right) = o\left(F(h)\log h\right), \]
+contradicting \Cref{lem:min-witness}(2).
+Setting $g = 1$ (so~$A_g = 1$ and $R = F$) proves the second sentence.
+\end{proof}
+
+To~achieve stronger correlation exponents at~the short length~$N_0$ without blowing up~the $\cc{PSPACE}$ dimension, we~construct a~diagonal on~$10b^2$ bits using $t$-wise independent bits.
+
+\begin{lemma}[Short $t$-wise independent diagonal in~$\cc{PSPACE}$]
+\label{lem:short-diag}
+For each $b \in \pos$, there exists a~Boolean function $J_b^{\mathrm{size}}\colon\bits^{10b^2}\to\bits$ such that:
+\begin{enumerate}[label=(\arabic*)]
+\item for all sufficiently large~$b$, every unrestricted circuit $Q\colon\bits^{10b^2}\to\bits$ with $S(Q) \le 2^b$ satisfies
+\begin{equation}
+\label{eq:short-diag}
+\rho\left(J_b^{\mathrm{size}}, Q\right) \le 2^{-b^2};
+\end{equation}
+\item the padded language $L^{\mathrm{size}}$ evaluating $J_b^{\mathrm{size}}$ on~the first $10b^2$ bits at~length $2^{10b}$ (and~$0$ elsewhere) lies in~$\cc{PSPACE}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Put $m_b = 10b^2$, $T_b = 2^{m_b}$, and $t = 2^{2b}$.
+Find an~irreducible polynomial of~degree $m_b$ over $\F_2$ by~trial division (in~space $\poly(m_b)$) to~identify $\bits^{m_b}$ with $\F_{T_b}$.
+Sample $t$ independent uniform coefficients in~$\F_{T_b}$ defining a~polynomial of~degree less than~$t$, and for each $x \in \F_{T_b}$ let $f(x) \in \bits$ be~the first binary coordinate of~its value at~$x$.
+By~Lagrange interpolation, the random bits $\{f(x)\}_{x \in \F_{T_b}}$ are $t$-wise independent.
+
+Fix any circuit $Q\colon\bits^{m_b}\to\bits$ with $S(Q) \le 2^b$, and let $X = \sum_{x \in \bits^{m_b}} (-1)^{f(x) + Q(x)}$.
+In~the expansion of~$\E[X^t]$, every $t$-tuple of~inputs in~which some point appears with odd multiplicity contributes~$0$ by~$t$-wise independence.
+Every surviving tuple arises by~partitioning $[t]$ into $t/2$ pairs (at~most $t^t$ pairings) and choosing an~input in~$\bits^{m_b}$ for each pair, giving $\E[X^t] \le t^t T_b^{t/2}$.
+By~Markov's inequality,
+\[ \Pr\left[|X| > T_b 2^{-b^2}\right] \le \frac{\E[X^t]}{\left(T_b 2^{-b^2}\right)^t} \le \left(\frac{t 2^{b^2}}{\sqrt{T_b}}\right)^t = 2^{(2b - 4b^2)t}. \]
+An~unrestricted circuit of~at~most $2^b$ gates on~$10b^2$ inputs is~specified by~an~ordered list of~at~most $2^b$ gates with four-bit truth tables, two $O(b)$-bit source indices each, and an~output index, so~there are at~most $2^{O(b 2^b)}$ such circuits.
+Because $2^{O(b 2^b)} \cdot 2^{(2b - 4b^2)2^{2b}} < 1$ for all sufficiently large~$b$, there exists a~seed of~$t m_b = 10b^2 2^{2b}$ bits whose induced function satisfies~\eqref{eq:short-diag} for every $Q$ with $S(Q) \le 2^b$.
+
+Define $J_b^{\mathrm{size}}$ using the lexicographically first such seed (or~$0$ if~none exists).
+To~evaluate $L^{\mathrm{size}}$ on~length $2^{10b}$ in~space $2^{O(b)} = \poly(2^{10b})$, enumerate seeds of~$10b^2 2^{2b}$ bits and circuit descriptions of~$O(b 2^b)$ bits in~order, streaming through the $2^{10b^2}$ inputs with an~$m_b$-bit counter and an~$(m_b+1)$-bit running sum $X$, without ever storing the full truth table.
+\end{proof}
+
+Applying \Cref{thm:chen-pspace} to~$L^{\mathrm{size}}$ yields a~fixed integer $C^{\mathrm{size}} \ge 1$, parameter $s(b) < 2^{C^{\mathrm{size}} b}$, field $K$ of~dimension $B \in [s, 3s]$, and polynomials $P_1, \dots, P_s\colon K^s \to K$ with $P_1(z(x)) = J_b^{\mathrm{size}}(x)$ for $x \in \bits^{10b^2}$.
+(To~keep notation clean throughout this subsection, we~write $C = C^{\mathrm{size}}$ and $J = 12(C+1)$.)
+
+\paragraph{The two-mode uniform machine.}
+Let $A\colon\pos\to\pos$ be~any schedule computable in~polynomial time on~unary input satisfying $1 \le A(h) \le l_h$ for all sufficiently large~$h$ (either one of~the four $A_g$ or~the record schedule $A_*$ defined below).
+Fix a~rational $0 < \gamma < \alpha/8$, where $\alpha > 0$ is~the constant of~\Cref{lem:min-witness}(2) (so~$D(w) \ge (\alpha/3) F(h)\log h$ for all $w \in W_h$ on~good~$h$; replacing $\alpha$ by~$\alpha/3$, we~write $D(w) \ge \alpha F(h)\log h$ below).
+For each $h$ above a~constant cutoff $h_0$, each sweep integer $\tau \in [l_h]$, and each mode $\sigma \in \{0, 1\}$, define
+\[ a = 128 A(h) u, \qquad b = \tau a, \qquad d = \begin{cases} \lfloor\gamma (l_h / r_h) u\rfloor & \text{if } \sigma = 0, \\ \tau^2 a & \text{if } \sigma = 1, \end{cases} \qquad e = \left\lfloor\frac{d}{4K_1}\right\rfloor. \]
+Set $q_{\mathrm{code}} = 2(h^2 + \tau) + \sigma$, and define the valid lengths
+\begin{equation}
+\label{eq:two-mode-lengths}
+N_0 = 2\left(2^a + q_{\mathrm{code}}\right), \qquad N_i = 2\left(2^{Jb} + q_{\mathrm{code}} 2^{Cb} + i\right) + 1 \qquad (1 \le i \le s(b)).
+\end{equation}
+For large~$h$, we~have $\tau \le l_h < h$, $q_{\mathrm{code}} < 2^{4u} < 2^a$, and $i \le s(b) < 2^{Cb}$, so~removing the leading power of~$2$ in~$\lfloor N/2\rfloor$ recovers $q_{\mathrm{code}}$ (and $b, i$ at~odd lengths); parity of~$q_{\mathrm{code}}$ gives $\sigma$, $h = \lfloor\sqrt{\lfloor q_{\mathrm{code}}/2\rfloor}\rfloor$, and $\tau = \lfloor q_{\mathrm{code}}/2\rfloor - h^2$.
+The machine checks all parameter relations, $\tau \in [l_h]$, and $h \ge h_0$ before computing $s(b)$, rejecting all invalid lengths.
+
+At~a~valid length, the machine guesses and verifies an~explicit $w \in W_h$ and guesses a~syntactically valid suffix in~mode~$\sigma$ (binary formulas of~depth at~most~$d$ for $\sigma = 0$, or~unrestricted circuits of~at~most $2^d - 1$ gates per output bit for $\sigma = 1$).
+At~$N_0$, it~reads the first $10b^2$ input bits $x'$, forms $z(x')$, requires~\eqref{eq:suffix-check} at~$z(x')$ (with $i = 1$) on~every sample from~$w$, and accepts if~$A_1(z(x')) = 1_K$.
+At~$N_i$ ($i \ge 1$), it~reads $t_s(e)$ consecutive blocks $(z^{(\iota)}, y^{(\iota)})$ of~$(s+1)B$ bits, requires the same suffix to~pass every sample at~every $z^{(\iota)}$, and accepts if~$\bigoplus_\iota \langle A_i(z^{(\iota)}), y^{(\iota)}\rangle_{\F_2} = 1$.
+All remaining bits are ignored.
+Let $U[A]$ denote the resulting total advice-free, oracle-free language (and $M^A$ the corresponding transducer that outputs the computed bit on~passing branches and $\bot$ otherwise).
+
+\begin{lemma}[Clock and length selection for the two-mode machine]
+\label{lem:two-mode-core}
+Let $A\colon\pos\to\pos$ be~a~schedule computable in~time $\poly(h)$ with $1 \le A(h) \le l_h$ eventually.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Running time.} Every valid length of~parameter~$h$ satisfies $2^a \le N \le 2^{O(u l_h^2)} \le 2^h$ eventually, and the machine halts in~time at~most $2^{h^{21}}$ on~valid lengths and $\poly(N)$ on~invalid lengths.
+Consequently, for any function $\widetilde{g}\colon\pos\to[1,\infty)$ with $\widetilde{g}(N) = O(\Lambda_2(N))$ and $\widetilde{g}(N) \le 2A(h)$ at~all sufficiently large valid lengths, $U[A] \in \NTIME[2^{N^{1/\widetilde{g}(N)}}]$.
+\item \emph{Length selection.} Consider any sequence of~parameters $(h, \tau, \sigma)$ with $h \to \infty$, $W_h \neq \varnothing$, $b = o(d)$, and
+\begin{equation}
+\label{eq:two-mode-sound}
+\min_{w \in W_h} \mathcal{C}_\sigma(w) > d + K_9\left(\log(s+1) + \log(p+1)\right).
+\end{equation}
+Then for all sufficiently large parameters in~the sequence, there is~a~valid length $N \in \{N_0, N_1, \dots, N_s\}$ (with $N \ge h$) that is~single-valued for $M^A$, where either:
+\begin{itemize}
+\item $N = N_0$ and $U[A]_{N_0}(x', \mathrm{rest}) = J_b^{\mathrm{size}}(x')$, so~every circuit $Q$ with $S(Q) \le 2^b$ satisfies $\rho(U[A]_{N_0}, Q) \le 2^{-b^2}$; or
+\item $N = N_{i^*}$ ($2 \le i^* \le s$) and $U[A]_{N_{i^*}} = \Phi_{P_{i^*}}^{\oplus t_s(e)}$ on~its active blocks, so~every circuit $Q$ with $\mathcal{C}_\sigma(Q) \le d/4$ satisfies $\rho(U[A]_{N_{i^*}}, Q) \le 2^{-e}$.
+\end{itemize}
+\item \emph{Mode-$1$ consequence.} In~mode $\sigma = 1$, if~$\tau \to \infty$ and $Z(h)/(A(h)\tau^2) \to \infty$ along a~sequence of~$h$, then~\eqref{eq:two-mode-sound} and $b = o(d)$ hold eventually, and at~the selected length~$N$ every unrestricted circuit $Q$ satisfies
+\begin{equation}
+\label{eq:mode1-bound}
+S(Q) \le N^{c_s \tau} \implies \rho(U[A]_N, Q) \le N^{-c_s \tau}, \qquad c_s = \frac{1}{64 J K_1}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), uniformly over $\tau \in [l_h]$ we~have $b = O(u l_h^2)$, $d = O(u l_h^3)$, $e = o(2^b)$, and $\log(sB) = O(b) = o(h)$.
+Both input formats fit since $10b^2 < 2^a$ and $t_s(e)(s+1)B = O((e+1)(s+1)^4) < 2^{Jb}$ eventually.
+The guessed witness and suffix descriptions occupy at~most $2^p + 2^{O(d + \log(s+1))} = 2^{O(h)}$ bits, so~sample enumeration ($2^{h^{20}}$) and per-sample checks ($2^{O(h)}$) take total time at~most $2^{h^{21}}$.
+Decoding before checking $b = b'$ takes time $\poly(N)$ with $h \le N$, and once the leading exponent is~verified we~have $2^a \le N \le 2^{O(u l_h^2)} \le 2^h$.
+When $\widetilde{g}(N) \le 2A(h)$, we~obtain $\log(N^{1/\widetilde{g}(N)}) \ge a / (2A(h)) = 64u > 21u$, so~$2^{h^{21}} \le 2^{N^{1/\widetilde{g}(N)}}$, while polynomial time on~rejected lengths fits because $\widetilde{g}(N) = O(\Lambda_2(N)) = o(\log N / \log\log N)$.
+
+For~(2), since $\log(s+1) = O(b) = o(d)$, eventually~\eqref{eq:chen-drop} gives $\mathcal{C}_{\sigma,*}(P_s) \le d$ and the additive $O(\log(s+1))$ terms of~\eqref{eq:chen-drop} and~\Cref{lem:amplify} sum to~at~most $d/4$.
+By~\eqref{eq:two-mode-sound} and~\Cref{lem:suffix-sound}(4), passing all samples from any $w \in W_h$ forces $A_i(z) = P_i(z)$.
+If~every $P_j$ satisfies $\mathcal{C}_{\sigma,*}(P_j) \le d$, valid descriptions exist for the whole sequence (unfolding in~mode~$0$, the circuits themselves in~mode~$1$), so~$N_0$ is~single-valued for $M^A$ with value $J_b^{\mathrm{size}}(x')$ and~\Cref{lem:short-diag} gives the first bullet after averaging over unused bits.
+Otherwise let $i^* = 1 + \max\{j \in [s] : \mathcal{C}_{\sigma,*}(P_j) > d\}$; then $N_{i^*}$ is~single-valued for $M^A$ with value $\Phi_{P_{i^*}}^{\oplus t_s(e)}$, and $\mathcal{C}_{\sigma,*}(P_{i^*}) > d - K_7\log(s+1)$ combined with \Cref{lem:amplify} rules out any $Q$ with $\mathcal{C}_\sigma(Q) \le d/4$ and $\rho > 2^{-e}$.
+
+For~(3), in~mode~$\sigma = 1$ we~have $b/d = 1/\tau \to 0$, and $Z(h)/(A(h)\tau^2) \to \infty$ forces $W_h \neq \varnothing$ and $\min_{w\in W_h}\log(1 + S(w)) \ge u Z(h) > 128 A(h)\tau^2 u + O(b + u) = d + K_9(\log(s+1) + \log(p+1))$ eventually.
+Apply~(2).
+At~$N_0$, $\log N_0 \le 2a$, so~$c_s \tau \log N_0 \le 2c_s \tau a \le b$ and $b^2 \ge b \ge c_s \tau \log N_0$.
+At~$N_{i^*}$, $\log N_{i^*} \le 2Jb$, so~$1 + c_s \tau \log N_{i^*} \le 1 + 2c_s J \tau b = 1 + d/(32K_1) \le d/4$ and $e \ge d/(8K_1) \ge c_s \tau \log N_{i^*}$ eventually.
+This proves~\eqref{eq:mode1-bound}.
+\end{proof}
+
+We~can now prove the full formula-exponent dichotomy using a~record schedule that requires no~effective growth rate on~$Z(h)$.
+
+\begin{theorem}[Full formula-exponent dichotomy; formal version of~\Cref{thm:intro-dichotomy}]
+\label{thm:full-dichotomy}
+Let $V \in \cc{P}$ be~the \problemname{Circuit Value} language of~\Cref{lem:evaluator}.
+There exist an~explicit nondecreasing unary-polynomial-time integer function $g_*\colon\pos\to\pos$ and a~total advice-free, oracle-free language $U_* \in \NTIME[2^{N^{1/g_*(N)}}]$ such that at~least one of~the following holds:
+\begin{enumerate}[label=(\arabic*)]
+\item there exists a~constant $\eta > 0$ such that $L(V_m) > m^{\eta F(m)}$ for infinitely many $m \in \pos$;
+\item $g_*(N) \to \infty$ (so~$U_* \in \NTIME[2^{N^{o(1)}}]$ on~all lengths), and on~one infinite set $I$ of~lengths every unrestricted circuit $Q\colon\bits^N\to\bits$ with $S(Q) \le N^{c_s g_*(N)}$ satisfies $\rho(U_{*,N}, Q) \le N^{-c_s g_*(N)}$ (in~particular, for every fixed $a > 0$ and all sufficiently large $N \in I$, $S(Q) \le N^a \implies \rho(U_{*,N}, Q) \le N^{-a}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+First observe that $Z(i)$ is~computable deterministically in~time $2^{2^{O(i)}}$: every $2^p$-bit table on~$p = i + C_0\lceil\log(i+1)\rceil$ bits has a~minterm circuit of~at~most $2p 2^p$ gates (at~most $(p-1)2^p$ gates for all $2^p$ conjunctions and fewer than $2^p$ gates for their disjunction), so~enumerating ordered circuit descriptions up~to~$2p2^p$ gates, evaluating their full tables, and testing membership in~$W_i$ computes $Z(i)$ in~time $2^{2^{O(i)}}$.
+
+Define, for large~$h$ (and~$1$ where undefined or~below~$1$),
+\[ Y(h) = \max\left(\{0\} \cup \{Z(i) : 2 \le i \le r_h\}\right), \qquad A_*(h) = \min\left\{l_h,\, 1 + \left\lfloor Y(h)^{1/4}\right\rfloor\right\}, \]
+and put $g_*(N) = A_*(\max\{2, \lfloor\log N\rfloor\})$.
+Because $r_h = \lfloor\Lambda_3(h)\rfloor$, computing $Z(i)$ for each $i \le r_h$ takes time $2^{2^{O(\Lambda_3(h))}} = 2^{(\log\log h)^{O(1)}} = h^{o(1)}$, so~$A_*$ and $g_*$ are nondecreasing and computable in~polynomial time on~unary input.
+Set $U_* = U[A_*]$.
+At~every sufficiently large valid length of~parameter~$h$, we~have $N \le 2^h$ by~\Cref{lem:two-mode-core}(1), so~$g_*(N) \le A_*(h)$ and $g_*(N) \le l_h = O(\Lambda_2(N))$; hence $U_* \in \NTIME[2^{N^{1/g_*(N)}}]$ unconditionally.
+
+If~$Z(h)$ is~bounded on~$\pos$, then \Cref{lem:Z-growth} gives~(1).
+Otherwise $Z(h)$ is~unbounded, so~$A_*(h) \to \infty$ and $g_*(N) \to \infty$.
+Consider the infinitely many strict record parameters $h$ where $Z(h) > \max_{2 \le i < h} Z(i)$ (which need not be~good depth parameters).
+At~every sufficiently large strict record~$h$, we~have $r_h < h$ and therefore $Y(h) \le Z(h)$.
+Choosing $\tau = A_*(h)$ in~mode $\sigma = 1$ gives $\tau \to \infty$ and
+\[ \frac{Z(h)}{A_*(h)\tau^2} = \frac{Z(h)}{A_*(h)^3} \ge \frac{Z(h)}{\left(1 + Z(h)^{1/4}\right)^3} \longrightarrow \infty. \]
+By~\Cref{lem:two-mode-core}(3), at~the selected length $N \le 2^h$ we~have $\tau = A_*(h) \ge g_*(N)$, so~\eqref{eq:mode1-bound} yields $S(Q) \le N^{c_s g_*(N)} \implies \rho(U_{*,N}, Q) \le N^{-c_s g_*(N)}$, proving~(2).
+\end{proof}
+
+Next, we~prove the simultaneous clock tradeoffs for each $g \in \{1, \ell, \Lambda_3, \Lambda_2/\Lambda_3^2\}$.
+
+\begin{theorem}[Simultaneous clock tradeoffs]
+\label{thm:clock-dichotomy}
+Let $V \in \cc{P}$ be~the language of~\Cref{lem:evaluator} and let $H \in \ENP$ and $\Gamma > 0$ be~as~in~\Cref{thm:enp-formula-input}.
+For each $g \in \{1, \ell, \Lambda_3, \Lambda_2/\Lambda_3^2\}$, let $R = F/g$ and set $U_g = U[A_g] \in \NTIME[2^{N^{1/g(N)}}]$.
+Then $U_g$ simultaneously satisfies both of~the following dichotomies:
+\begin{enumerate}[label=(\arabic*)]
+\item Either $L(V_m) > m^{\eta R(m)}$ for infinitely many $m$ and some constant $\eta > 0$, or~both:
+\begin{itemize}
+\item on~one infinite set $I$ of~lengths, for every fixed $a > 0$ and all sufficiently large $N \in I$, every circuit $Q$ with $S(Q) \le N^a$ satisfies $\rho(U_{g,N}, Q) \le N^{-a}$;
+\item for every fixed $a, \eps > 0$ and all sufficiently large $n$, every circuit $Q$ with $S(Q) \le n^{a g(n)}$ satisfies $\rho(H_n, Q) \le 2^{-n^{1-\eps}}$.
+\end{itemize}
+\item There exist absolute constants $a_0, c_0, d_0, e_0 > 0$ such that, for every fixed $0 < \theta < 1$, either $L(V_m) > m^{a_0 R(m)^\theta}$ for infinitely many $m$, or~both:
+\begin{itemize}
+\item at~infinitely many common lengths $N$, every circuit $Q$ with $S(Q) \le N^{c_0 R(N)^{(1-\theta)/2}}$ satisfies $\rho(U_{g,N}, Q) \le N^{-e_0 R(N)^{(1+\theta)/2}}$;
+\item for every fixed $\eps > 0$ and all sufficiently large $n$, every circuit $Q$ with $S(Q) \le n^{d_0 F(n)/R(n)^\theta}$ satisfies $\rho(H_n, Q) \le 2^{-n^{1-\eps}}$.
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At~every sufficiently large valid length of~$U_g = U[A_g]$, we~have $g(N) \sim g(h) \sim A_g(h)$, so~$g(N) \le 2A_g(h)$ eventually; hence \Cref{lem:two-mode-core}(1) guarantees $U_g \in \NTIME[2^{N^{1/g(N)}}]$.
+
+For~(1), suppose the first alternative fails, so~$\log L(V_m) = o(R(m)\log m)$.
+By~\Cref{lem:Z-growth}, $Z(h)/A_g(h) \to \infty$ as~$h$ grows in~$\mathcal{G}$.
+Setting $\tau = \min\{l_h, \lfloor(Z(h)/A_g(h))^{1/3}\rfloor\}$ in~mode $\sigma = 1$ gives $\tau \to \infty$ and $Z(h)/(A_g(h)\tau^2) \ge \tau \to \infty$.
+\Cref{lem:two-mode-core}(3) therefore gives one infinite set $I$ on~which $S(Q) \le N^{c_s \tau} \implies \rho(U_{g,N}, Q) \le N^{-c_s \tau}$, covering every fixed $a > 0$ eventually since $\tau \to \infty$.
+For the $H$ bound, given any fixed $a > 0$, the evaluator length $m = M(n, \lfloor n^{a g(n)}\rfloor)$ satisfies $\log m = O_a(g(n)\log n)$ and $R(m) \sim R(n)$, whence $\log L(V_m) = o(R(n) g(n)\log n) = o(F(n)\log n) < \Gamma F(n)\log n$ eventually; \Cref{lem:evaluator} and \Cref{thm:enp-formula-input} yield $\rho(H_n, Q) \le 2^{-n^{1-\eps}}$ for all $S(Q) \le n^{a g(n)}$.
+
+For~(2), set
+\[ a_0 = 1, \qquad c_0 = \min\left\{\frac{1}{8},\, \frac{\gamma}{2^{17} K_B J}\right\}, \qquad d_0 = \frac{\Gamma}{16}, \qquad e_0 = \frac{\gamma}{2^{16} J K_1}. \]
+Fix $0 < \theta < 1$, put $\tau_1 = R^\theta$ and $\tau_2 = R^{(1-\theta)/2}$ (note that $\tau_1 \tau_2^2 = R$ and $\tau_2 \to \infty$), and assume that $L(V_m) \le m^{a_0 \tau_1(m)}$ for all sufficiently large~$m$.
+On~good parameters $h \in \mathcal{G}$, run mode $\sigma = 0$ with sweep index $\tau = \lfloor\tau_2(h)\rfloor$.
+Then $\tau \to \infty$, $\tau \le \sqrt{R(h)} \le l_h$, and $b/d = O(\tau A_g(h) / F(h)) = O(\tau / R(h)) \to 0$.
+Because $d = \lfloor\gamma(l_h/r_h)u\rfloor \sim \gamma F(h)u$ and $\gamma < \alpha/8$, we~have $\min_{w\in W_h} D(w) \ge \alpha F(h)\log h > d + K_9(\log(s+1) + \log(p+1))$ eventually, so~\Cref{lem:two-mode-core}(2) selects a~valid length $N \in \{N_0, N_{i^*}\}$ for every sufficiently large good~$h$.
+
+Consider any unrestricted circuit $Q\colon\bits^N\to\bits$ with $S(Q) \le N^{c_0 \tau_2(N)}$.
+If~$N = N_0$, then $\tau_2(N) \le 2\tau$ and $\log N \le 2a$ eventually, giving $c_0 \tau_2(N)\log N \le 4c_0 \tau a \le b/2 < b$; moreover, $b^2 / \log N \ge \tau^2 a / 2 \ge a/2 \ge 64 A_g(h) u$ dominates $e_0 R(N)/\tau_2(N) = O(l_h) = o(u)$, so~\Cref{lem:two-mode-core}(2) directly gives $\rho(U_{g,N}, Q) \le 2^{-b^2} \le N^{-e_0 R(N)/\tau_2(N)}$.
+If~$N = N_{i^*}$, let $m = M(N, \lfloor N^{c_0 \tau_2(N)}\rfloor)$.
+Then eventually $\log m \le 2c_0 \tau_2(N)\log N \le 8c_0 \tau J b$, so~$h \le m \le 2^{O(u l_h^3)}$ and hence $\tau_1(m) \le 2\tau_1(h)$ by~uniform rate stability.
+By~\Cref{lem:evaluator}, \Cref{lem:balancing}, $b = 128\tau A_g(h) u \le 256\tau g(h) u$, $\tau_1(h)\tau^2 \le R(h) = F(h)/g(h)$, and $d \ge \gamma F(h)u / 2$,
+\[ D(Q) \le K_B\left(1 + 16 a_0 c_0 \tau_1(h) \tau J b\right) \le K_B\left(1 + 4096 c_0 J F(h) u\right) \le K_B + \frac{\gamma F(h) u}{32} \le \frac{d}{4} \]
+for all large~$h$.
+Therefore \Cref{lem:two-mode-core}(2) gives $\rho(U_{g,N}, Q) \le 2^{-e}$.
+Since $e \ge d/(8K_1) \ge \gamma F(h)u / (16K_1)$ and $\log N \le 2Jb \le 512 J \tau g(h) u$, we~obtain
+\[ \frac{e}{\log N} \ge \frac{\gamma R(h)}{8192 J K_1 \tau} \ge \frac{\gamma R(N)}{2^{16} J K_1 \tau_2(N)} = \frac{e_0 R(N)}{\tau_2(N)}, \]
+using $R(h) \ge R(N)/2$ and $\tau \le \tau_2(h) \le 2\tau_2(N)$ eventually.
+Because $R/\tau_2 = R^{(1+\theta)/2}$, this proves the correlation bound for $U_g$ in~both cases.
+
+Finally, for the all-length bound on~$H$, note that $F(n)/\tau_1(n) \ge g(n)\tau_2(n)^2 \to \infty$.
+For size $s_n = \lfloor n^{d_0 F(n)/\tau_1(n)}\rfloor$, the encoding length $m = M(n, s_n)$ satisfies $\log m \le 2d_0 F(n)\log n / \tau_1(n)$ and $\tau_1(m) \le 2\tau_1(n)$ eventually, giving $\log L(V_m) \le 4a_0 d_0 F(n)\log n = (\Gamma/4) F(n)\log n < \Gamma F(n)\log n$.
+By~\Cref{lem:evaluator} and~\Cref{thm:enp-formula-input}, $\rho(H_n, Q) \le 2^{-n^{1-\eps}}$ for every circuit $Q$ of~at~most $n^{d_0 F(n)/R(n)^\theta}$ gates at~all sufficiently large~$n$.
+\end{proof}
+
+\begin{remark}[General rate pairs and benchmark comparison]
+The proof of~\Cref{thm:clock-dichotomy}(2) works with the same fixed $U_g$ and constants $a_0, c_0, d_0, e_0$ for any pair of~positive rates $(\tau_1, \tau_2)$ with $\tau_1 \ge 1$, $\tau_2 \to \infty$, and $\tau_1 \tau_2^2 \le R$ eventually that vary by~$1 + o(1)$ uniformly on~$[h, 2^{C' u l_h^j}]$, yielding correlation $N^{-e_0 R/\tau_2}$ against $N^{c_0 \tau_2}$ gates for $U_g$ and size $n^{d_0 F/\tau_1}$ for $H$.
+At~$\theta = 1/4$, the formula exponent $R^{1/4}$ and the $H$-size exponent $F/R^{1/4}$ match the direct formula-restriction transfer of~\Cref{thm:ratio-time}(3) via~\Cref{lem:evaluator}, while improving the nondeterministic circuit-size and correlation exponents from $R^{1/4}, R^{1/2}$ to~$R^{3/8}, R^{5/8}$.
+At~$\theta = 1/3$, the formula, nondeterministic size, and correlation exponents become $R^{1/3}$, $R^{1/3}$, and $R^{2/3}$, while the all-length $H$-size exponent trades off to~$d_0 F/R^{1/3}$.
+\end{remark}
+
+\subsection{Single-Valued Upgrade of~the Dichotomies}
+
+Every hard length selected in~\Cref{thm:full-dichotomy,thm:clock-dichotomy} was already verified to~be~single-valued for the transducer $M^A$ in~\Cref{lem:two-mode-core}(2).
+Applying \Cref{lem:cleaning-equiv}(1) therefore upgrades both dichotomy theorems to~single-valued nondeterministic time with one bit of~advice without changing any exponent, language, or~disjunction.
+
+\begin{theorem}[Single-valued Circuit-Value dichotomies]
+\label{thm:dichotomy-single-valued}
+All assertions of~\Cref{thm:full-dichotomy,thm:clock-dichotomy} remain true when $U_*$ and $U_g$ are replaced by~the cleaned languages
+\[
+\begin{aligned}
+A_{M^{A_*}} &\in \left(\NTIME\left[2^{N^{1/g_*(N)}}\right]\cap\coNTIME\left[2^{N^{1/g_*(N)}}\right]\right)/1, \\
+A_{M^{A_g}} &\in \left(\NTIME\left[2^{N^{1/g(N)}}\right]\cap\coNTIME\left[2^{N^{1/g(N)}}\right]\right)/1,
+\end{aligned}
+\]
+respectively, with advice bit $\beta_N = 1$ on~every length where the correlation lower bounds are stated.
+In~particular, at~least one of~the following holds:
+\begin{enumerate}[label=(\arabic*)]
+\item there exists $\eta > 0$ such that $L(V_m) > m^{\eta F(m)}$ for infinitely many $m \in \pos$;
+\item there exist one total language $A_* \in (\NTIME[2^{N^{o(1)}}]\cap\coNTIME[2^{N^{o(1)}}])/1$ and one infinite set $I$ of~lengths (all with advice bit~$1$) such that, for every fixed $a > 0$ and all sufficiently large $N \in I$, every unrestricted circuit $Q$ with $S(Q) \le N^a$ satisfies $\rho(A_{*,N}, Q) \le N^{-a}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By~\Cref{lem:two-mode-core}(1), the transducer $M^A$ runs in~time $2^{h^{21}}$ on~valid lengths while $\log(N^{1/\widetilde{g}(N)}) \ge 64u$, and in~time $\poly(N)$ on~invalid lengths, leaving slack for the $O(1)$ extra steps of~\Cref{lem:cleaning-equiv}(1).
+Thus $A_{M^{A_*}}$ and $A_{M^{A_g}}$ lie in~the stated $(\NTIME\cap\coNTIME)/1$ classes.
+By~\Cref{lem:two-mode-core}(2), every length $N$ selected in~the proofs of~\Cref{thm:full-dichotomy,thm:clock-dichotomy} belongs to~$S_{M^A}$, so~at~every such length $\beta_N = 1$ and $(A_{M^A})_N = (U[A])_N$, preserving every correlation lower bound verbatim.
+\end{proof}
+
+\section{Discussion and Open Problems}
+\label{sec:discussion}
+
+We~close with four natural open problems raised by~our constructions and the exact structural points where the current arguments stop.
+
+\paragraph{Removing the single advice bit in~\texorpdfstring{$\NTIME\cap\coNTIME$}{NTIME cap coNTIME}.}
+By~\Cref{lem:cleaning-equiv}(2), the advice bit $\beta_N = [N \in S_M]$ in~\Cref{thm:single-valued-rates,thm:dichotomy-single-valued} encodes the predicate that every input of~length~$N$ has a~passing branch and all passing branches agree.
+As~a~property of~$N$, single-valuedness combines existential conditions ($W_h \neq \varnothing$ and existence of~shallow suffix descriptions) with universal conditions (every $w \in W_h$ is~deep and all passing tuples agree), and we~know no~short nondeterministic certificate for it~or~its negation on~a~set containing the hard lengths.
+If~some infinite subset $E \subseteq S_{M^{(r)}}$ containing infinitely many hard lengths $N^*(h)$ satisfies $\{1^N : N \in E\} \in \NTIME[T] \cap \coNTIME[T]$ without advice, then the language agreeing with $U$ on~$E$ and empty elsewhere lies in~advice-free $\NTIME[T]\cap\coNTIME[T]$ and retains all correlation bounds of~\Cref{thm:single-valued-rates}.
+We~also note that the machines here are not unambiguous ($\cc{UTIME}$), since every valid table $w \in W_h$ and every passing suffix yields an~accepting branch.
+
+\paragraph{Lowering the time bound toward~\texorpdfstring{$2^{N^{1/F(N)}}$}{2\^{}\{N\^{}\{1/F(N)\}\}} and quasipolynomial time.}
+A~fixed sufficiently large constant numerator $r(i) = \min\{A_{\mathrm{rat}}(i), q_0\}$ in~\Cref{thm:ratio-time}(1) yields only a~fixed polynomial formula exponent $c\sqrt{q_0}$, leaving open whether $\NTIME[2^{N^{1/F(N)}}] \not\subseteq \NCone$.
+More generally, reading an~entire $2^p$-bit table within polynomial time in~$N$ forces $p = O(\log N)$, where balanced minterms already give depth $O(p) = O(\log N)$; hence separating $\cc{NP}$ from $\NCone$ requires a~mechanism that avoids scanning the whole witness truth table.
+In~the intermediate subexponential regime, however, \Cref{thm:scale-transfer} immediately converts any improved witness depth rate into a~faster clock.
+In~particular, the quadruple $(\Lambda_2, \lfloor\Lambda_3\rfloor, i \mapsto 2^i, 3)$ satisfies (S1)--(S5) of~\Cref{def:scale} (since $2^{\lfloor\Lambda_3(h)\rfloor} \le \Lambda_2(h)$, $\Lambda_2(N) \le (1+o(1))\Lambda_2(h) \le 3\cdot 2^{\lfloor\Lambda_3(h)\rfloor}$ for $N \le 2^{K\Lambda_2(h)\log h}$, and $(\log\log N)^2 = o(\log N)$).
+Therefore, if~one can improve \Cref{lem:min-witness}(2) from $F(h)\log h$ to~$\min_{w\in W_h} D(w) \ge \alpha\log h\log\log h$ infinitely often (an~open problem in~the companion protocol engine), \Cref{thm:scale-transfer} immediately yields $\NTIME[2^{N^{f(N)/\log\log N}}] \not\subseteq \NCone$ for every nondecreasing unbounded computable~$f$, and taking $r(i) = 2^{\max\{i-j, 0\}}$ gives a~language in~$\NTIME[2^{N^{2^{-j}}}]$ with correlation at~most $N^{-c\sqrt{2^{-j-1}\log\log N}}$ against $N^{c\sqrt{2^{-j-1}\log\log N}}$-leaf formulas infinitely often for every fixed $j \ge 0$.
+
+\paragraph{Breaking the~\texorpdfstring{$O(\sqrt{R}\log N)$}{O(sqrt(R) log N)} fan-in ceiling.}
+\Cref{prop:fan-in-ceiling} shows that at~valid even lengths $N_0$, the two-length language depends on~at~most $10b \le 10\sqrt{R}\log N_0$ input bits, matching the fan-in upper bound of~\Cref{thm:wide-scale-transfer} up~to~a~constant factor.
+Even replacing $J_b^W$ by~a~harder function on~$\nu > m'$ bits faces a~structural obstacle inside Chen's $\cc{PSPACE}$ encoding: padding to~length $2^\nu$ forces $\log s \ge \nu$, so~the additive loss $\Theta(\log s / \log m_h)$ in~\Cref{lem:wide-toolkit}(3) against $\alpha' H$ levels constrains $\nu = O(H\log h)$ and hence, after square-root balancing, $m' = O(\sqrt{R}\log N_0)$.
+By~contrast, Case~2 at~odd lengths already defeats fan-in $m_h = N^{\Theta(\sqrt{R}/\Psi(N))}$ with $\Theta(\Psi(N))$ levels; certifying a~hard function on~more than $\Omega(\sqrt{R}\log N)$ bits at~the short length without incurring an~additive $\Theta(\log s)$ loss remains open.
+
+\paragraph{Resolving either side of~the Circuit-Value dichotomy unconditionally.}
+None of~\Cref{thm:all-length-dichotomy,thm:full-dichotomy,thm:clock-dichotomy,thm:dichotomy-single-valued} selects which disjunct holds.
+The proof of~\Cref{thm:full-dichotomy} isolates the exact gap: proving unconditionally that the minimum witness circuit-size exponent $Z(h)$ in~\eqref{eq:Z-def} is~unbounded would yield an~unconditional average-case separation $\NTIME[2^{N^{o(1)}}] \not\subseteq \Ppoly$ (without any hypothesis on~$\CVP$).
+Conversely, if~$\cc{NEXP} \subseteq \Ppoly$, then exact polynomial-size circuits for $U_* \in \cc{NEXP}$ exclude outcome~(2) of~\Cref{thm:full-dichotomy}, forcing $Z(h)$ to~be~bounded---that is, some accepting witness in~$W_h$ has circuit size bounded by~one fixed polynomial $h^{O(1)}$ at~every sufficiently large nonempty~$W_h$---and simultaneously forcing $L(V_m) > m^{\Omega(F(m))}$ infinitely often.
+
+\bibliographystyle{alpha}
+\bibliography{refs}
+
+\end{document}

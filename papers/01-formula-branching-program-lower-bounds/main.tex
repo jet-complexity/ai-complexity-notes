@@ -1,0 +1,1822 @@
+\documentclass[11pt]{article}
+\usepackage{defs}
+
+\newcommand{\NCone}{\cc{NC}^{1}_{\text{non-uniform}}}
+\newcommand{\corr}{\operatorname{corr}}
+\newcommand{\pow}{\operatorname{pow}}
+\newcommand{\tw}{\operatorname{tw}}
+\newcommand{\enc}{\operatorname{enc}}
+\newcommand{\acc}{\operatorname{acc}}
+
+\setcounter{tocdepth}{2}
+\renewcommand{\theHtheorem}{\thesection.\arabic{theorem}}
+\renewcommand{\theHlemma}{\thesection.\arabic{theorem}}
+\renewcommand{\theHcorollary}{\thesection.\arabic{theorem}}
+\renewcommand{\theHproposition}{\thesection.\arabic{theorem}}
+\renewcommand{\theHclaim}{\thesection.\arabic{theorem}}
+\renewcommand{\theHdefinition}{\thesection.\arabic{theorem}}
+\renewcommand{\theHremark}{\thesection.\arabic{theorem}}
+\renewcommand{\theHquestion}{\thesection.\arabic{theorem}}
+
+\title{Superpolynomial Lower Bounds in~\texorpdfstring{$\cc{E}^{\cc{NP}}$}{E\^{}NP} for Boolean Formulas and Near-Linear-Width Branching Programs}
+\author{\LabAuthor}
+\date{December 25, 2026}
+
+\begin{document}
+\maketitle
+\AINotice
+
+\begin{abstract}
+Proving superpolynomial lower bounds for Boolean formulas is~a~central problem in~Boolean complexity.
+Over the full binary basis, the strongest explicit formula lower bound in~$\cc{P}$ remains Nechiporuk's $\Omega(N^2/\log N)$ (1966), and nothing stronger is known even for a~function from $\cc{E}^{\cc{NP}}$.
+
+We~construct a~language in~$\cc{E}^{\cc{NP}}$ that has correlation at~most $2^{-N^{1-o(1)}}$ on~uniform $N$-bit inputs with every Boolean formula having at~most
+\[ N^{\frac{1}{12}\frac{\log\log N}{\log\log\log N}} \]
+leaves; in~particular, $\cc{E}^{\cc{NP}}\not\subseteq\NCone$.
+Extending Barrington's constant-width regime, we~also obtain correlation at~most $2^{-N^{1-o(1)}}$ in~$\cc{E}^{\cc{NP}}$ for every fixed $\eps>0$ against non-oblivious deterministic branching programs of~width $N^{1-\eps}$ (equivalently, $(1-\eps)\log N$ bits of~random-access memory) and non-oblivious nondeterministic or~parity programs of~width $N^{1/2-\eps}$, both of~superpolynomial length $N^{\Omega(\eps(\log\log N)/(\log\log\log N))}$.
+In~the oblivious setting, we~further cross width $N^{1/2}$ at~near-linear and polynomial superlinear length.
+
+The same almost exponential correlation bound $2^{-N^{1-o(1)}}$ extends to~two further circuit models.
+For circuits of~arbitrary size, we~rule out $\Omega((\log\log N)/(\log\log\log N))$ levels of~arbitrary Boolean gates of~fan-in $N^{1-o(1)}$ (yielding bounds for symmetric and polynomial-weight threshold circuits).
+For circuits of~arbitrary depth, we~obtain the same bound whenever the gate graph has treewidth at~most $\alpha\log N$ (for any fixed $0\le\alpha<1$).
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\section{Introduction}
+\label{sec:intro}
+
+Given an~input length $N$, how small must a~nonuniform Boolean circuit, formula, or~branching program be~before it~loses almost all predictive power against a~single language $\mathcal{L}\in\cc{E}^{\cc{NP}}$ on~uniform inputs $x\in\bits^N$?
+This paper studies that question across four closely linked nonuniform models: circuits of~few levels of~arbitrary wide Boolean gates (with unrestricted intervening XORs and higher-degree $\F_2$-polynomials between levels, and with high-degree $\F_2$-polynomials at~the inputs), Boolean circuits and formulas, arbitrary-depth circuits whose underlying gate graph has small treewidth or~forbids a~fixed minor, and deterministic, nondeterministic, and parity branching programs of~near-linear width.
+For a~Boolean function $f\colon\bits^N\to\bits$ and a~language $\mathcal{L}\subseteq\bits^*$, we~measure predictive advantage on~the uniform distribution $U_N$ over $\bits^N$ by~the sign correlation
+\[
+\corr_N(\mathcal{L},f)=\left|\E_{x\sim U_N}\left[(-1)^{\mathcal{L}_N(x)+f(x)}\right]\right|=\left|2\Pr_{x\sim U_N}[f(x)=\mathcal{L}_N(x)]-1\right|.
+\]
+In~particular, any correlation bound strictly below one rules out exact computation of~$\mathcal{L}_N$, while a~bound of~the form $2^{-N^{1-o(1)}}$ shows that $f$ agrees with $\mathcal{L}_N$ on~only a~$1/2+2^{-N^{1-o(1)}}$ fraction of~inputs.
+
+\paragraph{Binary depth, formula size, and wide gates.}
+Proving superlogarithmic depth lower bounds for explicit Boolean functions is~one of~the classic open challenges of~complexity theory.
+For functions in~$\cc{P}$, Nechiporuk~\cite{Nechiporuk66} proved an~$\Omega(N^2/\log N)$ formula-size lower bound over all binary gates (implying depth at~least $(2-o(1))\log N$), and over the De~Morgan basis H{\aa}stad~\cite{Hastad98} established a~nearly cubic $N^{3-o(1)}$ formula-size lower bound (giving depth $(3-o(1))\log N$).
+Even in~the much larger exponential-time class $\cc{E}^{\cc{NP}}$ of~languages decided in~deterministic time $2^{O(N)}$ with an~$\cc{NP}$ oracle, separating $\cc{E}^{\cc{NP}}$ from $\NCone$ (logarithmic-depth binary circuits) or~polynomial-size formulas has been a~longstanding target of~the algorithmic method initiated by~Williams~\cite{Williams14} and studied recently by~Bathie and Williams~\cite{BW24}.
+A~natural strengthening replaces blocks of~binary layers by~single gates of~unrestricted truth table and fan-in $N^\delta$ ($\delta<1$): one such gate already computes functions requiring binary circuit size $2^{\Omega(N^\delta)}$, placing even a~single wide level outside $\cc{P}/\poly$.
+
+\paragraph{Circuits of~bounded treewidth and excluded minors.}
+Depth is~only one way to~restrict circuit topology.
+An~arbitrary-depth circuit whose gate graph has small treewidth can still be~balanced into shallow wide-gate trees, a~theme studied by~Jansen and Sarma~\cite{JS14} for balancing bounded-treewidth circuits, by~de~Oliveira Oliveira~\cite{Oliveira16} for size--treewidth tradeoffs, and by~Lokshtanov, Mikhailin, Paturi, and Pudl{\'a}k~\cite{LMPP18} for bounded-treewidth circuit satisfiability (where raw input wires are omitted from the gate graph, so~that high-fan-out inputs do~not inflate treewidth).
+At~treewidth $k$, a~naive dynamic-programming table across a~two-endpoint piece of~a~tree decomposition records assignments at~both endpoints and therefore requires $2^{\Theta(k)}$ bits with a~leading constant greater than one (in~fact $4^{k+1}$ in~an~undirected edge-state encoding), which hits a~wall well before $k=\log N$.
+Beyond logarithmic treewidth, planar and $K_j$-minor-free circuits have polynomial treewidth $O(\sqrt{S})$ on~$S$ gates, where recursive grouping into wide gates no~longer applies directly and one must instead exploit weighted graph separators~\cite{AST90}.
+
+\paragraph{Branching programs and memory--time tradeoffs.}
+Branching programs bridge circuit depth and space-bounded computation.
+By~Barrington's theorem~\cite{Barrington89}, constant-width polynomial-size deterministic branching programs capture $\NCone$, whereas nondeterministic and parity branching programs capture logarithmic-space reachability and linear-algebraic computation; by~Savitch's theorem~\cite{Savitch70}, repeated matrix squaring simulates a~width-$W$, length-$L$ program in~binary depth $O(\log L\cdot\log W)$.
+For general (non-oblivious) branching programs computing explicit functions in~$\cc{P}$, Beame, Saks, Sun, and Vee~\cite{BSSV03} and Ajtai~\cite{Ajtai05} proved superlinear time--space lower bounds at~large space (width $2^{\Omega(N)}$ at~length $\Omega(N\log N/\log\log N)$), while for width $N^{1-\eps}$ (corresponding to~$(1-\eps)\log N$ bits of~random-access memory) superpolynomial length lower bounds have remained open even for $\cc{E}^{\cc{NP}}$.
+In~the oblivious setting, where every layer queries a~single prescribed variable, multiparty communication protocols provide a~direct handle on~larger widths.
+
+\paragraph{The shallow-function communication engine.}
+A~recent note of~Anthropic Crypto-Notes~\cite{AnthropicNote161} introduced a~referee decomposition showing that shallow functions admit short sums of~products over number-on-forehead (NOF) blocks.
+Combined with fourth-moment hardness against linear views and fast rectangular product summation developed in~the companion paper~\cite{acn2026nof}, this mechanism yields deterministic public-board communication protocols for trees of~wide gates and translates low-communication protocols into almost exponential average-case correlation bounds in~$\cc{E}^{\cc{NP}}$.
+In~this paper, we~push this communication and wide-gate framework across mixed-level circuits with unrestricted intervening polynomials, low-treewidth and minor-free circuits of~arbitrary depth, and near-linear-width branching programs.
+
+\subsection*{Our Results}
+
+Throughout the paper, all logarithms are base~$2$ unless written $\ln$.
+We~state our four main results informally, with exact parameter thresholds and quantifier scopes deferred to~the formal theorems in~\Cref{sec:mixed-levels,sec:treewidth,sec:wide-bp}.
+(Our proofs use four explicit total languages $\mathcal{L}_{\mathrm{scl}},\mathcal{L}_{\mathrm{mix}},\mathcal{L}_{\mathrm{wid}},\mathcal{L}_{\mathrm{tm}}\in\cc{E}^{\cc{NP}}$ imported from~\cite{acn2026nof}; we~keep them distinct in~the formal statements.)
+
+Our flagship corollary for classical Boolean complexity proves almost exponentially small correlation in~$\cc{E}^{\cc{NP}}$ against Boolean formulas of~superpolynomial size.
+
+\begin{theorem}[Superpolynomial formula lower bound for $\cc{E}^{\cc{NP}}$; informal version of~\Cref{thm:filtered-binary,thm:mixed-growing}]
+\label{thm:intro-binary}
+There is~a~language $\mathcal{L}\in\cc{E}^{\cc{NP}}$ such that, for all sufficiently large $N$, every Boolean formula with at~most
+\[
+N^{\frac{1}{12}\frac{\log\log N}{\log\log\log N}}
+\]
+leaves has correlation at~most $2^{-N^{1-o(1)}}$ with~$\mathcal{L}_N$ on~uniform inputs in~$\bits^N$.
+\end{theorem}
+
+Since every language in~$\NCone$ has polynomial-size Boolean formulas, \Cref{thm:intro-binary} implies that $\cc{E}^{\cc{NP}}\not\subseteq\NCone$.
+Whereas \Cref{thm:intro-binary} bounds correlation at~every sufficiently large length for a~language in~$\cc{E}^{\cc{NP}}$, two companion manuscripts remove the $\cc{NP}$ oracle for smaller superpolynomial formula sizes on~infinitely many lengths: \cite{acn2026counting} rules out exact computation via deterministic formula counting, and \cite{acn2026ntime} proves average-case correlation bounds via witness-driven derandomization.
+
+The correlation bound in~\Cref{thm:intro-binary} also holds for every nonuniform binary Boolean circuit of~depth at~most $\frac{1}{12}\log N\cdot\frac{\log\log N}{\log\log\log N}$, and still holds when each formula leaf computes an~arbitrary $\F_2$-polynomial of~degree at~most $2^{\lfloor(\log N)^{2/3}\rfloor}$ counted as~a~single leaf; \Cref{thm:filtered-binary} gives the full quantitative tradeoff between formula size and the correlation exponent.
+Simultaneous list filtering lifts the exponent coefficient from $1/20$ (separate communication allowances) and $1/16$ (extension-field slot packing alone) to~$1/12$, and shifts the correlation threshold from $3/4$ down to~$2/3$.
+
+By~Barrington's theorem~\cite{Barrington89}, every polynomial-size Boolean formula can be~simulated by~a~deterministic branching program of~width five and polynomial length.
+Our next result extends the superpolynomial lower bound from formulas to~deterministic branching programs even when their width grows to~$N^{1-\eps}$ for any fixed $0<\eps<1$.
+
+\begin{theorem}[Superpolynomial length lower bound for near-linear-width branching programs; informal version of~\Cref{thm:bp-main} and \Cref{cor:bp-fixed,cor:bp-largest}]
+\label{thm:intro-nonoblivious-bp}
+There exist a~language $\mathcal{L}\in\cc{E}^{\cc{NP}}$ and a~constant $c>0$ such that, for every fixed $\eps,\eps'>0$ and all sufficiently large $N$, correlation at~most $2^{-N^{1-\eps'}}$ with~$\mathcal{L}_N$ holds for:
+\begin{enumerate}[label=(\arabic*)]
+\item every non-oblivious deterministic branching program of~width at~most $N^{1-\eps}$ and length at~most $N^{c\eps\frac{\log\log N}{\log\log\log N}}$ (equivalently, every nonuniform random-access computation with $(1-\eps)\log N$ bits of~memory and that many steps);
+\item every non-oblivious nondeterministic or~parity branching program of~width at~most $N^{1/2-\eps}$ and length at~most $N^{2c\eps\frac{\log\log N}{\log\log\log N}}$.
+\end{enumerate}
+\end{theorem}
+
+Simulating a~width-$N^{1-\eps}$, length-$N^{c\eps\frac{\log\log N}{\log\log\log N}}$ deterministic branching program by~repeated matrix squaring has binary depth $\Theta\left(\log^2 N\cdot\frac{\log\log N}{\log\log\log N}\right)$, far above \Cref{thm:intro-binary}.
+
+\paragraph{Oblivious branching programs.}
+If~all nodes in~each layer query the same input variable, we~can allow greater width at~shorter lengths.
+At~length $N^{1+o(1)}$, we~obtain correlation at~most $2^{-N^{1-o(1)}}$ for nondeterministic and parity programs of~width $N^{1-o(1)}$ and deterministic programs of~width $2^{N^{1-o(1)}}$ (\Cref{thm:oblivious-L} and \Cref{cor:oblivious-c2}).
+For every fixed $0<\gamma<1/2$, \Cref{thm:oblivious-teams} gives correlation at~most $2^{-N^{\Omega(1)}}$ for nondeterministic and parity programs of~width $N^{1/2+\gamma}$ and length $N^{1+\delta}/4$ for some $\delta>0$ depending on~$\gamma$.
+
+Crossing width $N^{1/2}$ for \emph{non-oblivious} nondeterministic or~parity programs at~linear or~superlinear length remains open (though \Cref{prop:guessed-checkpoints} gives a~sublinear checkpoint bound); in~\Cref{sec:discussion} we~explain why all three known mechanisms stall at~width $N^{1/2}$ and note that refuting the underlying wide-gate slice interface for polynomial-size nondeterministic or~parity programs would separate them from $\NCone$.
+
+Our third result places no~restriction on~the number of~gates in~the circuit.
+
+\begin{theorem}[Depth lower bound for wide-gate circuits of~arbitrary size]
+\label{thm:intro-wide}
+There exist a~language $\mathcal{L}\in\cc{E}^{\cc{NP}}$, a~constant $c>0$, and a~function $m(N)=N^{1-o(1)}$ with the following property.
+For all sufficiently large $N$, every circuit of~arbitrary size and depth at~most
+\[ c\frac{\log\log N}{\log\log\log N} \]
+in~which each gate computes an~arbitrary Boolean function of~at~most $m(N)$ inputs has correlation at~most $2^{-N^{1-o(1)}}$ with~$\mathcal{L}_N$ on~uniform inputs.
+\end{theorem}
+
+\paragraph{Unrestricted XORs between levels.}
+For circuits of~polynomial width, we~can allow each gate input above the bottom level to~be~the XOR of~any subset of~the preceding level's outputs.
+These XORs do~not count toward the depth.
+For some fan-in bound $N^{1-o(1)}$, \Cref{thm:mixed-growing} gives the same correlation bound for up~to~$(\log\log N)/(3\log\log\log N)$ levels of~wide gates with respect to~a~different language in~$\cc{E}^{\cc{NP}}$.
+\Cref{thm:mixed-growing} allows us~to~replace the XORs by~$\F_2$-polynomials of~any fixed degree and each bottom gate input by~an~$\F_2$-polynomial of~degree at~most $2^{\lfloor(\log N)^{2/3}\rfloor}$.
+An~adaptive decision tree may also query the top outputs, subject to~the bounds in~\Cref{thm:mixed-growing}.
+For any fixed number of~levels and any fixed $\eps>0$, \Cref{thm:mixed-fixed} gives the same correlation bound for fan-in $N^{1-\eps}$ and bottom input degree $N^\nu$ for some constant $\nu>0$.
+
+\paragraph{Further consequences for circuits of~arbitrary size.}
+\Cref{thm:wide-polylog} extends \Cref{thm:intro-wide} to~inputs computed by~$\F_2$-polynomials of~degree at~most $(\log N)^\nu$ for some constant $\nu>0$.
+For symmetric gates or~integer threshold gates with fan-in and weight magnitudes at~most $N^k$, where $k\ge 1$ is~a~fixed integer, we~divide the level bound by~$k+1$ (\Cref{cor:sum-gates}).
+\Cref{cor:top-or} also rules out exact computation by~an~OR of~$2^{N^{1-\eps}-2}$ such wide-gate trees.
+
+\paragraph{Circuits of~arbitrary depth.}
+Our fourth result restricts the treewidth of~the undirected graph on~the gates, omitting raw input wires.
+
+\begin{theorem}[Lower bounds for arbitrary-depth circuits of~logarithmic treewidth; informal version of~\Cref{thm:treewidth-sublog,thm:near-treewidth}]
+\label{thm:intro-treewidth-log}
+There is~a~language $\mathcal{L}\in\cc{E}^{\cc{NP}}$ with correlation at~most $2^{-N^{1-o(1)}}$ against every arbitrary-depth binary circuit whose gate graph has treewidth at~most $\alpha\log N$ (for any fixed $0\le\alpha<1$) and at~most $N^{\frac{1-\alpha}{12}\frac{\log\log N}{\log\log\log N}}$ gates.
+Even as~the treewidth approaches $(1-o(1))\log N$, the same bound rules out every fixed polynomial size whenever the gap $y$ below $\log N$ satisfies $y\cdot\frac{\log\log N}{\log\log\log N}\to\infty$ (and at~treewidth $\left(1-c\frac{\log\log\log N}{\log\log N}\right)\log N$, rules out $N^{2+c/21}$ gates).
+\end{theorem}
+
+\Cref{thm:intro-treewidth-log} removes the $\alpha<1/4$ barrier of~naive undirected edge-state grouping and reaches every constant fraction $\alpha<1$ of~$\log N$, bridging all the way up~to~treewidth $(1-o(1))\log N$.
+
+\paragraph{Planar circuits and larger treewidth.}
+\Cref{thm:weighted-products} gives the same correlation bound for binary circuits of~gate treewidth at~most $N^\alpha$ and size at~most $N^{2-\alpha-o(1)}$ for every fixed $0\le\alpha<1$.
+For planar or~fixed-$K_j$-minor-free gate graphs, the size bound is~$N^{3/2-o(1)}$, or~$N^{2-o(1)}$ when only $O(N)$ wires read inputs directly.
+These last two bounds also cover symmetric gates and arbitrary-weight real threshold gates of~polynomial fan-in.
+
+\subsection*{Proof Overview}
+
+Writing $\ell=\lceil\log N\rceil$, $R=\lceil\log\ell\rceil$, and $F(N)=(\log\log N)/(\log\log\log N)$ for brevity, in~the earlier communication protocol for shallow binary circuits players recursively split lists of~affine forms by~merging groups of~lists through the referee identity of~\cite{AnthropicNote161}, and a~recursive polynomial-label scheme reduces a~tree of~height $h$ of~arbitrary wide gates to~bottom list calls.
+Four obstacles limited that approach: (i)~multiple omissions per variable forced the list-splitting threshold $\log Q$ up~to~$\ell^{3/4}$ (or $\ell^{5/6}$), losing depth levels; (ii)~assigning one field element per coordinate in~a~slot multiplied the player-count loss per level; (iii)~intervening XORs or~polynomials of~unbounded fan-in blew up~the unfolded tree size; and (iv)~balancing low-treewidth circuits via undirected edge states lost a~factor of~four in~the treewidth exponent, while polynomial treewidth and non-oblivious branching programs lay outside binary depth entirely.
+
+Our approach replaces these bottlenecks with four constructions: simultaneous global filtering of~monomial omissions before each index merge, extension-field slot packing coupled with a~sharp disjoint-matching identity and factor-coordinate splitting, directed path cuts and Fourier-expanded cut products for low-treewidth and minor-free circuits, and monoid interval composition for branching programs.
+
+Below, we~describe the main ideas in~greater detail.
+
+\paragraph{Simultaneous list filtering and the $\ell^{2/3}$ threshold (\Cref{sec:filtering-matchings}).}
+Suppose $Q$ players each miss a~subset of~formal variables, and we~wish to~split $A\le 2^{2\ell w}$ lists of~$m$ affine forms simultaneously into XORs of~local functions using public communication $mQ\cdot 2^{o(\ell)}$.
+Index the lists by~$H$ coordinates in~$[n_0]$ with $n_0\approx\sqrt{Q}$, and merge one coordinate at~a~time.
+The difficulty is~that a~monomial missed by~up~to~$S$ players overall can collide heavily with some assigned team of~$b$ players, forcing too many halving steps inside a~merge.
+We~resolve this by~choosing the teams for \emph{all} suffix groups simultaneously via independent random samples without replacement inside each group: for a~fixed miss set $U$ of~size at~most $S$ and $S$ distinct list indices, the probability that every one of~the $S$ chosen teams hits $U$ in~at~least $r$ places is~at~most $(bS/Q)^{rS}\le Q^{-rS/2}$, and a~union bound over $(Q+1)^S$ choices of~$U$ and $A^S$ choices of~indices succeeds as~soon as~$r\ge 2(\log A)/\log Q+6$ (\Cref{lem:filtering}).
+Because fewer than $S$ list indices across all groups are exceptional for any fixed monomial, a~single binary interpolation matrix of~$I=1+\lceil(S+1)\log(A+1)\rceil$ rows cancels every exceptional occurrence across all groups in~one public transmission, leaving fewer than $r$ misses per team without increasing degree.
+Inside each suffix group, $j=\lceil\log(r+1)\rceil$ halving steps using the uniform referee identity (\Cref{thm:referee-input}) at~parameter $U=2^{\lceil\ell^{2/3}R^2\rceil}$ reduce the miss bound to~zero, lowering the required log player count from $\ell^{3/4}$ to~$\ell^{2/3}$ and lifting the depth coefficient from $1/16$ to~$1/12$.
+
+\paragraph{Disjoint matchings, extension-field packing, and intervening polynomials (\Cref{sec:filtering-matchings,sec:mixed-levels}).}
+To~split a~level of~at~most $2^{\ell w}$ wide gates whose arguments are degree-$K_i$ polynomials in~all outputs of~the next level, we~first construct an~exact binary shift polynomial $G(z,\alpha)$ of~separate degrees $D$ and $\rho=D-1$ (for $D$ a~power of~two) on~$\kappa=rD+\rho$ coordinates whose monomials use only matchings of~$D$ disjoint $r$-element slots (\Cref{thm:matching-identity}).
+Existence is~proved via a~filling lemma for the simplicial complex of~colored disjoint $r$-subsets, which supplies consistent binary parity weights $w_k$ under single-coordinate deletion.
+
+Next, at~a~nonbottom call on~$q$ players, we~label rows by~$\kappa$-tuples of~trivariate polynomials over a~small ground field $K$ of~size $p_0=2^k$, and pack each $r$-coordinate slot $S$ into a~single polynomial $H_S$ over a~degree-$r$ extension $E$ of~size $p=p_0^r$ using a~fixed $K$-basis.
+A~player label stays over the ground field $K$, keeping player descriptions small while providing $p$ team positions $U_b(S,s)$ indexed by~$b\in E$.
+To~handle an~unbounded sum of~degree-$K_i$ products $\bigoplus_{|B|\le K_i}C_B(x)\prod_{j\in B}z_j$ at~every argument of~level~$i$, we~embed $[p']^{K_i+1}$ injectively into $E$ (with $p'\approx p^{1/(K_i+1)}$) and group the $U_b$ into $K_i+1$ families of~$p'$ union teams $V_{a,l}=\bigcup_{z:\,z_a=l}U_{\iota(z)}$ (\Cref{lem:mixed-protocol}).
+Coordinate~$0$ assigns each input monomial of~$C_B$ directly to~a~viewer among $(V_{0,l})_l$, while each positive coordinate $a\in[K_i]$ makes just \emph{one} recursive call on~$(V_{a,l})_l$ for the \emph{entire} next level.
+Expanding the product of~splits assigns every $(K_i+1)$-tuple of~shares to~position $\iota(z)$, where every member of~$U_{\iota(z)}$ sees all $K_i+1$ factors simultaneously; XORing over all terms of~\eqref{eq:mixed-arg} produces $p$ local shares of~the entire polynomial argument with no~dependence on~the number of~terms.
+The matching identity then splits each target argument into a~public left sum (where disjointness of~slots allows unpacking shifted polynomials to~find a~single viewer per product, eliminating the old $D<v$ restriction) and a~right sum projected onto $J>D(M-1)$ points $\beta\in K$ via a~surjection $\theta\colon K\to[u]^{\mathcal{Z}}$, which splits by~filtered lists.
+At~the top cut, private shares feed an~adaptive decision tree whose path indicators become products of~local view conditions and joint modulo-$2$ equations, controlled directly by~\Cref{thm:lang-shorter-selectors}.
+
+\paragraph{Directed path cuts and Fourier-expanded cut products (\Cref{sec:treewidth}).}
+For an~arbitrary-depth circuit of~gate treewidth $k$, partitioning a~degree-three tree decomposition into $O(p)$ pieces leaves pieces with at~most two external attachment bags.
+Naively tabulating all outputs as~a~function of~both attachment bags requires $2^{2(k+1)}$ entries per requested gate.
+To~bring the exponent down to~$k+O(\sqrt{k\log k})$, we~exploit \emph{acyclicity}: projecting the bag intervals of~a~piece onto the path between its two attachments, we~prove an~interval lemma (\Cref{lem:interval}) using Menger's theorem on~opposite-direction vertex-disjoint directed paths.
+Because two opposite directed paths in~a~DAG can coincide at~most once, any block of~$w^2+2$ widely separated gaps admits forward and backward hitting sets $A,B$ with $|A|+|B|\le w+b$ (where $w=k+1$).
+Selecting a~monotone subsequence of~marks cuts the path into intervals where either the forward-plus-backward boundary size is~at~most $w+9b$, or~two nearby gaps share more than $b$ vertices, letting us~expose those shared vertices globally and recurse at~width at~most $w-b$.
+With $b=\lceil\sqrt{w\log(w+1)}\rceil$, every internal gate can be~tabulated from at~most $w+9b$ predecessors, yielding the size exponent $(1-\alpha)F(N)/12$ for all $\alpha<1$ (\Cref{thm:treewidth-sublog}).
+
+To~go~further to~shrinking treewidth gaps $(1-y)\log N$, polynomial treewidth $N^\alpha$, and $K_j$-minor-free circuits, we~stop tabulating assignments at~the outermost cut $X$ altogether.
+Instead, we~sum the output sign over all $2^{|X|}$ guesses $a\in\bits^X$, multiplying by~the correctness indicators of~the cut gates.
+Each correctness indicator expands as~a~weighted sum of~products of~univariate complex functions of~modulus at~most one (via point indicators for arbitrary gates, cyclic Fourier expansion for symmetric gates, and bounded-determinant integer realization plus cyclic interval Fourier expansion for arbitrary-weight real threshold gates, \Cref{lem:gate-check}).
+Grouping factors by~connected component after deleting $X$ turns $(-1)^f$ into a~weighted sum of~products of~complex functions on~short measurement lists (or~wide-gate-computable component vectors), which we~bound directly against $\mathcal{L}_{\mathrm{scl}}$ using simultaneous filtered list splitting (\Cref{lem:weighted-products} and \Cref{thm:weighted-products,thm:near-treewidth}).
+
+\paragraph{Monoid interval composition and oblivious segment expansions (\Cref{sec:wide-bp}).}
+A~deterministic layered branching program of~width $W$ and length $L$ multiplies $L$ transition maps $[W]\to[W]$, each encoded in~$D=W\max(1,\lceil\log W\rceil)$ literal or~constant bits; a~nondeterministic or~parity program multiplies $L$ matrices in~$\bits^{W\times W}$ over the Boolean semiring or~$\F_2$, encoded in~$D=W^2$ bits.
+Grouping $g$ consecutive monoid elements per level builds a~tree of~$H$ levels of~arbitrary wide gates of~fan-in $gD$ computing any length $L\le g^H$ (\Cref{lem:monoid-interval}).
+Feeding this into the unbounded-width wide-gate theorem for $\mathcal{G}_N(m_N,h_N)$ immediately gives superpolynomial length $g^{h_N}$ at~deterministic width $W\le N^{1-\eps}$ and nondeterministic/parity width $W\le N^{1/2-\eps}$ (\Cref{thm:bp-main}).
+For \emph{oblivious} nondeterministic and parity programs, we~bypass interval composition by~cutting $L\le t\lfloor n/2\rfloor$ layers into $t$ segments of~at~most $\lfloor n/2\rfloor$ layers each, choosing disjoint hidden blocks $B_1,\dots,B_t$ greedily so~segment~$j$ ignores $B_j$, and having player~$j$ publish the $W$-bit reachable-state or~parity vector after segment~$j$ (\Cref{lem:segment-expansion}).
+Finally, an~elementary one-sided union bound (\Cref{lem:top-or}) converts an~exponentially small correlation bound $\eta$ into exact-computation hardness against any OR of~fewer than $(1-\eta)/(2\eta)$ tests, ruling out $\exists y\in\bits^{N^{1-\eps}-2}\,\Phi(x,y)$ for wide-gate trees and giving sublinear checkpoint bounds for general nondeterministic and parity programs.
+
+\section{Preliminaries and Foundational Inputs}
+\label{sec:preliminaries}
+
+\subsection{Notation and Computational Models}
+
+All logarithms are base~$2$ unless denoted by~$\ln$.
+For a~positive integer $k$, we~write $[k]=\{1,\dots,k\}$; when labeling branching-program states we~index them by~$\{0,\dots,W-1\}$ where convenient.
+For a~real number $z>0$, let $\pow(z)=2^{\lceil\log z\rceil}$ denote the least power of~two that is~at~least $z$.
+For an~input length $N\ge 4$, we~set
+\[
+\ell=\lceil\log N\rceil,\qquad R=\lceil\log\ell\rceil,\qquad P=\lceil\log R\rceil,\qquad F(N)=\frac{\log\log N}{\log\log\log N}.
+\]
+We~also use the iterated exponential $E_0(x)=x$, $E_{k+1}(x)=2^{E_k(x)}$, and $\log^* n=\min\{k\ge 0:n\le E_k(1)\}$.
+The binary entropy function is~$\mathcal{H}(p)=-p\log p-(1-p)\log(1-p)$.
+For a~condition $\mathcal{E}$, $[\mathcal{E}]\in\bits$ denotes the Iverson indicator ($1$ if~$\mathcal{E}$ holds and $0$ otherwise).
+
+The complexity class $\cc{E}^{\cc{NP}}$ consists of~all total languages $\mathcal{L}\subseteq\bits^*$ decided by~a~deterministic Turing machine running in~time $2^{O(N)}$ on~inputs of~length $N$ with access to~an~$\cc{NP}$ oracle.
+We~write $\mathcal{L}_N\colon\bits^N\to\bits$ for the restriction of~$\mathcal{L}$ to~length~$N$, and $U_N$ for the uniform distribution on~$\bits^N$.
+All circuits, formulas, branching programs, and decision trees in~this paper are nonuniform and compute single-output Boolean functions $f\colon\bits^N\to\bits$.
+If~a~correlation bound $\corr_N(\mathcal{L},f)\le\eta$ holds for every deterministic test $f$ in~a~class $\mathcal{C}$, then by~the triangle inequality it~also holds for every input-independent randomized mixture over $\mathcal{C}$ (averaging the signed correlation before taking its absolute value).
+
+\paragraph{Binary circuits, formulas, and wide-gate circuits.}
+A~\emph{binary circuit} on~$N$ inputs is~a~directed acyclic graph whose source nodes are labeled by~literals $x_i,\neg x_i$ ($i\in[N]$) or~constants $0,1$ (depth~$0$), whose internal gates compute arbitrary Boolean functions $\bits^2\to\bits$ with unrestricted fan-out, and which has one designated output node.
+A~\emph{binary formula} is~a~binary circuit whose underlying directed graph is~a~tree; its \emph{leaf count} counts occurrences of~literals and constants (unary operations can be~absorbed into adjacent binary gates or~literals).
+
+\begin{definition}[Wide-gate circuits and trees]
+\label{def:wide-gates}
+For integers $m\ge 2$ and $H\ge 0$, let $\mathcal{G}_N(m,H)$ be~the class of~functions $f\colon\bits^N\to\bits$ computed by~a~single-output acyclic circuit whose level-$0$ sources are literals $x_i,\neg x_i$ and constants, and whose gates compute arbitrary Boolean functions of~at~least one and at~most $m$ arguments (repetitions allowed), with unrestricted gate count and fan-out, such that the level of~a~gate is~one plus the maximum level of~its arguments and the output has level at~most $H$.
+(A~gate of~fan-in zero is~replaced by~the constant it~computes at~level~$0$.)
+For an~integer $\Lambda\ge 1$, let $\mathcal{G}_N^{(\Lambda)}(m,H)$ be~defined identically except that each level-$0$ source may be~an~arbitrary polynomial over $\F_2$ of~degree at~most $\Lambda$ in~$x_1,\dots,x_N$, with unrestricted number of~monomials.
+We~also write $\mathcal{T}_\nu(H,M)$ ($H,M\ge 1$, $\nu\ge 0$) for the class of~functions $\Phi\colon\bits^\nu\to\bits$ computed by~a~rooted tree in~which every root-to-leaf path contains exactly $H$ gates, each gate computes an~arbitrary Boolean function of~at~most $M$ children, and every leaf is~a~literal or~constant.
+\end{definition}
+
+Unfolding a~circuit from its output and padding shorter paths with unary identity gates shows immediately that $\mathcal{G}_N(m,H)=\mathcal{T}_N(H,m)$ for all $H\ge 1$ and $m\ge 2$, and both classes are closed under fixing variables to~constants, negating variables, and injective renaming of~remaining variables.
+
+\begin{definition}[Mixed-level wide-gate circuits and adaptive decision trees]
+\label{def:mixed-levels}
+Fix integers $h,w,m,\Lambda\ge 1$ and $K_1,\dots,K_{h-1}\ge 1$.
+A~\emph{mixed-level wide-gate circuit} of~height $h$ has $h$ levels numbered $1$ (top) through $h$ (bottom), with at~most $2^{\ell w}$ gates per level, each computing an~arbitrary Boolean function of~at~most $m$ arguments, with unrestricted fan-out.
+Each argument of~a~bottom (level-$h$) gate is~an~arbitrary polynomial over $\F_2$ of~degree at~most $\Lambda$ in~$x_1,\dots,x_N$.
+For each $i\in[h-1]$, each argument of~a~level-$i$ gate has the form
+\begin{equation}
+\label{eq:mixed-arg}
+\bigoplus_{|B|\le K_i} C_B(x)\prod_{j\in B} z_j,
+\end{equation}
+where $z$ lists all outputs of~level~$i+1$, each $C_B\colon\bits^N\to\bits$ is~an~arbitrary $\F_2$-polynomial of~degree at~most $\Lambda$ (which may vary freely with $B$, the gate, and the argument position), empty products equal~$1$, and there is~no~restriction on~the number of~terms in~\eqref{eq:mixed-arg}.
+In~particular, for $K_i=1$ each argument can take an~arbitrary affine combination (unrestricted XOR) of~all outputs of~level~$i+1$, with input-polynomial coefficients.
+
+More generally, an~\emph{adaptive decision tree} with parameters $(B_0,L,d_0,A)$ over such circuits is~a~deterministic binary decision tree whose internal nodes may introduce fresh mixed-level circuits before asking a~query; all top-level outputs of~circuits introduced along a~path remain available down that branch.
+Each query outputs a~bit given by~an~arbitrary $\F_2$-polynomial of~degree at~most $L$ in~all currently available top-level outputs, where the coefficient of~each monomial may be~a~different $\F_2$-polynomial of~degree at~most $d_0$ in~$x_1,\dots,x_N$.
+Every root-to-leaf path introduces at~most $B_0$ circuits and asks at~most $A$ queries, and each leaf outputs a~bit.
+\end{definition}
+
+\paragraph{Gate-graph treewidth and excluded minors.}
+A~\emph{tree decomposition} of~an~undirected graph $G=(V,E)$ is~a~tree $T$ together with a~bag $B_t\subseteq V$ for each node $t\in V(T)$ such that every vertex $v\in V$ appears in~at~least one bag, every edge $\{u,v\}\in E$ is~contained in~some bag, and for every $v\in V$ the set $\{t\in V(T):v\in B_t\}$ induces a~connected subtree of~$T$.
+The \emph{width} of~the decomposition is~$\max_{t\in V(T)}(|B_t|-1)$, and the \emph{treewidth} $\tw(G)$ is~the minimum width over all tree decompositions of~$G$.
+A~graph $H$ is~a~\emph{minor} of~$G$ if~$H$ can be~obtained from a~subgraph of~$G$ by~contracting edges.
+In~\Cref{sec:treewidth}, for an~acyclic single-output Boolean circuit whose gates take inputs from other gates and direct reads of~raw input bits (or~input polynomials), the \emph{gate graph} is~the simple undirected graph whose vertex set is~the set of~gates alone (omitting all raw inputs and polynomial reads) and whose edges connect gates joined by~at~least one wire, dropping directions and multiplicities.
+
+\paragraph{Layered branching programs and random-access memory.}
+\begin{definition}[Layered branching programs and random-access memory]
+\label{def:bp}
+Let $W,L\ge 1$ be~integers, and index states by~$\{0,\dots,W-1\}$.
+\begin{enumerate}[label=(\arabic*)]
+\item A~\emph{deterministic layered branching program} of~width $W$ and length $L$ on~$N$ variables specifies a~start state $u_0$, an~accepting set $A\subseteq\{0,\dots,W-1\}$, and for each layer $i\in[L]$ and state $u$ a~queried index $v_i(u)\in[N]$ and successors $\sigma_i(u,0),\sigma_i(u,1)\in\{0,\dots,W-1\}$.
+Writing $T_i^x(u)=\sigma_i(u,x_{v_i(u)})$, the program accepts $x\in\bits^N$ if~and only if~$(T_L^x\circ\cdots\circ T_1^x)(u_0)\in A$.
+\item A~\emph{nonuniform random-access computation} with $S\ge 0$ bits of~memory and $L\ge 1$ steps has state space $\bits^S$, a~start configuration $q_0\in\bits^S$, an~accepting set $A\subseteq\bits^S$, and step maps $\operatorname{ind}_i\colon\bits^S\to[N]$ and $\operatorname{next}_i\colon\bits^S\times\bits\to\bits^S$ for $i\in[L]$.
+Identifying $\bits^S$ with $\{0,\dots,2^S-1\}$, this is~identical to~a~deterministic layered branching program of~width $2^S$ and length $L$.
+(This model holds everything except the step counter in~its $S$-bit configuration; it~is~not a~Turing machine with a~read-only input head.)
+\item A~\emph{layered switching network} of~width $W$ and length $L$ on~$N$ variables specifies $u_0$, $A$, and for each layer $i\in[L]$ and ordered pair $(u,v)$ a~label $\lambda_i(u,v)\in\{0,1,x_k,\neg x_k:k\in[N]\}$.
+A~\emph{consistent path} on~$x\in\bits^N$ is~a~sequence $u_0=p_0,p_1,\dots,p_L$ with $\lambda_i(p_{i-1},p_i)(x)=1$ for all $i\in[L]$; it~is~\emph{accepting} if~$p_L\in A$.
+A~\emph{nondeterministic layered branching program} accepts $x$ if~there exists an~accepting consistent path; a~\emph{parity layered branching program} accepts $x$ if~the number of~accepting consistent paths is~odd.
+\item A~layered program is~\emph{oblivious} if~for every layer $i\in[L]$ there is~a~single variable $x_{v_i}$ such that every label (or~queried variable) in~layer~$i$ is~a~constant or~a~literal of~$x_{v_i}$.
+In~\Cref{thm:oblivious-teams}, we~also allow each layer of~an~oblivious program to~read a~single prescribed $\F_2$-affine form (parity) $y_i(x)$ of~the input.
+\end{enumerate}
+\end{definition}
+
+\paragraph{Multiparty communication protocols and simultaneous splitting.}
+In~a~deterministic public-board protocol among $Q$ players, each player~$p\in[Q]$ sees a~prescribed subset of~input variables (or~an~affine view of~the input) and has unlimited local computation.
+Players take turns writing bits onto a~shared public board, where each message is~determined by~its sender's view and the previously written public bits; the \emph{communication} (or \emph{length}) of~the protocol is~the worst-case number of~bits written on~the board.
+A~\emph{team} of~players sees precisely the intersection of~its members' views, so~any message determined by~a~team's view can be~sent by~a~single designated member.
+Given a~family of~Boolean functions on~the input, a~protocol \emph{simultaneously splits} them if~on~every public transcript $\pi$, each function in~the family equals an~XOR of~$Q$ local bits (one per player, determined by~that player's view and $\pi$).
+Unless explicitly stated otherwise, the final local shares are kept private and are not included in~the public communication count.
+
+\subsection{Foundational Inputs}
+
+We~isolate the external and companion theorems used as~black-box inputs in~our proofs, stated in~the exact form we~invoke.
+
+For a~tuple (list) $z$ of~bits, write $[z]$ for the $\F_2$-vector space of~all Boolean functions determined by~$z$.
+The first input is~the equal-length referee identity of~Anthropic Crypto-Notes~\cite[referee.tex, lines~42--146]{AnthropicNote161}, instantiated with the uniform dimension bounds verified in~\cite{acn2026nof} (taking the maximum exposing and output-ratio parameters up~to~length $4\ell$, where both logarithms are $O(\ell^{2/3}R)$).
+
+\begin{theorem}[Uniform referee identity~\cite{AnthropicNote161,acn2026nof}]
+\label{thm:referee-input}
+Set $U_0=2^{\lceil\ell^{2/3}R^2\rceil}$.
+For all sufficiently large $\ell$, there exists a~single positive integer $k\le U_0$ such that for every integer length $1\le\lambda\le 2^{2\ell}$, there exist bilinear maps $\mathcal{B},\mathcal{B}'$ over $\F_2$ of~output lengths at~most $\lambda U_0$ each with the following property: for any binary lists $x$ and $y_1,\dots,y_k$ of~length $\lambda$ (writing $y=(y_1,\dots,y_k)$ and letting $y_{-i}$ omit $y_i$) and any binary masks $u,u_1,\dots,u_k$ of~the matching output lengths (writing $u_*=(u_1,\dots,u_k)$),
+\[
+[x,y]\subseteq\left[y,\,u+\mathcal{B}(x,y),\,\left(u_i+\mathcal{B}'(y_i,(x,u))\right)_{i\in[k]}\right]+\sum_{i\in[k]}[x,u,u_*,y_{-i}].
+\]
+This space inclusion holds identically for arbitrary masks and is~preserved under substitution of~any Boolean expressions for the entries of~$x$ and $y$.
+\end{theorem}
+
+The second input collects the single-exponential list lemma and the unbounded-width wide-gate protocol theorem from~\cite{acn2026nof}, used in~\Cref{sec:wide-bp}.
+
+\begin{lemma}[Single-exponential list lemma~\cite{AnthropicNote161,acn2026nof}]
+\label{lem:small-lists-input}
+There exists an~absolute integer $c_0\ge 1$ such that for all integers $B\ge 100$ and $Q\ge 2^{B^{c_0}}$, if~$Q$ players each see specified formal binary variables with every variable missed by~at~most $B$ players, then for any collection of~at~most $Q^B$ lists of~affine forms over $\F_2$ of~length $m\le Q^B$, there is~a~public protocol of~communication at~most $mQ^2$ that simultaneously splits every Boolean function of~each list into an~XOR of~local functions of~visible variables.
+This remains valid under any substitution of~dependent bits respecting the specified visibility.
+\end{lemma}
+
+\begin{theorem}[Unbounded-width wide-gate protocol~\cite{acn2026nof}]
+\label{thm:budget-protocol-input}
+There exist absolute constants $\alpha>0$ and $K\ge 1$ (with $K_1=4K+20$, $K_2=K+c_0 K_1+2$, and $\alpha=1/(10K_2)$, where $c_0$ is~from \Cref{lem:small-lists-input}) such that for all sufficiently large integers $t$, putting $R_t=\lceil\log\log t\rceil$ and $H=\lfloor\alpha R_t/\log R_t\rfloor$, every tree in~$\mathcal{T}_\nu(H,m)$ with $2\le m\le t^{R_t}$ admits a~deterministic public-answer protocol of~communication at~most $mt^2+t$ for any $t$ pairwise disjoint hidden blocks of~the input variables.
+Moreover, in~this recursive protocol, every bottom call at~distance $i\le H$ from the root uses $q$ current players with $\log q\ge (\log t)/R_t^{KH}$, current input-bit miss bound $\Delta\le R_t^{KH}$, and $\log t\ge R_t^{K_2(H+1)}$, and reads the leaf arguments only via \Cref{lem:small-lists-input} applied to~at~most $t^{R_t^2}$ lists of~length $m$ with parameter $B_{\mathrm{bot}}=100+\lceil R_t^2(\log t)/\log q\rceil+\Delta$.
+\end{theorem}
+
+The next four inputs state the linear-view correlation bounds in~$\cc{E}^{\cc{NP}}$ proved in~\cite{acn2026nof}.
+
+\begin{theorem}[Joint-equation correlation bound for $\mathcal{L}_{\mathrm{mix}}$~\cite{acn2026nof}]
+\label{thm:lang-shorter-selectors}
+There exist an~absolute integer $A_*\ge 1$ and a~total language $\mathcal{L}_{\mathrm{mix}}\in\cc{E}^{\cc{NP}}$ such that for every fixed $\gamma>\log 10$ and all sufficiently large $N$ (with threshold possibly depending on~$\gamma$), putting $m_*=2A_*\ell$, the following holds.
+Let $f\colon\bits^N\to\bits$ be~computed by~a~binary protocol (or~decision tree) of~worst-case transcript length at~most $\lfloor b/200\rfloor$ whose output is~determined by~the transcript.
+Suppose that for every reachable terminal path, there are at~most $k$ binary affine views partitioned into at~most $a$ groups, with an~$H$-dimensional coordinate subspace in~each view's linear kernel forming a~direct sum within each group, such that the path indicator equals a~product of~local view indicators times the indicator of~a~system of~simultaneous equations modulo prime powers $q_1,\dots,q_s\ge 2$ ($s\le\ell$), where for each modulus~$i\in[s]$, every linear combination of~the equation differences modulo~$q_i$ agrees modulo~$q_i$ with a~sum of~at~most $2^{w_i}$ products of~$\{-1,0,1\}$-valued functions of~individual views (no~common viewer is~required for a~product).
+If~the integer parameters satisfy
+\[
+\begin{aligned}
+m_*\le k\le N,\qquad 1\le a\le k,\qquad 1\le H\le\frac{N}{32m_*},\\
+b\ge\ell^6,\qquad ak^\gamma b\prod_{i\in[s]}4096q_i(1+w_i)\le 2^{-220}H,
+\end{aligned}
+\]
+then $\corr_N(\mathcal{L}_{\mathrm{mix}},f)\le 2^{-b/32}$.
+\end{theorem}
+
+\begin{theorem}[Simultaneous-scale correlation bound for $\mathcal{L}_{\mathrm{scl}}$~\cite{acn2026nof}]
+\label{thm:lang-scales}
+There exist an~absolute positive integer $C_*$ and a~total language $\mathcal{L}_{\mathrm{scl}}\in\cc{E}^{\cc{NP}}$ such that for all sufficiently large $N$, every integer $t$ with $8R\le t\le\ell/\sqrt{R}$, and $T=2^t$, $B=\lfloor N/(C_* T^7)\rfloor$, the following holds.
+Partition the first $\lfloor N/2\rfloor$ coordinates of~$\bits^N$ into $T$ balanced blocks and let player~$j\in[T]$ see all input bits outside block~$j$.
+If~a~function $f\colon\bits^N\to\bits$ is~constant on~each part of~a~partition of~$\bits^N$ into at~most $2^B$ parts, where each part's indicator is~a~product of~$T$ local view indicators for these views, then $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-B/16}$.
+\end{theorem}
+
+\begin{theorem}[Slice-interface correlation bound for $\mathcal{L}_{\mathrm{wid}}$~\cite{acn2026nof}]
+\label{thm:lang-growing}
+For each input length $N$, set $n=\lfloor N/2\rfloor$, $J_N=\log^* n$, $j_N=\lfloor\sqrt{J_N}\rfloor$, $B_N=E_{j_N}(1)$, $z_N=\lfloor\log n\rfloor$, $t_N=2^{\lfloor z_N/B_N\rfloor}$, $w_N=z_N-14\lfloor z_N/B_N\rfloor$, $m_N=2^{w_N}$, $R_N=\lceil\log\log t_N\rceil$, $h_N=\lfloor\alpha R_N/\log R_N\rfloor$ (with $\alpha>0$ from \Cref{thm:budget-protocol-input}), $H_N=\lfloor n/(8t_N)\rfloor$, and $P_0=n/t_N^{12}+t_N$.
+There exists a~total language $\mathcal{L}_{\mathrm{wid}}\in\cc{E}^{\cc{NP}}$ such that for every fixed $\eps>0$ there is~$N_0(\eps)$ with the following property: for every $N\ge N_0(\eps)$ and every function $\phi\colon\bits^N\to\bits$, if~every slice $\psi\colon\bits^n\to\bits$ of~$\phi$ (obtained by~fixing $x_N$ when $N$ is~odd, fixing $n$ of~the remaining $2n$ bits, negating some of~the $n$ free bits, and renaming them $y_1,\dots,y_n$) admits pairwise disjoint sets $B_1,\dots,B_{t_N}\subseteq[n]$ with $|B_j|\ge H_N$ (which may depend on~$\psi$ and need not cover $[n]$) and a~finite real expansion
+\[
+(-1)^{\psi(y)}=\sum_\tau a_\tau\prod_{j\in[t_N]} f_{\tau,j}(y),\qquad \sum_\tau|a_\tau|\le 1+2^{P_0+1},
+\]
+where each $f_{\tau,j}\colon\bits^n\to[-1,1]$ ignores the coordinates in~$B_j$, then $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}$.
+\end{theorem}
+
+\begin{theorem}[Polynomial-player correlation bound for $\mathcal{L}_{\mathrm{tm}}$~\cite{acn2026nof}]
+\label{thm:lang-teams}
+Set $c_*=2^{-210}$ and
+\[
+\gamma_T=\log\left(2\left(1+\frac{4}{1-\mathcal{H}(1/16)}\right)\right)\approx 3.814719.
+\]
+There exists a~total language $\mathcal{L}_{\mathrm{tm}}\in\cc{E}^{\cc{NP}}$ such that for all sufficiently large $N$ and all integers $k,H_T,b$ satisfying
+\[
+2\ell^2\le k\le N,\qquad \ell^8\le H_T\le\left\lfloor\frac{N}{8\ell^2}\right\rfloor,\qquad b\ge\ell^6,\qquad k^{\gamma_T}b\le c_* H_T,
+\]
+every function $\phi\colon\bits^N\to\bits$ computed by~a~deterministic binary protocol of~worst-case communication at~most $\lfloor b/100\rfloor$ whose output is~determined by~the transcript and whose reachable terminal paths have indicators equal to~products of~local view conditions for at~most $k$ binary affine views---whose linear kernels contain $H_T$-dimensional subspaces supported on~the first $\lfloor N/2\rfloor$ coordinates forming a~direct sum---satisfies $\corr_N(\mathcal{L}_{\mathrm{tm}},\phi)\le 2^{-b/32}$.
+\end{theorem}
+
+Finally, for $K_j$-minor-free circuits in~\Cref{sec:treewidth}, we~invoke the weighted separator theorem of~Alon, Seymour, and Thomas~\cite[Theorem~(1.2)]{AST90}.
+
+\begin{theorem}[Weighted minor-free separator~\cite{AST90}]
+\label{thm:ast-separator}
+For every integer $j\ge 1$, every $s$-vertex graph with no~$K_j$ minor and nonnegative vertex weights admits a~set of~at~most $j^{3/2}\sqrt{s}$ vertices whose deletion leaves every connected component with at~most $2/3$ of~the total weight.
+\end{theorem}
+
+\section{Simultaneous List Filtering and the Disjoint Matching Identity}
+\label{sec:filtering-matchings}
+
+This section establishes the two combinatorial primitives shared by~our circuit and treewidth theorems: a~simultaneous filtering and multimerge protocol for lists of~affine forms (\Cref{thm:list-splitting}), and a~sharp disjoint-matching shift polynomial over $\F_2$ (\Cref{thm:matching-identity}).
+
+\subsection{Simultaneous Filtering and Multimerge List Splitting}
+
+Consider $Q\ge 2$ players, each seeing a~prescribed subset of~formal binary variables.
+We~work with multilinear polynomials over $\F_2$ in~these formal variables.
+A~player \emph{misses} a~monomial if~it~misses at~least one variable appearing in~that monomial.
+All statements below remain valid when dependent bits computable by~the indicated viewers are substituted for the formal variables.
+
+We~start by~showing how to~assign teams across all groups simultaneously so~that every monomial has few exceptional teams, and how to~cancel all exceptional occurrences in~one public transmission.
+
+\begin{lemma}[Simultaneous filtering and binary interpolation]
+\label{lem:filtering}
+Let $Q\ge 2$ players see formal binary variables, and let $A\ge 1$ lists of~multilinear $\F_2$-polynomials of~length $\lambda\ge 1$ be~partitioned into groups of~size at~most $n_0$.
+Suppose every monomial appearing in~the lists is~missed by~at~most $S$ players altogether, where $S,b,r\ge 1$ are integers satisfying
+\begin{equation}
+\label{eq:filter-hyp}
+n_0 b\le Q,\qquad Sb\le\sqrt{Q},\qquad r\ge\frac{2\log A}{\log Q}+6.
+\end{equation}
+Then there exists an~assignment of~a~team of~$b$ distinct players to~each list index $i\in[A]$, pairwise disjoint within each group, and a~nonadaptive public protocol of~communication at~most $QI\lambda$, where $I=1+\lceil(S+1)\log(A+1)\rceil$, producing fixed modified lists $\Gamma_i'$ of~length $\lambda$ such that:
+\begin{enumerate}[label=(\arabic*)]
+\item the maximum degree of~$\Gamma_i'$ does not exceed that of~the original list $\Gamma_i$, and every monomial occurring in~$\Gamma_i'$ is~missed by~fewer than $r$ members of~the team assigned to~index~$i$;
+\item on~every transcript of~the protocol, the entrywise difference $\Gamma_i+\Gamma_i'$ is~a~known constant vector for every $i\in[A]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We~first prove the existence of~an~assignment of~teams such that for every set $U\subseteq[Q]$ of~at~most $S$ players, fewer than $S$ list indices across all groups have a~team containing at~least $r$ members of~$U$.
+In~each group independently, choose a~uniformly random ordered sample of~distinct players from $[Q]$ and assign consecutive blocks of~$b$ players as~the teams of~the lists in~that group; this is~possible since $n_0 b\le Q$.
+Fix a~set $U\subseteq[Q]$ with $|U|\le S$ and a~set of~$S$ distinct list indices.
+If~$r>b$ or~$S>A$ there is~nothing to~prove; otherwise choose $r$ positions inside each of~the $S$ teams to~land in~$U$.
+Within any single group containing $c$ of~these designated positions, sampling without replacement ensures that the probability that all $c$ positions hit $U$ is~at~most $(S/Q)^c$, because after each hit the fraction of~$U$ among the remaining players cannot increase.
+By~independence across groups and a~union bound over at~most $b^{rS}$ choices of~positions, the probability that all $S$ teams meet $U$ in~at~least $r$ places is~at~most $(bS/Q)^{rS}\le Q^{-rS/2}$, using $Sb\le\sqrt{Q}$.
+Encoding $U$ as~a~padded $S$-tuple from $[Q]\cup\{0\}$ gives at~most $(Q+1)^S\le Q^{2S}$ choices for $U$, and there are at~most $A^S$ choices for the $S$ indices.
+By~\eqref{eq:filter-hyp}, the total failure probability is~at~most
+\[
+Q^{2S}A^S Q^{-rS/2}\le Q^{-S}<1,
+\]
+so~a~valid team assignment exists.
+
+Next, we~cancel every monomial occurrence that has at~least $r$ misses in~its assigned team.
+Choose vectors $v_1,\dots,v_A\in\F_2^I$ such that every subset of~at~most $S+1$ distinct vectors is~linearly independent over $\F_2$.
+Such vectors exist by~the probabilistic method: choosing $v_1,\dots,v_A$ independently and uniformly from $\F_2^I$, there are at~most $(A+1)^{S+1}$ nonempty subsets of~size at~most $S+1$, each summing to~zero with probability $2^{-I}$, so~the union bound is~strictly below~$1$ by~the choice of~$I$.
+
+Fix an~entry position $e\in[\lambda]$ and a~monomial $\mu$ appearing in~the lists at~position~$e$, with coefficient $c_i\in\F_2$ in~list~$\Gamma_i$.
+By~the assignment property applied to~the miss set $U_\mu$ of~$\mu$ (which has size at~most $S$), strictly fewer than $S$ indices $i\in[A]$ have at~least $r$ members of~team~$i$ missing $\mu$.
+By~linear independence of~any $S+1$ vectors among $v_1,\dots,v_A$, there exists a~vector $w_{\mu,e}\in\F_2^I$ such that $v_i\cdot w_{\mu,e}=c_i$ for every index $i\in[A]$ whose team misses $\mu$ in~at~least $r$ members (including indices where $c_i=0$).
+For absent monomials set $w_{\mu,e}=0$.
+Form the $I$-tuple of~polynomials $E_e=\sum_\mu w_{\mu,e}\mu$ for each $e\in[\lambda]$, and define the $e$-th entry of~$\Gamma_i'$ by~adding $v_i\cdot E_e$ to~the $e$-th entry of~$\Gamma_i$.
+In~$\Gamma_i'$, every term $\mu$ with at~least $r$ misses in~team~$i$ cancels out (and no~new term with at~least $r$ misses can be~introduced because $v_i\cdot w_{\mu,e}=0$ whenever $c_i=0$ and team~$i$ has at~least $r$ misses on~$\mu$).
+Moreover, only monomials already present in~the lists appear in~$E_e$, so~the maximum degree does not increase.
+
+Finally, since $S<Q$ by~\eqref{eq:filter-hyp}, every monomial $\mu$ appearing in~$E_e$ is~seen by~at~least one player.
+Assign each such monomial to~a~single player who sees it, and have each player broadcast, for every $e\in[\lambda]$ and every coordinate of~$E_e$, the XOR of~its assigned monomials.
+This nonadaptive protocol uses at~most $QI\lambda$ public bits, reveals the full vector $E=(E_e)_{e\in[\lambda]}$, and therefore makes $\Gamma_i+\Gamma_i'$ a~known constant on~every transcript.
+\end{proof}
+
+We~now combine \Cref{lem:filtering} with the uniform referee identity (\Cref{thm:referee-input}) to~split exponentially many lists of~affine forms simultaneously.
+Stating the theorem in~terms of~explicit parameters $(Q,m,w,\Delta,U)$ lets us~apply the same proof directly in~all regimes of~\Cref{sec:mixed-levels,sec:treewidth}.
+
+\begin{theorem}[Simultaneous filtered list splitting]
+\label{thm:list-splitting}
+Let $\ell$ be~sufficiently large, let $Q\ge 2$ with $6\le x_0=\log Q\le\ell$, and let $w\ge 1$, $1\le m\le 2^\ell$, $\Delta\ge 1$, and $U\ge 2^{\lceil\ell^{2/3}R^2\rceil}$ be~integers.
+Let $k\le 2^{\lceil\ell^{2/3}R^2\rceil}$ be~the common integer of~\Cref{thm:referee-input}, and set
+\[
+n_0=2^{\lfloor x_0/2\rfloor},\qquad H=\left\lceil\frac{2\ell w}{\log n_0}\right\rceil,\qquad r_0=\left\lceil\frac{16\ell w}{x_0}\right\rceil,\qquad j=\lceil\log(r_0+1)\rceil,\qquad S=(1+2j)^H\Delta.
+\]
+Assume that $1+\lceil(S+1)\log(n_0^H+1)\rceil\le U$, $Sk^j\le\sqrt{Q}$, and $mU^{5Hj}\le 2^{2\ell}$.
+Then for any collection of~at~most $2^{2\ell w}$ lists, each of~at~most $m$ affine forms over $\F_2$ in~formal binary variables where every variable is~missed by~at~most $\Delta$ of~the $Q$ players, there is~a~nonadaptive public protocol of~communication at~most
+\[
+Q(HU+1)mU^{5Hj}
+\]
+that simultaneously splits every Boolean function of~every list on~every transcript into an~XOR of~local functions, one per player.
+The same holds under any substitution of~dependent bits computable by~the specified viewers.
+\end{theorem}
+
+\begin{proof}
+Pad every list with zeros to~length $m$ and pad the collection with zero lists to~form an~array indexed by~$[n_0]^H$; this accommodates at~least $n_0^H\ge 2^{2\ell w}$ lists.
+We~eliminate the $H$ array coordinates one by~one in~$H$ merges.
+Before merge $i\in[H]$, the remaining array is~indexed by~$[n_0]^{H-i+1}$ (so~the total number of~lists is~$A'=n_0^{H-i+1}\le n_0^H$), all lists have common padded length $\lambda_0\le mU^{5(i-1)j}$, and every entry is~a~polynomial of~degree at~most $D_0=(1+2j)^{i-1}$ in~the formal variables.
+We~prove inductively that merge~$i$ uses at~most $QU\lambda_0$ public bits and replaces each group of~$n_0$ lists sharing a~common suffix in~$[n_0]^{H-i}$ by~one next-stage list of~length at~most $U^{5j}\lambda_0$ and degree at~most $(1+2j)D_0$, such that on~every transcript, every Boolean function of~each entering list belongs to~the sum of~the space of~its suffix's next-stage list and the $Q$ local player spaces.
+
+To~execute merge~$i$, group the $A'$ entering lists by~their suffix in~$[n_0]^{H-i}$, so~each group has size $n_0$.
+Set $b=k^j$.
+Since $n_0\le\sqrt{Q}$ and $Sk^j\le\sqrt{Q}$, we~have $n_0 b\le Q$ and $Sb\le\sqrt{Q}$.
+Moreover, since $x_0\le\ell\le\ell w$ and $\log n_0\le x_0/2$, we~have $\log A'\le H\log n_0\le 2\ell w+\log n_0\le 3\ell w$, so
+\[
+\frac{2\log A'}{x_0}+6\le\frac{6\ell w}{x_0}+6\le\frac{12\ell w}{x_0}\le r_0.
+\]
+Every monomial of~degree at~most $D_0$ is~missed by~at~most $D_0\Delta\le S$ players.
+Applying \Cref{lem:filtering} across all suffixes with $r=r_0$ and $I=1+\lceil(S+1)\log(A'+1)\rceil\le U$ assigns each list a~team of~$k^j$ players (disjoint within each suffix group) and publishes at~most $QU\lambda_0$ nonadaptive public bits, leaving modified lists of~degree at~most $D_0$ in~which every monomial is~missed by~fewer than $r_0$ members of~its own assigned team.
+Because the translation between entering and modified lists is~fixed by~the transcript, every function of~an~entering list is~a~function of~the corresponding modified list.
+
+We~now process each suffix group separately without sending any further public bits during merge~$i$, recursing through $p=0,1,\dots,j$ subdivisions.
+At~step~$p$, the $n_0$ teams sharing the same sequence of~$p$ previous child choices remain pairwise disjoint.
+Set $s_p=\lfloor r_0/2^p\rfloor$.
+We~maintain the invariants that the current list $\Gamma$ at~each team has common padded length $\lambda_p\le U^{3p}\lambda_0$, degree at~most $(1+2p)D_0$, every monomial of~degree strictly greater than $D_0$ is~visible to~every member of~that team, and every monomial is~missed by~at~most $s_p$ members of~that team.
+Both invariants hold at~$p=0$.
+
+At~any fixed recursion location at~step~$p<j$, any collection of~one polynomial $Z$ of~degree at~most $(1+2j)^H$ per team admits a~decomposition $Z=Z^\circ+Z^\bullet$ where $Z^\bullet$ is~visible throughout its own team, all $Z^\circ$ are linear combinations of~a~single common list of~at~most $U$ polynomials using only monomials already present in~the $Z$'s, and the degree does not increase.
+Indeed, any monomial of~degree at~most $(1+2j)^H$ is~missed by~at~most $S$ players overall and therefore has at~least one miss in~at~most $S$ of~the $n_0$ disjoint teams; using $n_0$ binary vectors of~length $1+\lceil(S+1)\log(n_0+1)\rceil\le U$ that are $(S+1)$-wise independent over $\F_2$ (as~in~\Cref{lem:filtering}) and matching the coefficient of~every monomial at~every team where it~has any miss yields $Z^\circ$ and leaves $Z^\bullet=Z+Z^\circ$ visible throughout its team.
+We~apply this decomposition entrywise whenever we~write $(\cdot)^\circ$ and $(\cdot)^\bullet$ below.
+
+Now partition each current team of~$k^{j-p}$ players into $k$ equal disjoint subteams of~size $k^{j-p-1}$.
+For each $l\in[k]$, let $Z_l$ select, entry by~entry from the team's current list $\Gamma$, the monomials missed by~strictly more than $s_p/2$ members of~subteam~$l$.
+By~disjointness of~the subteams, each monomial occurrence in~$\Gamma$ is~selected for at~most one $l$, and since higher-degree terms are visible throughout the parent team, every $Z_l$ has degree at~most $D_0$.
+Set in~order
+\[
+y_l=Z_l^\circ,\qquad x=\Gamma+\sum_{l\in[k]} y_l,\qquad u=\mathcal{B}(x,y)^\bullet,\qquad u_l=\mathcal{B}'(y_l,(x,u))^\bullet,
+\]
+where $\mathcal{B},\mathcal{B}'$ are the bilinear maps of~\Cref{thm:referee-input} at~length $\lambda_p\le mU^{5Hj}\le 2^{2\ell}$.
+Since $\Gamma=x+\sum_{l\in[k]}y_l$, we~have $[\Gamma]\subseteq[x,y]$, and \Cref{thm:referee-input} gives
+\[
+[\Gamma]\subseteq\left[y,\,u+\mathcal{B}(x,y),\,\left(u_l+\mathcal{B}'(y_l,(x,u))\right)_{l\in[k]}\right]+\sum_{l\in[k]}[x,u,u_*,y_{-l}].
+\]
+In~the first summand on~the right, $u+\mathcal{B}(x,y)=\mathcal{B}(x,y)^\circ$ and $u_l+\mathcal{B}'(y_l,(x,u))=\mathcal{B}'(y_l,(x,u))^\circ$, so~every entry of~this first list is~determined by~the common interpolation lists produced at~this recursion location.
+We~pass $(x,u,u_*,y_{-l})$ to~subteam~$l$.
+
+We~check the invariants for subteam~$l$.
+In~$x$, every term of~$\Gamma$ with more than $s_p/2$ misses in~subteam~$l$ cancels against $Z_l$ up~to~the residual $Z_l^\bullet$ (which is~visible throughout the parent team), and every term of~$y_{-l}$ with any miss in~the parent was selected in~some other subteam $l'\ne l$, hence has at~most $\lfloor s_p/2\rfloor=s_{p+1}$ misses in~subteam~$l$.
+The masks $u$ and $u_l$ are visible throughout the parent team, and by~bilinearity of~$\mathcal{B}$ and $\mathcal{B}'$ (with $\deg(y_l)\le D_0$), the lists $x$, $\mathcal{B}(x,y)$, and $\mathcal{B}'(y_l,(x,u))$ have degrees at~most $(1+2p)D_0$, $(2+2p)D_0$, and $(3+2p)D_0=(1+2(p+1))D_0$, respectively, with all terms above degree $D_0$ visible throughout the subteam.
+For the lengths, $x$ and $y_{-l}$ contribute $k\lambda_p$ entries while $u$ and $u_*$ contribute at~most $(k+1)U\lambda_p$ entries, so~the passed length is~at~most $(k+(k+1)U)\lambda_p\le U^3\lambda_p$ (since $k\le U$ and $U\ge 3$).
+The common interpolation lists at~this location have total length at~most $(k+(k+1)U)\lambda_p\cdot U\le U^4\lambda_p$.
+At~$p=j$, $s_j=\lfloor r_0/2^j\rfloor=0$, so~every function of~the final passed list is~visible to~every member of~the surviving singleton team, hence local.
+
+Concatenating the common interpolation lists over all at~most $k^p\le U^p$ locations at~depths $0\le p<j$ produces a~single next-stage list for this suffix of~degree at~most $(1+2j)D_0$ and length at~most
+\[
+\lambda_0\sum_{p=0}^{j-1} U^p\cdot U^4\cdot U^{3p}=\lambda_0\sum_{p=0}^{j-1}U^{4p+4}\le U^{5j}\lambda_0.
+\]
+Iterating the space inclusion from $p=0$ to~$j$ expresses every function of~each entering list as~a~function of~this next-stage list plus a~sum of~local functions.
+
+After $H$ merges, a~single list of~length at~most $mU^{5Hj}$ and degree at~most $(1+2j)^H$ remains.
+Every monomial in~this final list has at~most $S<Q$ misses, so~assigning each monomial to~a~viewer and broadcasting partial XORs publishes the entire final list using at~most $QmU^{5Hj}$ public bits.
+Including the $H$ filtering transmissions of~at~most $QU\cdot mU^{5Hj}$ bits each, the total public communication is~at~most $Q(HU+1)mU^{5Hj}$.
+Every transmitted entry is~a~fixed polynomial determined before evaluating the input, so~the protocol is~nonadaptive; on~each transcript, the final list evaluates to~a~constant that can be~absorbed into one player's local function.
+\end{proof}
+
+We~immediately record the two concrete specializations of~\Cref{thm:list-splitting} used in~\Cref{sec:mixed-levels,sec:treewidth}.
+
+\begin{corollary}[Filtered-list parameter range]
+\label{cor:list-filtered}
+For all sufficiently large $\ell$, every integer $w\ge R$, $1\le m\le 2^\ell$, $Q\ge 2$, and $\Delta\ge 1$ satisfying
+\[
+\ell^{2/3}wR^8\le\log Q\le\ell,\qquad \log(\Delta+1)\le\ell^{2/3}R,
+\]
+any collection of~at~most $2^{2\ell w}$ lists of~at~most $m$ affine forms with variable miss bound $\Delta$ admits a~nonadaptive simultaneous splitting protocol of~communication at~most $mQ\cdot 2^{O(\ell/R^2)}$.
+Moreover, if~$\log Q=\lceil\ell^{5/6}R^3\rceil$, $w=R$, and $\Delta\le 2^{\lfloor\ell^{2/3}R\rfloor-1}$, the communication is~at~most $mQ^2$.
+\end{corollary}
+
+\begin{proof}
+Set $U=2^{\lceil\ell^{2/3}R^2\rceil}$ and $x_0=\log Q$ in~\Cref{thm:list-splitting}.
+Since $\ell^{2/3}wR^8\le x_0\le\ell$, we~have $w\le\ell$, $H\le 7\ell w/x_0\le 7\ell^{1/3}/R^8$, and $r_0\le 17\ell w/x_0\le 17\ell^{1/3}/R^8$, so~$j\le 2R$ eventually.
+Therefore
+\[
+\log S\le H\log(1+2j)+\ell^{2/3}R\le 2\ell^{2/3}R
+\]
+eventually, and since $\log(n_0^H+1)\le 3\ell w+1\le 4\ell^2$, we~obtain $\log\left(1+\lceil(S+1)\log(n_0^H+1)\rceil\right)\le 2\ell^{2/3}R+O(R)\le\log U$.
+Also $\log(Sk^j)\le 2\ell^{2/3}R+2R\lceil\ell^{2/3}R^2\rceil=O(\ell^{2/3}R^3)=o(x_0)$, giving $Sk^j\le\sqrt{Q}$.
+Finally, $5Hj\log U=O(\ell/R^5)$, so~$mU^{5Hj}\le 2^{2\ell}$ and $Q(HU+1)mU^{5Hj}\le mQ\cdot 2^{O(\ell/R^2)}$.
+When $x_0=\lceil\ell^{5/6}R^3\rceil$ and $w=R$, we~have $H=O(\ell^{1/6}/R^2)$, $j\le 2R$, and $5Hj\log U=O(\ell^{5/6}R)=o(x_0)$ while $\log(HU+1)=O(\ell^{2/3}R^2)=o(x_0)$, so~$(HU+1)U^{5Hj}\le Q$ eventually and the communication is~at~most $mQ^2$.
+\end{proof}
+
+\begin{corollary}[Mixed-level parameter range]
+\label{cor:list-mixed}
+Fix $C_0\ge 1$.
+For all sufficiently large $N$ (depending on~$C_0$), let $h,w,\Lambda,r,v,M,D,J,X\ge 1$ and $0<y\le 1/2$ satisfy $h,w,1/y\le R^{C_0}$, $r=v=M=\pow(4096w/y)$, $D=\pow(4096hw/y)$, $J=D(M-1)+1$, $j_*=\lceil\log(32\ell w/X)\rceil$, $B=\lceil\ell^{2/3}R^2\rceil+\lceil\log(\Lambda+1)\rceil$, and $X\ge 2^{20}(w/y)j_* B$.
+Then for every $Q$ with $X\le\log Q\le\ell$, every $1\le m\le 2^\ell$, and every integer $1\le\Delta\le(\Lambda+1)(Jv)^h+33D\ell w$, any collection of~at~most $2^{2\ell w}$ lists of~at~most $m$ affine forms with variable miss bound $\Delta$ admits a~nonadaptive simultaneous splitting protocol of~communication at~most $mQ\cdot 2^{y\ell/64}$.
+\end{corollary}
+
+\begin{proof}
+Apply \Cref{thm:list-splitting} with $U=2^{2B}$ and $x_0=\log Q\ge X$.
+For $a=\ell w/x_0\ge 1$, we~have $H\le 7a$, $r_0+1\le 18a\le 32\ell w/X$, and hence $j\le j_*=O(R)$ (since $X\ge\ell^{2/3}$ and $w\le R^{C_0}$).
+From $X\ge 2^{20}(w/y)j_* B$ and $B\ge\ell^{2/3}R^2$, we~have $H\le 7\ell w/X=O(\ell^{1/3}/R^2)$ and
+\[
+\log S\le\log(\Lambda+1)+O_{C_0}(R^{C_0+2})+H\log(1+2j)\le B
+\]
+eventually.
+Thus $\log\left(1+\lceil(S+1)\log(n_0^H+1)\rceil\right)\le B+O(R)\le 2B=\log U$, and $\log(Sk^j)\le B+j_*\lceil\ell^{2/3}R^2\rceil\le(1+j_*)B\le x_0/2$, giving $Sk^j\le\sqrt{Q}$.
+Finally, $5Hj\log U\le 70\ell wj_* B/X\le 70y\ell/2^{20}$ and $\log(HU+1)\le 1+\log H+2B\le 4y\ell/2^{20}$ (since $B\le y\ell/2^{20}$), so~$mU^{5Hj}\le 2^{2\ell}$ and $Q(HU+1)mU^{5Hj}\le mQ\cdot 2^{y\ell/64}$.
+\end{proof}
+
+\subsection{The Disjoint Matching Shift Identity}
+
+Our recursive wide-gate protocol requires a~multilinear shift polynomial over $\F_2$ whose monomials use only pairwise disjoint $r$-element subsets of~coordinates.
+We~prove the exact characterization at~the tight coordinate count $\kappa=rD+\rho$.
+
+First, we~establish a~homological filling property for the simplicial complex of~colored disjoint $r$-subsets.
+For integers $k,r\ge 1$ and $n\ge rk$, let $K(k,n)$ be~the simplicial complex whose vertices are pairs $(c,A)$ with color $c\in[k]$ and $r$-subset $A\subseteq[n]$, and whose faces are sets of~vertices with pairwise distinct colors and pairwise disjoint $r$-subsets.
+A~face of~size $i+1$ has dimension~$i$ (the empty face has dimension~$-1$).
+Working over $\F_2$, the boundary $\partial\sigma$ of~a~face $\sigma$ is~the sum of~all faces obtained by~deleting one vertex from $\sigma$ (with $\partial(\text{vertex})=\varnothing$ and $\partial\varnothing=0$), so~$\partial^2=0$.
+We~say that a~subcomplex \emph{fills through $s$} if~every cycle (sum of~faces with zero boundary) in~every dimension $-1\le i\le s$ is~a~boundary in~that subcomplex; for $s=-1$ this simply means the subcomplex has at~least one vertex.
+
+\begin{lemma}[Filling lemma for colored disjoint $r$-subsets]
+\label{lem:filling}
+For all integers $r\ge 1$, $k\ge 1$, $-1\le s\le k-2$, and $n\ge rk+s+1$, the complex $K(k,n)$ fills through $s$.
+\end{lemma}
+
+\begin{proof}
+We~first observe a~union rule: if~two subcomplexes $\mathcal{X},\mathcal{Y}$ fill through $s\ge 0$ and $\mathcal{X}\cap\mathcal{Y}$ fills through $s-1$, then $\mathcal{X}\cup\mathcal{Y}$ fills through $s$.
+Indeed, any $i$-cycle $c$ ($0\le i\le s$) in~$\mathcal{X}\cup\mathcal{Y}$ splits as~$c=a+b$ with $a$ in~$\mathcal{X}$ and $b$ in~$\mathcal{Y}$; then $\partial a=\partial b$ is~an~$(i-1)$-cycle in~$\mathcal{X}\cap\mathcal{Y}$, so~$\partial a=\partial d$ for some $i$-chain $d$ in~$\mathcal{X}\cap\mathcal{Y}$, and the cycles $a+d$ in~$\mathcal{X}$ and $b+d$ in~$\mathcal{Y}$ each fill.
+By~induction on~the number of~subcomplexes, a~finite nonempty family of~subcomplexes has union filling through $s\ge -1$ whenever every intersection of~$b$ distinct members ($1\le b\le s+2$) fills through $s+1-b$.
+
+We~now prove the lemma by~induction on~$k$.
+For $s=-1$ (which covers the base case $k=1$), $n\ge rk$ ensures $K(k,n)$ has a~vertex.
+Suppose $k\ge 2$ and $s\ge 0$.
+For each $r$-subset $A\subseteq[n]$, let $\operatorname{St}(A)$ be~the star of~$(k,A)$ in~$K(k,n)$, consisting of~all faces whose union with $\{(k,A)\}$ is~a~face.
+Every star fills in~every dimension: the cone map $C$ that appends $(k,A)$ to~faces not containing it~and sends faces containing $(k,A)$ to~zero satisfies $\partial C+C\partial=\mathrm{id}$.
+Moreover, the stars $\operatorname{St}(A)$ cover $K(k,n)$, because any face omitting color~$k$ uses at~most $r(k-1)$ elements of~$[n]$, leaving at~least $r$ elements for an~$r$-subset $A$.
+
+Order all $r$-subsets $A\subseteq[n]$ lexicographically (writing each $A$ in~increasing order) and attach the stars $\operatorname{St}(A)$ one by~one.
+For any $A$ after the first, a~face $\sigma$ lies in~$\operatorname{St}(A)\cap\bigcup_{A'<A}\operatorname{St}(A')$ if~and only if~$\sigma$ uses only colors in~$[k-1]$, avoids $A$, and avoids at~least one element $x\in[n]\setminus A$ with $x<\max A$: indeed, any $A'<A$ contains such an~$x$, and conversely replacing $\max A$ by~such an~$x$ yields a~lexicographically earlier $r$-subset disjoint from $\sigma$.
+Since $A$ is~not the first $r$-subset, the set of~such elements $x$ is~nonempty.
+Thus the attachment intersection is~the union over these $x$ of~the subcomplexes of~faces in~colors $[k-1]$ avoiding $A\cup\{x\}$.
+An~intersection of~$b$ distinct such subcomplexes ($1\le b\le s+1$) is~isomorphic to~$K(k-1,n-r-b)$, which fills through $s-b$ by~the induction hypothesis because $n-r-b\ge r(k-1)+(s-b)+1$ and $-1\le s-b\le k-3$.
+By~the finite union rule, the attachment intersection fills through $s-1$, so~each attachment preserves filling through $s$.
+\end{proof}
+
+\begin{theorem}[Disjoint matching shift identity]
+\label{thm:matching-identity}
+Let $r,D\ge 1$ and $\rho\ge 0$ be~integers, and set $\kappa=rD+\rho$.
+For binary variables $\alpha=(\alpha_1,\dots,\alpha_\kappa)$ and $z=(z_S)_{S\subseteq[\kappa],\,|S|\le r}$ (writing $\alpha^S=\prod_{i\in S}\alpha_i$), there exists a~multilinear $\F_2$-polynomial $G(z,\alpha)$ of~degree at~most $D$ in~$z$ and at~most $\rho$ in~$\alpha$ satisfying
+\begin{equation}
+\label{eq:matching-shift}
+G\left((z_S+\sigma\alpha^S)_S,\alpha\right)+G(z,\alpha)=\sigma\alpha^{[\kappa]}\qquad\text{for all }\alpha\in\F_2^\kappa,\ z,\ \sigma\in\F_2,
+\end{equation}
+if~and only if~$D$ is~a~power of~two and $\rho\ge D-1$.
+Moreover, when these conditions hold, $G$ can be~taken as~a~sum over matchings $\mathcal{M}$ of~$D$ pairwise disjoint $r$-subsets of~$[\kappa]$,
+\begin{equation}
+\label{eq:matching-form}
+G(z,\alpha)=\sum_{\mathcal{M}} c_{\mathcal{M}}\,\alpha^{[\kappa]\setminus U(\mathcal{M})}\prod_{S\in\mathcal{M}} z_S,
+\end{equation}
+where $c_{\mathcal{M}}\in\F_2$ and $U(\mathcal{M})=\bigcup_{S\in\mathcal{M}}S$.
+\end{theorem}
+
+\begin{proof}
+We~first prove necessity.
+For any matching $\mathcal{M}$ of~$D$ disjoint $r$-subsets of~$[\kappa]$, let $c_{\mathcal{M}}\in\F_2$ be~the coefficient of~$\alpha^{[\kappa]\setminus U(\mathcal{M})}\prod_{S\in\mathcal{M}}z_S$ in~$G$.
+Comparing the coefficient of~$\alpha^{[\kappa]}$ (with no~$z$-factors) in~\eqref{eq:matching-shift} at~$\sigma=1$ yields $\sum_{\mathcal{M}}c_{\mathcal{M}}=1$, because any monomial $\alpha^I\prod_{S\in\mathcal{A}}z_S$ with $|I|\le\rho$ and $|\mathcal{A}|\le D$ has $\alpha$-support of~size at~most $\rho+rD=\kappa$, with equality only when $|I|=\rho$, $|\mathcal{A}|=D$, and $I$ together with $\mathcal{A}$ partitions $[\kappa]$.
+Similarly, for any nonempty matching $\mathcal{L}$ of~size $0<|\mathcal{L}|<D$, comparing the coefficient of~$\alpha^{[\kappa]\setminus U(\mathcal{L})}\prod_{S\in\mathcal{L}}z_S$ in~\eqref{eq:matching-shift} at~$\sigma=1$ shows that only matchings $\mathcal{M}\supseteq\mathcal{L}$ of~size $D$ can contribute, forcing
+\begin{equation}
+\label{eq:matching-cancel}
+\sum_{\mathcal{M}\supseteq\mathcal{L}} c_{\mathcal{M}}=0\qquad(0<|\mathcal{L}|<D).
+\end{equation}
+Summing~\eqref{eq:matching-cancel} over all matchings $\mathcal{L}$ of~size $j$ gives $\binom{D}{j}\sum_{\mathcal{M}}c_{\mathcal{M}}=\binom{D}{j}\equiv 0\pmod 2$ for every $0<j<D$, which holds if~and only if~$D$ is~a~power of~two.
+If~$\rho<D-1$, fix a~subset $B\subseteq[\kappa]$ of~size $\rho+1$.
+For every nonempty $C\subseteq B$, every matching $\mathcal{M}$ with $C\subseteq U(\mathcal{M})$ has a~unique minimal submatching $\mathcal{L}\subseteq\mathcal{M}$ covering $C$, and $1\le|\mathcal{L}|\le|C|\le\rho+1<D$; grouping by~$\mathcal{L}$ and applying~\eqref{eq:matching-cancel} gives $\sum_{\mathcal{M}:\,C\subseteq U(\mathcal{M})}c_{\mathcal{M}}=0$.
+Expanding the indicator that $U(\mathcal{M})\cap B=\varnothing$ therefore yields $\sum_{\mathcal{M}:\,U(\mathcal{M})\cap B=\varnothing}c_{\mathcal{M}}=\sum_{C\subseteq B}\sum_{\mathcal{M}:\,C\subseteq U(\mathcal{M})}c_{\mathcal{M}}=1$, contradicting the fact that every matching leaves only $\rho<|B|$ elements of~$[\kappa]$ uncovered.
+
+For sufficiency, suppose $D$ is~a~power of~two and $\rho\ge D-1$, so~$\kappa\ge rD+D-1$.
+We~construct by~induction on~$k=0,1,\dots,D$ an~$\F_2$-weight $w_k$ on~ordered $k$-tuples of~pairwise disjoint $r$-subsets of~$[\kappa]$ such that $w_0(\varnothing)=1$ and for every $k\in[D]$ and every position $j\in[k]$, summing $w_k$ over the $j$-th entry (keeping the order of~the remaining $k-1$ entries) equals $w_{k-1}$.
+Given $w_{k-1}$, consider in~$K(k,\kappa)$ the $(k-2)$-chain formed by~placing a~copy of~$w_{k-1}$ on~the faces missing exactly color~$j$ (in~increasing color order) and summing over $j\in[k]$ (for $k=1$, take the empty face once).
+This chain is~a~cycle: for $k\ge 2$, every face missing two colors $j_1<j_2$ receives $w_{k-2}$ twice in~the boundary, cancelling modulo~$2$.
+Since $\kappa\ge rk+(k-2)+1$, \Cref{lem:filling} with $s=k-2$ produces a~$(k-1)$-chain $w_k$ in~$K(k,\kappa)$ whose boundary is~this cycle.
+Every face of~dimension $k-1$ uses all $k$ colors and thus represents an~ordered $k$-tuple of~disjoint $r$-subsets, and the boundary condition gives the exact deletion property for every $j\in[k]$.
+By~induction, the total weight of~$w_k$ is~$1$.
+
+Now define $c_{\mathcal{M}}\in\F_2$ for each unordered matching $\mathcal{M}$ of~size $D$ by~summing $w_D$ over all $D!$ orderings of~$\mathcal{M}$.
+Then $\sum_{\mathcal{M}}c_{\mathcal{M}}=1$ (since every ordered tuple appears once).
+For any matching $\mathcal{L}$ of~size $0<j<D$, an~ordered $D$-tuple whose underlying set contains $\mathcal{L}$ places the elements of~$\mathcal{L}$ in~a~unique $j$-subset of~the $D$ positions; for each fixed choice of~$j$ positions, iterating the deletion property $D-j$ times yields the same sum over orderings of~$\mathcal{L}$ of~$w_j$.
+Summing over all $\binom{D}{j}$ choices of~positions gives $\sum_{\mathcal{M}\supseteq\mathcal{L}}c_{\mathcal{M}}\equiv\binom{D}{j}\sum_{\pi}w_j(\pi(\mathcal{L}))\equiv 0\pmod 2$, because $D$ is~a~power of~two.
+Defining $G(z,\alpha)$ by~\eqref{eq:matching-form}, the difference $G((z_S+\alpha^S)_S,\alpha)+G(z,\alpha)$ expands into terms retaining a~proper submatching $\mathcal{L}\subsetneq\mathcal{M}$ with $\alpha$-factor $\alpha^{[\kappa]\setminus U(\mathcal{L})}$: every nonempty proper submatching cancels by~\eqref{eq:matching-cancel}, and the empty submatching yields $\left(\sum_{\mathcal{M}}c_{\mathcal{M}}\right)\alpha^{[\kappa]}=\alpha^{[\kappa]}$.
+For $\sigma=0$ both sides vanish, completing the proof.
+\end{proof}
+
+\section{Mixed-Level Wide Gates, Intervening XORs, and the Coefficient~\texorpdfstring{$1/12$}{1/12}}
+\label{sec:mixed-levels}
+
+In~this section we~prove our headline correlation bounds for mixed-level wide-gate circuits with unrestricted intervening polynomials and adaptive decision-tree queries (\Cref{thm:mixed-growing,thm:mixed-fixed}), together with the sharp quantitative coefficient~$1/12$ for binary circuit depth and formula leaves (\Cref{thm:filtered-binary}).
+
+\begin{theorem}[Growing-height mixed-level circuits]
+\label{thm:mixed-growing}
+Let $\mathcal{L}_{\mathrm{mix}}\in\cc{E}^{\cc{NP}}$ be~the total language of~\Cref{thm:lang-shorter-selectors}.
+Fix real constants $2/3\le\eta<\delta\le 1$, $\sigma,\tau,\lambda\ge 0$, and $C\ge 2$.
+Set
+\begin{equation}
+\label{eq:mixed-growing-params}
+\begin{aligned}
+E_N&=\min\left\{(\log N)^\delta,\,(\log N)^{1-1/P}\right\}, & t&=\lfloor E_N/16\rfloor, & T&=2^t,\\
+s&=1+3\sigma+\tau+3\lambda, & w&=\lceil C F(N)^\sigma\rceil, & y&=R^{-\lambda}P^{-1/4},\\
+h&=\left\lfloor\frac{\delta-\eta}{s}F(N)\right\rfloor, & m&=2^{\lfloor(1-2y)\ell\rfloor}, & \Lambda&=2^{\lfloor\ell^\eta\rfloor}.
+\end{aligned}
+\end{equation}
+Take any integers $1\le K_i\le C F(N)^\tau$ ($i\in[h-1]$), and set $B_0=T$, $L=T^4$, $d_0=T-1$, and $A=\lfloor N/T^{11}\rfloor$.
+Then for all sufficiently large $N$, every nonuniform test $f\colon\bits^N\to\bits$ computed by~an~adaptive decision tree of~parameters $(B_0,L,d_0,A)$ over mixed-level wide-gate circuits of~height $h$, width bound $2^{\ell w}$, fan-in $m$, intervening degrees $K_i$, and bottom input-polynomial degree $\Lambda$ (\Cref{def:mixed-levels}) satisfies
+\[
+\corr_N(\mathcal{L}_{\mathrm{mix}},f)\le 2^{-N/2^{E_N}}.
+\]
+Moreover, when $\sigma=1$, the same bound holds under the simultaneous changes (with $m=2^{\lfloor(1-2y)\ell\rfloor}$ recomputed from $y$)
+\begin{equation}
+\label{eq:mixed-sigma1}
+y=R^{-\lambda}/P,\qquad h=\left\lceil\left(1+\frac{4}{P}\right)\frac{\delta-\eta}{s}F(N)\right\rceil.
+\end{equation}
+In~particular, setting $\eta=2/3$, $\delta=1$, $\sigma=1$, and $\lambda=\tau=0$ yields $\corr_N(\mathcal{L}_{\mathrm{mix}},f)\le 2^{-N^{1-o(1)}}$ against every binary circuit of~depth $(\log N)F(N)/12$ and every binary formula of~$N^{F(N)/12}$ leaves, where each leaf may be~an~arbitrary $\F_2$-polynomial of~degree at~most $2^{\lfloor\ell^{2/3}\rfloor}$ counted as~one leaf.
+\end{theorem}
+
+\begin{theorem}[Fixed-height mixed-level circuits]
+\label{thm:mixed-fixed}
+Let $\mathcal{L}_{\mathrm{mix}}\in\cc{E}^{\cc{NP}}$ be~the same total language as~in~\Cref{thm:mixed-growing}.
+For every fixed positive integers $h,w,K$ and fixed reals $0<\eps,\eps'<1$, there exists $\nu>0$ such that at~all sufficiently large $N$, every adaptive decision tree over mixed-level wide-gate circuits with parameters $m=\lfloor N^{1-\eps}\rfloor$, $K_i=K$ ($i\in[h-1]$), width bound $2^{\ell w}$, $\Lambda=B_0=L=d_0=\lfloor N^\nu\rfloor$, and $A=\lfloor N^{1-\eps'}\rfloor$ satisfies
+\[
+\corr_N(\mathcal{L}_{\mathrm{mix}},f)\le 2^{-N^{1-\eps'}}.
+\]
+In~particular, taking $w\ge h$ covers every ordinary single-output wide circuit of~height $h$ and fan-in $\lfloor N^{1-\eps}\rfloor$ with unrestricted gate count over input polynomials of~degree at~most $\lfloor N^\nu\rfloor$.
+\end{theorem}
+
+\begin{theorem}[Sharp filtered-lists binary depth and formula bound; formal version of~\Cref{thm:intro-binary}]
+\label{thm:filtered-binary}
+Let $\mathcal{L}_{\mathrm{scl}}\in\cc{E}^{\cc{NP}}$ be~the total language of~\Cref{thm:lang-scales}.
+Fix $2/3<\delta\le 1$, and set $a=\delta-2/3$, $E_N=\min\{(\log N)^\delta,(\log N)^{1-1/P}\}$, and
+\[
+d_N=\frac{a\ell R}{4\log R-\log\log R+128}.
+\]
+Then for all sufficiently large $N$, every nonuniform binary circuit of~depth at~most $d_N$ and every nonuniform binary formula with at~most $2^{d_N}$ leaves satisfies
+\[
+\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/2^{E_N}}.
+\]
+In~particular, at~$\delta=1$ the correlation bound $2^{-N^{1-o(1)}}$ holds for binary depth $(\log N)F(N)/12$ and for binary formulas with $N^{F(N)/12}$ leaves.
+\end{theorem}
+
+To~prove \Cref{thm:mixed-growing,thm:mixed-fixed}, we~first establish a~general parameter theorem (\Cref{thm:mixed-master}) combining extension-field slot packing, factor-coordinate splitting across levels, and joint modulo-$2$ query equations at~the top cut.
+
+\subsection{Master Parameter Bound for Mixed-Level Circuits}
+
+\begin{theorem}[Mixed-level master bound]
+\label{thm:mixed-master}
+Fix a~constant $C_0\ge 1$.
+For all sufficiently large $N$ (depending only on~$C_0$), let $h,w,t,m,B_0,L,\Lambda,K_1,\dots,K_{h-1}\ge 1$ be~integers and $0<y\le 1/2$ be~real with $h,w,1/y\le R^{C_0}$.
+Set
+\begin{equation}
+\label{eq:master-defs}
+\begin{aligned}
+r=v=M&=\pow(4096w/y), & D&=\pow(4096hw/y), & \rho&=D-1,\\
+\kappa&=rD+\rho, & J&=D(M-1)+1, & e&=2\kappa vM/r,\\
+X&=\frac{t}{rJ\prod_{i\in[h-1]}4e(K_i+1)}, & j_*&=\left\lceil\log\frac{32\ell w}{X}\right\rceil, & B&=\lceil\ell^{2/3}R^2\rceil+\lceil\log(\Lambda+1)\rceil,
+\end{aligned}
+\end{equation}
+where the empty product equals~$1$ when $h=1$.
+Assume that
+\begin{equation}
+\label{eq:master-conds}
+mLB_0\le 2^{(1-y)\ell},\qquad t\le\frac{y\ell}{256},\qquad X\ge 2^{20}\frac{w}{y}j_* B.
+\end{equation}
+Set $T=2^t$, $d_0=T-1$, and $A=\lfloor N/(T^7 L)\rfloor$.
+Then every adaptive decision tree of~parameters $(B_0,L,d_0,A)$ over mixed-level wide-gate circuits with parameters $(h,w,m,\Lambda,(K_i)_{i\in[h-1]})$ satisfies
+\[
+\corr_N(\mathcal{L}_{\mathrm{mix}},f)\le 2^{-N/(T^7 L)}.
+\]
+\end{theorem}
+
+We~split the proof of~\Cref{thm:mixed-master} into two lemmas: simultaneous splitting of~a~single mixed-level circuit (\Cref{lem:mixed-protocol}), and correlation control for the adaptive decision tree on~private top shares (\Cref{lem:mixed-queries}).
+
+\begin{lemma}[Simultaneous splitting across mixed levels]
+\label{lem:mixed-protocol}
+Under the hypotheses~\eqref{eq:master-defs}--\eqref{eq:master-conds} of~\Cref{thm:mixed-master}, suppose $T=2^t$ players have pairwise disjoint sets of~omitted input bits (not necessarily covering $[N]$).
+Then for any mixed-level wide-gate circuit with parameters $(h,w,m,\Lambda,(K_i)_{i\in[h-1]})$, there is~a~deterministic public protocol of~communication at~most $m\cdot 2^{y\ell/8}$ (excluding final private shares) that simultaneously splits all outputs of~the top level into XORs of~local bits, one per player, on~every transcript.
+\end{lemma}
+
+\begin{proof}
+We~prove by~downward induction on~the level $i\in[h]$ that given $q$ current players with $x_0=\log q\ge t/\prod_{a\in[i-1]}4e(K_a+1)$ and input-bit miss bound $\Delta_{\mathrm{in}}\le (Jv)^{i-1}$, there is~a~public protocol splitting every gate output of~level~$i$ (using the entire level as~one family of~at~most $2^{\ell w}$ rows, with each gate's argument list padded to~length $m$).
+
+At~the bottom level $i=h$, we~have $x_0\ge rJX\ge X$, and every input monomial of~degree at~most $\Lambda$ is~missed by~at~most $\Lambda\Delta_{\mathrm{in}}\le\Lambda(Jv)^{h-1}\le(\Lambda+1)(Jv)^h$ players.
+Treating the input monomials as~formal binary variables, the bottom gate argument lists form at~most $2^{\ell w}$ lists of~$m$ affine forms.
+Applying \Cref{cor:list-mixed} directly splits every bottom gate output simultaneously at~public communication at~most $mq\cdot 2^{y\ell/64}$.
+
+Now consider a~nonbottom level $i\in[h-1]$ on~$q$ current players.
+By~the induction lower bound on~$x_0$ and~\eqref{eq:master-defs}, we~have $x_0\ge 4erJ(K_i+1)X$.
+Set
+\[
+k=\left\lfloor\frac{x_0}{2\kappa vM}\right\rfloor,\qquad p_0=2^k,\qquad p=p_0^r,\qquad u=2^{\lfloor k/J\rfloor},\qquad d=\left\lceil\frac{32\ell w}{x_0}\right\rceil,
+\]
+and set $p'=2^{\lfloor(\log p)/(K_i+1)\rfloor}$.
+Since $2\kappa vM=er$, we~have $k\ge 2J$, $\log p=rk\ge x_0/(2e)$, $\log u\ge(\log p)/(2rJ)\ge X$, and $\log p'\ge x_0/(4e(K_i+1))$.
+In~particular, $p_0\ge 2^{2J}\ge J$, and every child call on~$p'$ teams and every projected list call on~$u$ teams maintains log player count in~$[X,t]$.
+
+Let $K$ be~the finite field of~order $p_0$, let $E$ be~its degree-$r$ extension of~order $p$, and fix a~$K$-basis $(\lambda_1,\dots,\lambda_r)$ of~$E$.
+Fix $J$ distinct points $\mathcal{Z}\subseteq K$.
+Label the at~most $2^{\ell w}$ gates (rows) of~level~$i$ by~distinct tuples $\zeta=(\zeta_1,\dots,\zeta_\kappa)$ of~polynomials in~$K[X_1,Y,Z]$ of~individual degrees strictly below $d,v,M$; this is~possible because $p_0^{\kappa dvM}\ge q^{d/4}\ge 2^{8\ell w}$.
+Assign $p_0^{1+\kappa vM}\le q$ of~the players distinct labels $(c,f_1,\dots,f_\kappa)$ with $c\in K$ and $f_j\in K[Y,Z]$ of~degrees strictly below $v,M$.
+For any $r$-element subset (slot) $S=\{j_1<\cdots<j_r\}\subseteq[\kappa]$ and any tuple $s$ indexed by~$S$ (or~by~$[\kappa]$, first restricting to~$S$), define the packed polynomial over $E$ by
+\[
+H_S(s)=\sum_{a\in[r]}\lambda_a s_{j_a}.
+\]
+Coefficientwise uniqueness of~the basis expansion implies that $H_S$ is~injective on~polynomial tuples over $K$, and $H_S$ commutes with substituting elements of~$K$ for $X_1$ and $Z$.
+For each slot $S$, row restriction $s=\zeta|_S$, and $b\in E$, define the team $U_b(S,s)$ to~consist of~all labeled players $(c,f_1,\dots,f_\kappa)$ for which there exists $\beta\in\mathcal{Z}$ such that the polynomial
+\begin{equation}
+\label{eq:team-test}
+A(Y)=H_S(f)(Y,\beta)-H_S(s)(c,Y,\beta)\in E[Y]
+\end{equation}
+is~nonzero and satisfies $A(b)=0$.
+Since $\deg_Y A<v$, each player belongs to~at~most $Jv$ teams $U_b(S,s)$ as~$b$ varies over $E$ for fixed $S,s$.
+Every team $U_b(S,s)$ is~nonempty: for any $c\in K$, unpacking the polynomial $H_S(s)(c,Y,Z)+(Y-b)$ in~the basis $(\lambda_a)$ defines polynomials $f_j$ on~$S$ of~$Y$-degree at~most $\max(v-1,1)<v$ (as $v\ge 2$) for which $A(Y)=Y-b$ at~every $\beta\in\mathcal{Z}$.
+
+We~now share all polynomial arguments~\eqref{eq:mixed-arg} of~level~$i$ simultaneously across the $p$ teams $U_b(S,s)$ for a~fixed $(S,s)$.
+Since $(p')^{K_i+1}\le p=|E|$, choose an~injection $\iota\colon[p']^{K_i+1}\to E$.
+For each factor coordinate $a\in\{0,1,\dots,K_i\}$ and $l\in[p']$, define the union team
+\[
+V_{a,l}=\bigcup_{z\in[p']^{K_i+1}:\,z_a=l} U_{\iota(z)}(S,s).
+\]
+By~injectivity of~$\iota$, for each fixed $a$, every player belongs to~at~most $Jv$ of~the teams $(V_{a,l})_{l\in[p']}$, so~each input bit is~missed by~at~most $Jv\Delta_{\mathrm{in}}\le (Jv)^i$ teams in~that family.
+Consequently, every input monomial of~degree at~most $\Lambda$ is~missed by~at~most $\Lambda(Jv)^i\le(\Lambda+1)(Jv)^h<2^X\le p'$ teams of~$(V_{0,l})_l$.
+Coordinate~$0$ handles the coefficients $C_B(x)$ of~\eqref{eq:mixed-arg}: for each coefficient polynomial, assign each of~its monomials to~one viewer in~$(V_{0,l})_l$ and take the XOR of~assigned monomials at~each team.
+For each positive coordinate $a\in[K_i]$, make \emph{one} recursive call on~the $p'$ teams $(V_{a,l})_{l\in[p']}$ for the \emph{entire} next level~$i+1$; the calls run in~a~fixed order with all prior transcripts public.
+This splits every output $z_j$ of~level~$i+1$ in~each coordinate $a\in[K_i]$ (padding products of~fewer than $K_i$ factors with the constant split $(1,0,\dots,0)$ of~$1$).
+Now, for any gate row $\zeta'$ with restriction $s$ and any argument position, order the factors of~every term $C_B(x)\prod_{j\in B}z_j$ of~\eqref{eq:mixed-arg}, expand the product of~the $K_i+1$ coordinate splits, and assign the contribution of~each tuple $z=(z_0,\dots,z_{K_i})\in[p']^{K_i+1}$ to~team $U_{\iota(z)}(S,s)$.
+Every member of~$U_{\iota(z)}(S,s)$ belongs to~$V_{a,z_a}$ for all $a\in\{0,\dots,K_i\}$ and hence sees all $K_i+1$ shares in~that product.
+XORing the contributions over all terms at~each $b=\iota(z)$ (and assigning $0$ to~$b\notin\operatorname{im}(\iota)$) yields $p$ local shares $\sigma_{S,b}(\zeta')$ whose XOR equals the exact argument value $x_{\zeta'}$ by~distributivity, with no~dependence on~the number of~terms in~\eqref{eq:mixed-arg}.
+
+Next, we~recover every gate output of~level~$i$ using \Cref{thm:matching-identity}.
+Fix an~argument position and a~target row $\zeta$.
+For each source row $\zeta'$, set $\alpha_j=[\zeta_j=\zeta'_j]$ ($j\in[\kappa]$) and define
+\[
+z_S=\sum_{b\in E:\,H_S(\zeta)(X_1,b,Z)=H_S(\zeta')(X_1,b,Z)}\sigma_{S,b}(\zeta'),\qquad z'_S=z_S+x_{\zeta'}\alpha^S,
+\]
+where the equality is~polynomial identity in~$E[X_1,Z]$.
+If~$\zeta|_S=\zeta'|_S$, then the sum runs over all $b\in E$, so~$z_S=x_{\zeta'}$ and $z'_S=0$; otherwise $\alpha^S=0$ and $z'_S=z_S$.
+Since $D$ is~a~power of~two and $\rho=D-1$, \Cref{thm:matching-identity} gives a~polynomial $G(z,\alpha)$ of~the form~\eqref{eq:matching-form} satisfying $G(z',\alpha)+G(z,\alpha)=x_{\zeta'}\alpha^{[\kappa]}$.
+Summing over all distinct source rows $\zeta'$ yields
+\begin{equation}
+\label{eq:mixed-recovery}
+x_\zeta+\sum_{\zeta'}G(z,\alpha)=\sum_{\zeta'}G(z',\alpha).
+\end{equation}
+
+To~compute the left-hand sum of~\eqref{eq:mixed-recovery}, for every matching $\mathcal{M}$ of~$D$ disjoint $r$-sets (with complement $I=[\kappa]\setminus U(\mathcal{M})$) and every tuple $(b_S)_{S\in\mathcal{M}}\in E^{\mathcal{M}}$, group source rows $\zeta'$ by~the key $(\zeta'|_I,(H_S(\zeta')(X_1,b_S,Z))_{S\in\mathcal{M}})$ and broadcast the XOR of~$\prod_{S\in\mathcal{M}}\sigma_{S,b_S}(\zeta')$ over all $\zeta'$ sharing that key, for each of~the $m$ argument positions.
+Each such product is~visible to~at~least one current player: pick any $c\in K$, unpack $H_S(\zeta')(c,Y,Z)+(Y-b_S)$ onto the coordinates of~$S$ for each $S\in\mathcal{M}$ (compatible because the slots are pairwise disjoint), and set $f_j=0$ on~$I$; this player lies in~$U_{b_S}(S,\zeta'|_S)$ for all $S\in\mathcal{M}$.
+Broadcasting partial XORs per key therefore uses at~most $mq$ public bits, and reading the keys matching $\zeta$ recovers $\sum_{\zeta'}G(z,\alpha)$ publicly.
+
+To~handle the right-hand sum of~\eqref{eq:mixed-recovery}, choose a~surjection $\theta\colon K\to[u]^{\mathcal{Z}}$, which exists since $u^J\le p_0$.
+For each $\beta\in\mathcal{Z}$ and projected row $s=(\zeta_j(X_1,Y,\beta))_{j\in[\kappa]}$, define $u$ teams indexed by~$l\in[u]$ consisting of~all labeled players with $\theta(c)_\beta=l$ and $f_j(Y,\beta)=s_j(c,Y)$ for all $j\in[\kappa]$.
+For a~fixed target $\zeta$ and any tuple $(l_\beta)_{\beta\in\mathcal{Z}}\in[u]^{\mathcal{Z}}$, picking $c\in K$ with $\theta(c)=(l_\beta)_\beta$ and setting $f_j(Y,Z)=\zeta_j(c,Y,Z)$ produces a~player belonging to~all $J$ selected teams simultaneously.
+Consider any surviving product on~the right of~\eqref{eq:mixed-recovery}: it~satisfies $\zeta'|_I=\zeta|_I$, $\zeta'|_S\ne\zeta|_S$ (hence $H_S(\zeta)-H_S(\zeta')\ne 0$ by~injectivity of~$H_S$), and $H_S(\zeta)(X_1,b_S,Z)=H_S(\zeta')(X_1,b_S,Z)$ for every $S\in\mathcal{M}$.
+For each slot $S\in\mathcal{M}$, a~nonzero coefficient in~$X_1,Y$ of~$H_S(\zeta)-H_S(\zeta')$ has $Z$-degree below $M$ and therefore vanishes at~fewer than $M$ points $\beta\in\mathcal{Z}$.
+Since $J>D(M-1)$, there is~at~least one point $\beta\in\mathcal{Z}$ where all $D$ packed differences remain nonzero in~$E[X_1,Y]$; assign the product to~one such $\beta$.
+For that $\beta$ and each $S\in\mathcal{M}$, fewer than $d$ choices of~$c\in K$ make $H_S(\zeta)(c,Y,\beta)-H_S(\zeta')(c,Y,\beta)$ identically zero as~a~polynomial in~$Y$.
+Every member of~every projected team whose index $l$ avoids the images $\theta(c)_\beta$ of~those fewer than $Dd$ bad values of~$c$ satisfies~\eqref{eq:team-test} at~$b_S$ for all $S\in\mathcal{M}$, and hence sees the entire product.
+Thus each assigned product is~missed by~at~most $Dd\le 33D\ell w$ of~the $u$ projected teams.
+
+For each $(\beta,s)$, form one list of~length $m$ per target row $\zeta$ with projection $s$, summing the products assigned to~$\beta$ at~each argument position.
+Treating those products as~formal variables on~the fixed prior transcript, \Cref{cor:list-mixed} splits all functions of~all lists in~this projected group at~public communication at~most $mu\cdot 2^{y\ell/64}$.
+By~\eqref{eq:mixed-recovery}, each gate output of~level~$i$ is~a~Boolean function of~its $J$ projected lists (with the public left sums fixed).
+Expanding this function as~an~XOR of~products of~indicators, one per $\beta\in\mathcal{Z}$, substituting each indicator's split over the $u$ teams at~$\beta$, and assigning each resulting product to~a~common member of~the $J$ chosen teams splits every gate output of~level~$i$ simultaneously.
+
+Finally, we~bound the total public communication.
+At~each nonbottom node, the numbers of~child calls, public keys (including matchings and tuples $(b_S)$), and projected groups are at~most
+\[
+K_i 2^\kappa p_0^{rdvM},\qquad 2^{\kappa+(\kappa+1)D}p_0^{\rho dvM}p^{D+DdM},\qquad Jp_0^{\kappa dv},
+\]
+respectively (each packed evaluation $H_S(\zeta')(X_1,b_S,Z)$ has $dM$ coefficients over $E$).
+Using $k\le x_0/(2\kappa vM)$, $dx_0\le 33\ell w$, $D\log p\le x_0\le t$, $r/\kappa\le 1/D$, $\rho/\kappa\le 1/r$, $Dr/\kappa\le 1$, and $K_i\le\ell$ (from~\eqref{eq:master-defs}--\eqref{eq:master-conds}), the base-$2$ logarithms of~these three counts are bounded respectively by
+\[
+\begin{aligned}
+\log K_i+\kappa+\frac{33\ell w}{2D}&\le\frac{y\ell}{128h},\\
+\kappa+(\kappa+1)D+t+\frac{33\ell w}{2}\left(\frac{1}{r}+\frac{1}{v}\right)&\le\frac{y\ell}{64},\\
+\log J+\frac{33\ell w}{2M}&\le\frac{y\ell}{64},
+\end{aligned}
+\]
+for all sufficiently large $N$ depending on~$C_0$, because all additive terms polynomial in~$R$ are $o(y\ell/h)$ and $t\le y\ell/256$.
+Thus the recursion tree has at~most $h\cdot 2^{y\ell/128}$ nodes.
+Each public key uses at~most $mq\le mT$ bits, and each list call (projected or~bottom) uses at~most $mT\cdot 2^{y\ell/64}$ bits.
+Hence the logarithm of~the total public communication is~at~most
+\[
+\log m+t+1+\frac{2y\ell}{64}+\log h+\frac{y\ell}{128}\le\log m+\frac{y\ell}{8},
+\]
+completing the proof.
+\end{proof}
+
+\begin{lemma}[Adaptive decision-tree queries at~the top cut]
+\label{lem:mixed-queries}
+Under the hypotheses~\eqref{eq:master-defs}--\eqref{eq:master-conds} of~\Cref{thm:mixed-master}, every adaptive decision tree $f\colon\bits^N\to\bits$ of~parameters $(B_0,L,d_0,A)$ over mixed-level circuits satisfies $\corr_N(\mathcal{L}_{\mathrm{mix}},f)\le 2^{-N/(T^7 L)}$.
+\end{lemma}
+
+\begin{proof}
+Partition $[N]$ into $T=2^t$ blocks of~sizes differing by~at~most one, and let player~$j\in[T]$ omit block~$j$.
+Run the decision tree while executing \Cref{lem:mixed-protocol} whenever a~fresh circuit is~introduced, leaving its top-level shares private, and writing one bit for each query answer.
+The worst-case transcript length is~at~most $B_0 m\cdot 2^{y\ell/8}+A$.
+
+Fix a~reachable terminal transcript $\pi$.
+Each local message bit written during a~circuit protocol depends only on~its sender's view once the prefix of~$\pi$ is~fixed, so~the conjunction of~all local message conditions along $\pi$ is~a~product of~$T$ view indicators.
+Specialize every top-level share of~every introduced circuit along $\pi$ to~the transcript prefix of~its circuit protocol, extending it~arbitrarily to~views inconsistent with that prefix.
+For each query on~$\pi$, each input-polynomial coefficient has degree at~most $d_0=T-1$, so~every monomial misses at~least one block and can be~assigned to~one of~the $T$ players, splitting the coefficient into an~XOR of~$T$ local bits.
+Since at~most $B_0 2^{\ell w}$ top-level outputs are available along $\pi$, padding sorted monomial indices to~length $L$ shows that expanding a~query minus its prescribed answer bit modulo~$2$ produces at~most
+\[
+1+(1+B_0 2^{\ell w})^L T^{L+1}
+\]
+products of~$\bits$-valued functions on~the $T$ individual views (no~common viewer is~needed for a~product).
+Hence every $\F_2$-linear combination of~the at~most $A$ query differences along $\pi$ expands into at~most $2^{w'}$ such products for $w'=\lceil 16\ell wL\rceil$ (using $A,B_0\le 2^\ell$, $t\le\ell$, and $w,L\ge 1$).
+
+Moreover, the product of~the $T$ local message indicators and the simultaneous modulo-$2$ query-equation indicator equals the exact indicator of~path~$\pi$ on~the entire cube $\bits^N$: if~all conditions hold, induction along the transcript forces every actual message bit and every actual query answer to~match $\pi$, ensuring that every specialized share is~valid on~the input; the converse holds by~direct evaluation.
+
+Apply \Cref{thm:lang-shorter-selectors} with $\gamma=7/2>\log 10$, $k=T$, $a=1$, $s=1$, $q_1=2$, $w_1=w'$, $H=\lfloor N/(32T)\rfloor$, and $b=\lfloor N/(T^6 L)\rfloor$.
+Choosing $H$ coordinates from each omitted block supplies $T$ coordinate kernel spaces forming a~direct sum.
+By~\eqref{eq:master-conds}, $m_*=2A_*\ell\le T\le N$ and $1\le H\le N/(32m_*)$ eventually, while $\log(N/(T^6 L))\ge (1-6/256)y\ell-1$ gives $b\ge\ell^6$ eventually.
+Since $H\ge N/(64T)$ and $J'=8192(1+w')=O(\ell wL)$, we~have
+\[
+\frac{T^{7/2}bJ'}{H}=O\left(\frac{\ell w}{T^{3/2}}\right)\le 2^{-220}
+\]
+eventually.
+Finally, by~\eqref{eq:master-conds}, the transcript length satisfies
+\[
+B_0 m\cdot 2^{y\ell/8}+A\le\left(2^{1+6t-7y\ell/8}+\frac{1}{T}\right)\frac{N}{T^6 L}=o(b)\le\left\lfloor\frac{b}{200}\right\rfloor
+\]
+eventually, and $b/32\ge N/(T^7 L)$.
+Thus \Cref{thm:lang-shorter-selectors} yields $\corr_N(\mathcal{L}_{\mathrm{mix}},f)\le 2^{-b/32}\le 2^{-N/(T^7 L)}$.
+\end{proof}
+
+\begin{proof}[Proof of~\Cref{thm:mixed-master}]
+This is~immediate from \Cref{lem:mixed-protocol,lem:mixed-queries}.
+\end{proof}
+
+\subsection{Size-Based Grouping and Specialization to~Growing and Fixed Heights}
+
+To~cover unbalanced binary formulas (including formulas over high-degree input polynomials), we~prove a~self-contained size-based grouping lemma for degree-three edge-state trees.
+
+\begin{lemma}[Size-based grouping for degree-three trees]
+\label{lem:size-grouping}
+Consider a~tree $T$ of~maximum degree at~most $3$ whose edges carry states from an~alphabet of~power-of-two size $q_0\ge 2$.
+Suppose each vertex $v\in V(T)$ specifies a~Boolean relation on~its incident edge states and at~most one input bit, and define the output to~be~$1$ if~and only if~some edge-state assignment satisfies all vertex relations simultaneously.
+For integers $h,m\ge 1$, if~$\beta=m/(32q_0^2)\ge 2$ and $|V(T)|\le\beta^h$, then the output is~computed by~a~tree of~$h$ levels of~arbitrary Boolean gates of~fan-in at~most $m$ over those input bits and constants.
+\end{lemma}
+
+\begin{proof}
+We~induct on~$h$.
+For $h=1$, $|V(T)|\le\beta\le m$, so~the tree depends on~at~most $m$ input bits and a~single gate suffices.
+For $h\ge 2$, set $s=\lfloor\beta^{h-1}\rfloor\ge 2$.
+If~$|V(T)|\le s$, use induction and pad with an~identity gate.
+Otherwise, write $n_0=|V(T)|$, root $T$ at~a~leaf, and partition $V(T)$ into connected pieces from the bottom up: at~each vertex, join it~with the unassigned remainders from its at~most two children, and set this union aside as~a~piece as~soon as~its size is~at~least $s/2$.
+Because each unassigned child remainder has size strictly below $s/2$, every piece (including the final remainder if~nonempty) has size at~most $2\lfloor(s-1)/2\rfloor+1\le s$, and the number of~pieces is~$b\le 2n_0/s+1\le 3n_0/s$.
+
+Refine each piece $P$ that has $d\ge 3$ external edges (edges leaving $P$) by~attaching a~dummy leaf at~the outer end of~each external edge and taking the minimal subtree connecting these $d$ dummy leaves.
+Because $T$ has maximum degree~$3$, this connecting subtree has exactly $d-2$ branching vertices of~degree~$3$, each having no~off-tree branch inside $P$.
+Isolate those $d-2$ branching vertices as~singleton pieces.
+Deleting each branching vertex increases the number of~components by~at~most $2$, leaving at~most $2d-3$ remaining components; after discarding the dummy leaves, every remaining component corresponds to~a~path of~the connecting subtree with off-path branches and therefore meets at~most $2$ external edges (at~its two ends).
+Summing the external degrees over all $b$ original pieces gives $\sum d=2(b-1)$, so~the refinement adds at~most $3\sum d\le 6b$ pieces, yielding at~most $7b\le 21n_0/s$ pieces in~total, each of~size at~most $s$ and each having at~most $2$ external edges unless it~is~a~singleton.
+
+For each nonsingleton piece, supply at~most $q_0^2$ feasibility bits, one for each assignment to~its at~most two external edges.
+With those external states fixed, feasibility of~the piece is~an~instance of~the same problem on~at~most $s\le\beta^{h-1}$ vertices, hence computable in~$h-1$ levels by~the induction hypothesis.
+Each singleton piece simply forwards its single input bit (or~constant $0$).
+A~single top gate reads all feasibility tables and singleton bits---at~most $21q_0^2 n_0/s$ bits---and checks whether some assignment to~all cut edges between pieces satisfies every piece and singleton relation.
+Since $s=\lfloor\beta^{h-1}\rfloor\ge\frac{2}{3}\beta^{h-1}$ (as $\beta\ge 2$) and $n_0\le\beta^h$, the top fan-in is~at~most $21q_0^2\cdot\frac{3}{2}\beta=(63/64)m\le m$.
+\end{proof}
+
+We~now deduce \Cref{thm:mixed-growing,thm:mixed-fixed} from \Cref{thm:mixed-master} and \Cref{lem:size-grouping}.
+
+\begin{proof}[Proof of~\Cref{thm:mixed-growing}]
+Write $a_0=\delta-\eta>0$ and $y=R^{-\lambda}P^{-p}$, with $p=1/4$ in~\eqref{eq:mixed-growing-params} and $p=1$ in~\eqref{eq:mixed-sigma1}.
+In~both cases $t/(y\ell)=O(2^{-R/P}R^\lambda P^p)=o(1)$, so~$t\le y\ell/256$ and $mLB_0=mT^5\le 2^{(1-y)\ell}$ hold for all sufficiently large $N$.
+Recall that
+\[
+F(N)=\frac{R}{\log R}+O\left(\frac{1}{\log R}\right),\qquad \log F(N)=\log R-\log P+O\left(\frac{1}{P}\right).
+\]
+By~\eqref{eq:master-defs}, $\kappa/r\le 2D$, so~$e=O(hw^3/y^3)$.
+Using $h=O(F)$, $w=O(F^\sigma)$, $K_i=O(F^\tau)$, and $1/y=R^\lambda P^p$, we~obtain
+\[
+\log\left(4e(K_i+1)\right)\le s\log R-c\log P+O(1),\qquad c=1+3\sigma+\tau-3p.
+\]
+In~\eqref{eq:mixed-growing-params} we~have $c\ge 1/4$, and in~\eqref{eq:mixed-sigma1} we~have $c\ge 1$ because $\sigma=1$.
+There are at~most $(1+4/P)a_0 F(N)/s$ factors in~$\prod_{i\in[h-1]}4e(K_i+1)$.
+Summing the upper bound over $i\in[h-1]$ saves $\Omega((R\log P)/P)$ below $a_0 R$, which absorbs the extra $4/P$ height margin, bounded summands, and rounding (total loss $O(R/P+\log R)$).
+Since $\log t\ge\delta R-O(R/P)$ even at~$\delta=1$, and $\log(rJ)=O(\log R)$, we~obtain
+\[
+\log X\ge\eta R+\Omega\left(\frac{R\log P}{P}\right).
+\]
+Meanwhile $B=O(\ell^\eta R^2)$ (even at~$\eta=2/3$) and $j_*=O(R)$, so~the logarithm of~the right-hand side of~$X\ge 2^{20}(w/y)j_* B$ is~at~most $\eta R+O(\log R)$.
+Thus all conditions~\eqref{eq:master-conds} hold for sufficiently large $N$, and \Cref{thm:mixed-master} yields correlation at~most $2^{-N/(T^7 L)}=2^{-N/T^{11}}\le 2^{-N/2^{E_N}}$.
+
+For the binary circuit and formula consequence at~$\eta=2/3$, $\delta=1$, $\sigma=1$, and $\lambda=\tau=0$, we~have $s=4$, $w=\lceil C F(N)\rceil\ge h$ eventually (so~$m^h\le 2^{\ell w}$ covers every unfolded tree), $g=\log m=\lfloor(1-2/P)\ell\rfloor$, and $h=\lceil(1+4/P)F(N)/12\rceil$.
+Since $(1-2/P-8/\ell)(1+4/P)\ge 1+1/P$ eventually,
+\[
+(g-7)h\ge\left(1+\frac{1}{P}\right)\frac{\ell F(N)}{12}.
+\]
+Grouping $g$ binary levels at~a~time places any binary circuit of~depth $(\log N)F(N)/12$ into $h$ wide levels of~fan-in $m$.
+For a~binary formula with $S\le N^{F(N)/12}$ leaves over degree-$2^{\lfloor\ell^{2/3}\rfloor}$ input polynomials, treat the leaf polynomials first as~formal leaf bits (absorbing unary negations into the polynomials' constant terms); the formula has at~most $2S-1$ vertices and edge-state alphabet $q_0=2$, with $2S\le 2^{(g-7)h}=(m/128)^h=(m/(32q_0^2))^h$.
+Applying \Cref{lem:size-grouping} converts the formula into an~$h$-level tree of~fan-in $m$, and substituting the leaf polynomials back places it~into the mixed-level class with $K_i=1$ (using projections only).
+\end{proof}
+
+\begin{proof}[Proof of~\Cref{thm:mixed-fixed}]
+Fix $y=\eps/2$ and choose a~constant $0<\beta<\min\{y/512,\eps'/16\}$.
+Set $t=\lfloor\beta\ell\rfloor$.
+Because $h,w,K,y$ are fixed, $X/\ell$ approaches a~strictly positive constant in~\eqref{eq:master-defs} and $j_*$ is~bounded independently of~$\nu$.
+Choose $\nu>0$ with $\nu<\min\{\beta/2,\eps/8,\eps'/4\}$ small enough that $2^{20}(w/y)j_*\cdot 2\nu\ell\le X$ for all sufficiently large $N$.
+Then $B\le 2\nu\ell$ eventually, $mLB_0\le N^{1-\eps+2\nu}\le 2^{(1-y)\ell}$, and $t\le y\ell/256$, verifying~\eqref{eq:master-conds}.
+Since $\lfloor N^\nu\rfloor\le T-1$ and $T^7 L\le N^{7\beta+\nu}\le N^{\eps'}$ eventually, \Cref{thm:mixed-master} yields correlation at~most $2^{-N^{1-\eps'}}$ at~query bound $A=\lfloor N^{1-\eps'}\rfloor$.
+When $w\ge h$, unfolding any ordinary single-output wide circuit of~height $h$ and fan-in $m\le N$ uses at~most $m^h\le N^h\le 2^{\ell w}$ gates per level.
+\end{proof}
+
+Finally, we~record the simultaneous tree protocol on~$\mathcal{L}_{\mathrm{scl}}$ and prove \Cref{thm:filtered-binary}; this protocol is~also a~key input to~\Cref{sec:treewidth}.
+
+\begin{lemma}[Filtered packed tree protocol]
+\label{lem:filtered-tree-protocol}
+Set $W=\lceil R/P\rceil$, $g=\lfloor\ell(1-1/P)\rfloor$, and $m=2^g$.
+For integers $W\le w\le R^3$ and $1\le h\le W$, define
+\[
+\begin{aligned}
+r=v=M&=\pow(4096wP), & D&=\pow(4096wR), & \rho&=D-1,\\
+\kappa&=rD+\rho, & J&=D(M-1)+1, & e&=2\kappa vM/r,\\
+w_*&=\max(w,R), & Z_*&=\ell^{2/3}w_* R^{10}rJ.
+\end{aligned}
+\]
+For every sufficiently large $N$ and every integer $t$ with $Z_*(2e)^{h-1}\le t\le\ell/\sqrt{R}$, on~$T=2^t$ players with pairwise disjoint sets of~omitted input bits, any family of~at~most $2^{\ell w}$ trees in~$\mathcal{T}_N(h,m)$ admits a~deterministic public protocol of~communication at~most $N/T^{16}$ (excluding final private shares) that simultaneously splits all outputs on~every transcript.
+\end{lemma}
+
+\begin{proof}
+Follow the extension-field slot-packing recursion of~\Cref{lem:mixed-protocol} with no~intervening polynomials (so~each slot $(S,s)$ makes a~single child call directly on~the $p=p_0^r$ teams $U_b(S,s)$, $b\in E$, splitting all original children of~rows with restriction $s$).
+At~distance $i\le h-1$ from the root, at~most $2^{\ell w}m^h\le 2^{2\ell w}$ rows occur per call, and by~induction $\log q\ge t/(2e)^i$: at~any nonbottom call ($i\le h-2$), $\log q\ge 2eZ_*\ge 4erJ$, so~$k=\lfloor(\log q)/(2\kappa vM)\rfloor\ge 2J$, $\log p=rk\ge(\log q)/(2e)$, and $\log u\ge(\log p)/(2rJ)\ge Z_*/(2rJ)$.
+Hence both at~the bottom ($Q=q$) and at~each projection ($Q=u$), we~have $\ell^{2/3}w_* R^8\le\log Q\le\ell$.
+The miss bounds $(Jv)^h$ at~the bottom and $Dd\le 33D\ell w$ at~the projections are polynomial in~$\ell$, so~$\log(\Delta+1)\le\ell^{2/3}R$ eventually and \Cref{cor:list-filtered} applies at~each list call with parameter $w_*$ and communication $mQ\cdot 2^{O(\ell/R^2)}$.
+
+As~in~\Cref{lem:mixed-protocol} (with $K_i=1$ dropped from the child count), the logarithms of~the counts of~child calls, public keys, and projected calls per nonbottom node are at~most
+\[
+\kappa+\frac{33\ell w}{2D}\le\frac{\ell}{128R},\qquad
+\kappa+(\kappa+1)D+t+\frac{33\ell w}{2}\left(\frac{1}{r}+\frac{1}{v}\right)\le\frac{\ell}{64P},\qquad
+\log J+\frac{33\ell w}{2M}\le\frac{\ell}{64P}.
+\]
+With at~most $h\cdot 2^{h\ell/(128R)}$ nodes, the logarithm of~the total public communication is~at~most
+\[
+g+t+O\left(\frac{\ell}{R^2}\right)+1+\frac{\ell}{64P}+\log h+\frac{h\ell}{128R}\le\log N-16t,
+\]
+since $g\le\ell-\ell/P$, $\ell-\log N<1$, $h\le W$, and $17t=o(\ell/P)$.
+\end{proof}
+
+\begin{proof}[Proof of~\Cref{thm:filtered-binary}]
+Take $w=W=\lceil R/P\rceil$, $t=\lfloor E_N/16\rfloor$, and $h=\min\{W,\,1+\lfloor(\log t-\log Z_*)/\log(2e)\rfloor\}$ in~\Cref{lem:filtered-tree-protocol}.
+Eventually $8R\le t\le\ell/\sqrt{R}$.
+Using $r\le 2^{14}R$, $D\le 2^{14}R^2/P$, $\kappa/r\le 2D$, $J\le 2^{28}R^3/P$, and $w_*=R$, we~have $\log(2e)\le 4\log R-\log P+45$ and $\log Z_*\le(2/3)R+15\log R+42$.
+Since $\log t\ge\min\{\delta,1-1/P\}(R-2)-5$ eventually, we~obtain $\log t-\log Z_*\ge aR(1-5/P)$ (at $\delta=1$, $R/P=3aR/P$ and all other losses are $o(R/P)$), so~$h<W$ eventually and
+\begin{equation}
+\label{eq:filtered-height}
+h\ge\frac{aR(1-5/P)}{4\log R-\log P+45}.
+\end{equation}
+Since $g-10\ge\ell(1-2/P)$ and $(1-7/P)(4\log R-\log\log R+128)\ge 4\log R-\log P+45$ eventually, we~get $(g-10)h\ge d_N$.
+
+For any tree $f\in\mathcal{T}_N(h,m)$, run \Cref{lem:filtered-tree-protocol} on~the $T=2^t$ balanced omitted blocks of~the first $\lfloor N/2\rfloor$ coordinates and append the $T$ final local shares to~make the output public.
+The total transcript length is~at~most $N/T^{16}+T\le B=\lfloor N/(C_* T^7)\rfloor$ eventually, and each fixed transcript is~an~intersection of~$T$ local view conditions on~which $f$ is~constant.
+By~\Cref{thm:lang-scales}, $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-B/16}\le 2^{-N/2^{E_N}}$, because $B/16\ge N/(32C_* T^7)\ge N/2^{E_N}$ eventually.
+
+Grouping $g$ binary levels at~a~time places every binary circuit of~depth $d_N$ into $\mathcal{T}_N(h,m)$.
+For a~binary formula with $S\le 2^{d_N}$ leaves, $2S\le 2^{(g-7)h}=(m/128)^h$, so~\Cref{lem:size-grouping} with $q_0=2$ places it~into $\mathcal{T}_N(h,m)$.
+Finally, since $\log\log R$ is~unbounded and $E_N=o(\log N)$ at~$\delta=1$, we~have $d_N\ge(\log N)F(N)/12$ eventually.
+\end{proof}
+
+\section{Arbitrary-Depth Circuits of~Low Treewidth and Excluded \texorpdfstring{\mbox{Minors}}{Minors}}
+\label{sec:treewidth}
+
+In~this section we~prove correlation bounds against $\mathcal{L}_{\mathrm{scl}}\in\cc{E}^{\cc{NP}}$ for arbitrary-depth Boolean circuits whose gate graph has bounded treewidth or~forbids a~fixed minor.
+All graph conditions below apply to~the simple undirected graph on~gates alone, dropping wire directions and parallel edges and omitting all raw input bits and polynomial measurements.
+
+\subsection{Gate Treewidth Below~\texorpdfstring{$\log N$}{log N} via Directed Path Cuts}
+
+\begin{theorem}[Gate treewidth below $\log N$; formal version of~\Cref{thm:intro-treewidth-log}]
+\label{thm:treewidth-sublog}
+Let $\mathcal{L}_{\mathrm{scl}}\in\cc{E}^{\cc{NP}}$ be~the total language of~\Cref{thm:lang-scales}.
+Fix $2/3<\delta\le 1$, $C\ge 1$, and reals $\alpha,\beta,\gamma\ge 0$ with $\xi=1-\max\{\alpha+\beta,\gamma\}>0$.
+Set $a=\delta-2/3$ and $E_N=\min\{(\log N)^\delta,(\log N)^{1-1/P}\}$.
+Then for all sufficiently large $N$, every nonuniform acyclic single-output circuit $f\colon\bits^N\to\bits$ of~arbitrary depth and fan-out whose gate graph has treewidth at~most $\alpha\log N$, with at~most $N^{\xi a F(N)/4}$ gates, where each gate computes an~arbitrary truth table on~at~most $C N^\beta$ inputs from gates and at~most $C N^\gamma$ direct raw inputs (constants fixed in~truth tables), satisfies
+\[
+\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/2^{E_N}}.
+\]
+In~particular, for binary gates ($\beta=\gamma=0$, $C=2$) and $\delta=1$, every fixed $0\le\alpha<1$ permits up~to~$N^{(1-\alpha)F(N)/12}$ gates with correlation at~most $2^{-N^{1-o(1)}}$.
+\end{theorem}
+
+The key obstacle to~reaching every $\alpha<1$ is~that cutting a~tree decomposition into pieces leaves pieces touching the rest of~the decomposition at~two attachment bags of~size $w=k+1$.
+Tabulating internal gates against both attachment bags would require $2^{2w}$ entries; instead, the following interval lemma exploits acyclicity to~reduce the conditioning set of~every internal gate to~size $w+O(\sqrt{w\log w})$.
+
+\begin{lemma}[Directed interval lemma]
+\label{lem:interval}
+Let $n\ge 1$ and $w\ge 0$ be~integers, and consider a~finite directed acyclic graph in~which each vertex $v$ is~assigned a~closed interval with integer endpoints in~$[0,n+1]$ and an~integer \emph{home} in~that interval, such that adjacent vertices have intersecting intervals.
+Let $L_0$ and $R_0$ be~the sets of~vertices with homes $0$ and $n+1$ respectively (the \emph{exterior} vertices), and call all other vertices \emph{internal}.
+Assume $|L_0|,|R_0|\le w$, and for each integer $i\in[n]$ at~most $w$ intervals of~positive length contain~$i$ (singleton intervals at~$i$ are unrestricted).
+For $0\le j\le n$, let $H_j$ be~the set of~vertices whose intervals contain $[j,j+1]$, so~$|H_j|\le w$.
+
+Then for every integer $b\ge 1$, there exist internal vertex sets $E\subseteq V_*$ with
+\[
+|V_*|\le (w+2)^{O(1+w/b)}
+\]
+(with an~absolute implied constant) such that for every internal vertex $v\notin E$, there is~a~set
+\[
+T_v\subseteq(L_0\cup R_0\cup V_*)\setminus\{v\},\qquad |T_v|\le w+9b,
+\]
+meeting every directed path from $L_0\cup R_0$ to~$v$.
+\end{lemma}
+
+\begin{proof}
+If~$w\le b$, set $V_*=E=\varnothing$ and $T_v=L_0\cup R_0$ for every internal $v$, which has size at~most $2w\le w+b$.
+For $w>b$, we~induct on~$w$ with $b$ fixed.
+
+Construct a~greedy sequence of~widely separated sample gaps starting at~$j_1=0$: given $j_s$, choose the least $j>j_s$ with $|H_{j_s}\cap H_j|\le b$, stopping when no~such $j\le n$ exists.
+Because intervals are connected, any vertex crossing two gaps crosses every gap between them, so~$|H_{j_s}\cap H_{j_{s'}}|\le b$ for all distinct sampled gaps $j_s<j_{s'}$.
+
+First consider any block of~$M+4$ consecutive sample gaps $p_0<p_1<\cdots<p_{M+3}$, where $M=w^2+2$.
+Call vertices with homes in~$(p_0,p_{M+3}]$ \emph{inside}, those with homes $\le p_0$ \emph{left}, and those with homes $>p_{M+3}$ \emph{right}, and set $D=(H_{p_0}\cap H_{p_1})\cup(H_{p_{M+2}}\cap H_{p_{M+3}})$, so~$|D|\le 2b$.
+We~claim there exist inside vertex sets $A,B$ with $|A|+|B|\le w+b$ such that $D\cup A$ hits every directed path from left to~right and $D\cup B$ hits every directed path from right to~left.
+Indeed, after deleting $D$, every remaining left interval ends at~or~before $p_1$ and every remaining right interval starts at~or~after $p_{M+2}+1$.
+Any directed path from left to~right contains a~nonempty inside segment (strictly between its last left vertex before its first right vertex and that first right vertex) starting at~a~vertex whose interval meets $(-\infty,p_1]$ and ending at~one whose interval meets $[p_{M+2}+1,\infty)$, and analogously in~reverse.
+By~the vertex form of~Menger's theorem (proved by~splitting each vertex into an~in-copy and out-copy linked by~a~unit-capacity edge and applying integral max-flow/min-cut, which handles overlapping start and end sets), the minimum sizes $|A|$ and $|B|$ of~inside hitting sets equal the maximum sizes of~families $\mathcal{P}_{\to}$ and $\mathcal{P}_{\leftarrow}$ of~vertex-disjoint directed inside paths in~the respective directions.
+Every path in~either family crosses all $M$ central gaps $p_2,\dots,p_{M+1}$ because the union of~its vertices' intervals is~connected.
+For each path $P\in\mathcal{P}_{\to}\cup\mathcal{P}_{\leftarrow}$ and each central gap $p_q$ ($2\le q\le M+1$), let $\phi(P,q)$ be~the first vertex along $P$ belonging to~$H_{p_q}$.
+Because $|H_{p_q}|\le w$, each family has at~most $w$ paths.
+Along any $P\in\mathcal{P}_{\to}$, the vertex $\phi(P,q)$ moves nondecreasingly in~path order as~$q$ increases (since every prefix of~$P$ has connected interval union starting at~or~before $p_1$); along any $Q\in\mathcal{P}_{\leftarrow}$, $\phi(Q,q)$ moves nonincreasingly.
+Suppose for contradiction that $|\mathcal{P}_{\to}|+|\mathcal{P}_{\leftarrow}|>w+b$.
+Then at~every central gap $p_q$, strictly more than $b$ pairs $(P,Q)\in\mathcal{P}_{\to}\times\mathcal{P}_{\leftarrow}$ satisfy $\phi(P,q)=\phi(Q,q)$ (at~distinct vertices of~$H_{p_q}$).
+Any fixed pair $(P,Q)$ can coincide at~only one vertex $u$ (two distinct coincidences $u\ne u'$ would be~ordered oppositely along $P$ and $Q$, creating a~directed cycle), and by~monotonicity of~$\phi$ the indices $q$ where $\phi(P,q)=\phi(Q,q)=u$ form a~consecutive interval.
+Between consecutive gaps $p_q$ and $p_{q+1}$, at~most $|H_{p_q}\cap H_{p_{q+1}}|\le b$ coinciding vertices---and hence at~most $b$ coinciding pairs---can persist.
+Thus at~least one new pair must begin its coincidence at~every gap $p_3,\dots,p_{M+1}$, requiring at~least $b+1+(M-1)>w^2$ distinct pairs, contradicting $|\mathcal{P}_{\to}||\mathcal{P}_{\leftarrow}|\le w^2$.
+This proves $|A|+|B|\le w+b$.
+
+Next, partition the sample sequence into consecutive groups of~$(w+2)(M+4)$ samples (leaving a~remainder of~fewer than one group).
+Each full group splits into $w+2$ disjoint blocks of~$M+4$ samples with hitting sets $(A_t,B_t,D_t)$.
+Since $|A_t|\in\{0,1,\dots,w\}$, by~the pigeonhole principle each full group contains two blocks $t_1<t_2$ with $|A_{t_1}|\le|A_{t_2}|$.
+Place a~\emph{mark} at~the last gap of~block~$t_1$ with forward set $A^*=A_{t_1}$, backward set $B^*=B_{t_2}$, and exceptional set $D^*=D_{t_1}\cup D_{t_2}$; setting $l=|A^*|$ and $r=|B^*|$, we~have $l+r\le|A_{t_2}|+|B_{t_2}|\le w+b$ and $|D^*|\le 4b$.
+Every vertex of~$A^*$ has home at~or~to~the left of~the mark, every vertex of~$B^*$ has home strictly to~the right of~the mark, every path from $L_0$ to~a~home strictly right of~the mark hits $A^*\cup D^*$, and every path from $R_0$ to~a~home at~or~left of~the mark hits $B^*\cup D^*$.
+Append sentinel marks at~$0$ (with $l=w$, forward set $L_0$, $D^*=\varnothing$) and at~$n$ (with $l=0$, $r=w$, backward set $R_0$, $D^*=\varnothing$).
+
+Starting from the mark at~$0$, build a~subsequence of~selected marks: from a~selected mark $i$ before the end, jump to~the \emph{last} later mark $j$ satisfying $l_j\ge l_i$ if~one exists, and otherwise take the immediate successor $j=i+1$ (a~\emph{decreasing step}).
+This reaches mark~$n$ in~at~most $2(w+1)$ steps, because every nondecreasing jump leaves all subsequent marks with $l$-value strictly below $l_i$, and every decreasing step strictly lowers $l_i$.
+Include in~$V_*$ all internal vertices of~$A^*,B^*,D^*$ at~all selected marks, and include in~$E$ all internal vertices of~the selected $D^*$.
+Between consecutive selected marks $i$ and $j$, assign every internal vertex $v\notin E$ whose home lies in~$(\text{mark }i,\text{mark }j]$:
+whenever $l_i\le l_j$, take $T_v$ to~be~the union of~the forward set at~$i$, the backward set at~$j$, and both exceptional sets $D^*_i\cup D^*_j$.
+Then $T_v$ hits every path from $L_0\cup R_0$ to~$v$, excludes $v$ by~the home inequalities (even when $v\in A^*_i\cup B^*_j$, since $A^*_i$ lies at~or~left of~mark~$i$ and $B^*_j$ lies strictly right of~mark~$j$), and satisfies $|T_v|\le l_i+r_j+8b\le l_j+r_j+8b\le w+9b$.
+
+Finally, handle each decreasing step between consecutive original marks.
+Its closed gap range contains at~most $3(w+2)(M+4)+2$ sample gaps.
+Form a~partition of~this range using its two endpoints and all sample gaps inside it, and whenever two consecutive partition gaps $s<t$ satisfy $t>s+1$ and $|H_s\cap H_t|\le b$, also insert $t-1$.
+Since $s$ is~a~sample gap, the greedy rule forces $|H_s\cap H_{t-1}|>b$.
+Thus every resulting subinterval $(u,v']$ either has length $v'-u=1$ or~satisfies $|H_u\cap H_{v'}|>b$.
+Add all internal vertices of~$H_g$ for every partition gap $g$ (including endpoints and insertions) to~both $E$ and $V_*$.
+Any internal vertex $x\notin H_u\cup H_{v'}$ with home in~$(u,v']$ has its entire interval inside $[u+1,v']$, so~every directed path from $L_0\cup R_0$ to~$x$ must cross $H_u\cup H_{v'}$.
+If~$v'-u=1$, then $H_u\cup H_{v'}$ consists solely of~vertices crossing position~$v'=u+1$, so~$|H_u\cup H_{v'}|\le w$ and we~set $T_x=H_u\cup H_{v'}$.
+Otherwise, set $C_0=H_u\cap H_{v'}$ (so $|C_0|>b$).
+Form a~subproblem whose internal vertices are those with intervals contained in~$[u+1,v']$ and whose new exterior sets are $H_u\setminus C_0$ (assigned home~$u$) and $H_{v'}\setminus C_0$ (assigned home~$v'+1$), clipping intervals to~$[u,v'+1]$, shifting by~$-u$, and keeping the induced DAG.
+Every vertex of~$C_0$ crosses every integer in~$[u+1,v']$, so~both exterior sets and every positive-length load inside $[u+1,v']$ are at~most $w-|C_0|<w-b$.
+Apply induction at~width $w-|C_0|$ with the same $b$, merge its internal sets into $E$ and $V_*$, and augment each returned hitting set by~$C_0$.
+Every path from $L_0\cup R_0$ to~$x$ avoiding $C_0$ enters the subproblem through $H_u\setminus C_0$ or~$H_{v'}\setminus C_0$, so~the augmented hitting set covers it~and has size at~most $(w-|C_0|)+9b+|C_0|=w+9b$.
+At~each recursion node there are polynomially many (in~$w+2$) partition gaps, added vertices, and recursive subproblems, and the width decreases by~more than $b$ at~each level of~recursion, yielding $|V_*|\le(w+2)^{O(1+w/b)}$.
+\end{proof}
+
+Applying \Cref{lem:interval} inside the degree-three tree-decomposition partition yields our directed-path grouping lemma.
+
+\begin{lemma}[Directed-path grouping for bounded-treewidth circuits]
+\label{lem:directed-grouping}
+There exists an~absolute constant $C_0'>0$ such that the following holds.
+Consider an~acyclic single-output circuit on~$S\ge 1$ gates of~gate-graph treewidth $k\ge 0$, where each gate has at~most $d\ge 1$ inputs from gates and at~most $r\ge 1$ direct raw inputs.
+Put $w=k+1$ and $A=(r+d\cdot 2^w)\,2^{C_0'\sqrt{w\log(w+1)}}$.
+For any integer $m\ge 1$, any power of~two $p$ with $2\le p\le m/A$, and any integer $h\ge 1$ satisfying $8S\le p^h$, the circuit is~computed by~a~tree in~$\mathcal{T}_N(h,m)$ over the raw literals and constants.
+\end{lemma}
+
+\begin{proof}
+First convert any width-$k$ tree decomposition of~the gate graph into a~tree decomposition of~maximum degree at~most~$3$ with at~most $8S$ bags: contract any adjacent pair of~nested bags (keeping the larger bag), so~after rooting every nonroot bag introduces a~distinct gate absent from its parent, leaving at~most $S+1$ bags; then expand each bag into a~path with one copy per incident tree edge (or~one copy if~isolated), giving at~most $(S+1)+2S\le 8S$ bags of~maximum degree~$3$.
+
+We~prove by~induction on~$h$ that any circuit equipped with a~degree-three width-$k$ tree decomposition of~at~most $p^h$ bags (allowing empty bags) lies in~$\mathcal{T}_N(h,m)$.
+For $h=1$, there are at~most $wp$ gates and hence at~most $rwp\le m$ direct raw inputs (for $C_0'$ sufficiently large), so~one truth gate suffices.
+
+For $h\ge 2$, put $s=p^{h-1}$ (an~even integer).
+If~there are at~most $s$ bags, apply induction and pad with an~identity gate.
+Otherwise, apply the bottom-up degree-three tree partition and branching-vertex refinement from the proof of~\Cref{lem:size-grouping} to~split the decomposition into at~most $21p$ connected pieces, each having at~most $s$ bags and each having at~most $2$ external edges unless it~is~a~singleton.
+Let $G$ be~the set of~all gates occurring in~more than one piece or~in~a~singleton piece; every gate of~the first kind appears at~an~endpoint of~a~cut edge, so~$|G|\le 42pw$.
+Every other gate is~internal to~a~unique nonsingleton piece, and adjacent internal gates lie in~the same piece.
+
+For each nonsingleton piece, take the path of~bags $1,\dots,n$ connecting its two attachment bags (or~a~single bag if~there are fewer than two distinct attachments), and project every bag of~the piece to~its nearest bag on~this path.
+Each internal gate's connected bag set projects to~an~interval on~$[1,n]$; choose any home in~that interval.
+Each gate of~$G$ occurring in~this piece occurs at~an~attachment bag by~connectedness; treat it~as~an~exterior vertex assigned to~home~$0$ or~$n+1$ according to~an~attachment where it~occurs, extending its projected interval to~that home.
+Every projected interval of~positive length uses its gate in~every path bag along the interval, so~at~most $w$ positive-length intervals contain any $i\in[n]$, and $|L_0|,|R_0|\le w$.
+Deleting all incoming arcs into exterior vertices produces a~DAG satisfying \Cref{lem:interval}.
+Apply \Cref{lem:interval} with $b=\lceil\sqrt{w\log(w+1)}\rceil$ to~obtain internal sets $E\subseteq V_*$ with $|V_*|\le J_0=2^{C_1\sqrt{w\log(w+1)}}$ (for an~absolute $C_1$) and hitting sets $T_v$ of~size at~most $w+9b$.
+Discard from each $T_v$ any gate not strictly earlier than $v$ in~a~global topological order of~the circuit; this preserves coverage of~all directed paths into $v$.
+
+We~evaluate all gates in~$G$ and all sets $E$ directly at~the top gate (at~most $42pw+21pJ_0$ direct gates).
+In~each nonsingleton piece, we~request tables for every internal gate $v\notin E$ that either belongs to~$V_*\setminus E$, is~an~immediate predecessor of~a~directly evaluated gate, or~is~the circuit output.
+For each requested $v$, supply a~table of~at~most $2^{w+9b}$ bits giving the value of~$v$ under every assignment to~$T_v$: tracing dependencies backward from $v$ and substituting the assigned bits at~$T_v$ stops before reaching any exterior gate, leaving a~subcircuit of~internal gates with a~degree-three width-$k$ decomposition on~the at~most $s$ bags of~the piece, so~each table entry is~computed in~$h-1$ levels by~induction.
+The top gate receives all tables and all direct raw inputs of~the direct gates, evaluates all direct and requested gates in~topological order, and outputs the circuit value.
+The total number of~inputs to~the top gate is~at~most
+\[
+\left(21pJ_0+d(42pw+21pJ_0)+1\right)2^{w+9b}+r(42pw+21pJ_0)\le pA\le m
+\]
+for $C_0'$ chosen sufficiently large.
+Unfolding and padding gives a~tree in~$\mathcal{T}_N(h,m)$.
+\end{proof}
+
+\begin{proof}[Proof of~\Cref{thm:treewidth-sublog}]
+Use $g=\lfloor\ell(1-1/P)\rfloor$, $m=2^g$, and the height $h$ satisfying~\eqref{eq:filtered-height} from \Cref{thm:filtered-binary}, which gives $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/2^{E_N}}$ for every tree in~$\mathcal{T}_N(h,m)$.
+Take $k=\lfloor\alpha\log N\rfloor$, $d=\lceil C N^\beta\rceil$, and $r=\lceil C N^\gamma\rceil$ in~\Cref{lem:directed-grouping}, and let $p$ be~the largest power of~two with $p\le m/A$.
+Since $w\le\alpha\log N+1$ and $\xi=1-\max\{\alpha+\beta,\gamma\}>0$, we~have $\log A\le(1-\xi)\ell+O_C(\sqrt{\ell\log\ell})$, and hence $\log p\ge(\xi-2/P)\ell$ (with $p\ge 2$) eventually.
+By~\eqref{eq:filtered-height}, the ratio of~$h\log p$ to~$\xi\ell aR/(4\log R)$ is~at~least
+\[
+\left(1-\frac{2}{\xi P}\right)\left(1-\frac{5}{P}\right)\frac{4\log R}{4\log R-\log P+45},
+\]
+which exceeds $1+(\log P)/(10P)$ eventually for every fixed $\xi>0$ (absorbing $\log 8$).
+Since $\ell R/\log R\ge(\log N)F(N)$ eventually, $8S\le p^h$ holds for every $S\le N^{\xi a F(N)/4}$.
+Applying \Cref{lem:directed-grouping} finishes the proof (circuits whose output is~a~direct literal or~constant need no~grouping).
+\end{proof}
+
+\begin{remark}[Sharpness of~the $2^k$ table exponent]
+\label{rem:local-table}
+The leading term $2^w$ in~\Cref{lem:directed-grouping} is~matched by~a~local selector example: for any integers $j,t\ge 1$, a~binary circuit of~gate treewidth at~most $j+1$ can take $j$ exterior selector gates and $t$ disjoint arrays of~$2^j$ private bits (addressed by~complete selector trees) and output the $t$ addressed bits.
+Any description computed without the selectors from which all $t$ outputs are recoverable given the selectors requires at~least $t2^j$ bits by~counting over all private arrays.
+\end{remark}
+
+\subsection{Weighted Products, Polynomial Treewidth, and Excluded Minors}
+
+Beyond logarithmic treewidth, recursive grouping into wide gates can no~longer absorb a~table of~size $2^k$.
+Instead, we~eliminate a~vertex separator $X$ by~summing over all assignments to~$X$ and expanding each cut gate's correctness indicator into univariate complex factors of~modulus at~most one.
+
+\begin{theorem}[Polynomial treewidth, excluded minors, and cut-separable circuits]
+\label{thm:weighted-products}
+Let $\mathcal{L}_{\mathrm{scl}}\in\cc{E}^{\cc{NP}}$ be~the total language of~\Cref{thm:lang-scales}, and set
+\begin{equation}
+\label{eq:pieces-params}
+t=\lceil\ell^{5/6}R^3\rceil,\qquad T=2^t,\qquad m=\left\lfloor\frac{N}{T^{20}}\right\rfloor,\qquad H=\left\lfloor\frac{N}{T^{10}}\right\rfloor,\qquad D=2^{\lfloor\ell^{2/3}R\rfloor-1}.
+\end{equation}
+Consider a~nonuniform acyclic single-output circuit $f\colon\bits^N\to\bits$ of~arbitrary depth and fan-out where each gate receives bits from other gates and direct reads of~\emph{measurements}, each an~arbitrary $\F_2$-polynomial of~degree at~most $D$ in~$x_1,\dots,x_N$.
+Write $W$ for the total number of~direct reads across all gates counted with multiplicity.
+Assign each gate $v$ of~total fan-in $d_v$ (including direct reads) the charge
+\begin{equation}
+\label{eq:gate-charge}
+\lambda_v=\begin{cases}
+1+d_v & \text{for an~arbitrary Boolean truth table},\\
+8\log(d_v+2) & \text{for a~real threshold (unrestricted weights, fixed ties) or~a~symmetric gate},
+\end{cases}
+\end{equation}
+taking the smaller when both apply, and put $\lambda=\max_v\lambda_v$.
+Then for all sufficiently large $N$, we~have
+\[
+\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/T^8}=2^{-N^{1-o(1)}}
+\]
+whenever any of~the following holds on~the gate graph:
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{General cut condition:} $W\le mH/4$ and there is~a~set $X$ of~gates with $\sum_{v\in X}\lambda_v\le H$ whose deletion leaves every connected component making at~most $m$ direct reads (all gates outside $X$ may have arbitrary truth tables).
+\item \emph{Arbitrary treewidth $k$:} the gate graph has treewidth $k$ and $\lambda(k+1)W\le mH/4$ (with no~further bound on~the number of~gates; in~particular, for binary gates $(k+1)W\le N^2/T^{31}$ suffices, covering $N^{2-\alpha}/T^{32}$ binary gates at~treewidth $N^\alpha$ for any fixed $0\le\alpha<1$).
+\item \emph{Excluded $K_j$ minor:} the gate graph has $S$ gates, contains no~$K_j$ minor ($j\ge 1$), and satisfies $W\le mH/4$ and $6\lambda j^{3/2}\sqrt{SW/m}\le H$.
+In~particular, for fixed $j\ge 1$ (such as~$j=5$ for planar gate graphs), $S,W\le N^2$, and polylogarithmic $\lambda$ (covering binary, symmetric, and threshold gates of~polynomial fan-in), $SW\le N^3/T^{42}$ and $W\le N^2/T^{31}$ suffice---allowing $S,W\le N^{3/2}/T^{22}$, or~$S\le N^2/T^{43}$ when $W=O(N)$.
+\end{enumerate}
+\end{theorem}
+
+We~establish \Cref{thm:weighted-products} via two standalone lemmas: a~correlation bound for weighted sums of~products of~complex functions on~short measurement lists (\Cref{lem:weighted-products}), and a~Fourier expansion of~gate correctness indicators (\Cref{lem:gate-check}).
+
+\begin{lemma}[Weighted product correlation estimate]
+\label{lem:weighted-products}
+With parameters~\eqref{eq:pieces-params}, let $Z\colon\bits^N\to\C$ be~any finite linear combination
+\begin{equation}
+\label{eq:weighted-sum}
+Z(x)=\sum_\rho c_\rho\prod_{a\in[h_\rho]} F_{\rho,a}(\Gamma_{\rho,a}(x)),\qquad h_\rho\le H,\qquad \sum_\rho|c_\rho|\le 2^H,
+\end{equation}
+where each $\Gamma_{\rho,a}$ is~a~fixed list of~at~most $m$ measurements (degree-$\le D$ $\F_2$-polynomials) and each $F_{\rho,a}$ is~a~complex function of~modulus at~most~$1$ on~$\Gamma_{\rho,a}$ (with no~restriction on~the union of~lists across summands).
+Then for all sufficiently large $N$,
+\[
+\left|\E_{x\sim U_N}\left[(-1)^{\mathcal{L}_{\mathrm{scl},N}(x)}Z(x)\right]\right|\le 2^{-N/T^8}.
+\]
+\end{lemma}
+
+\begin{proof}
+Consider first a~single product $\prod_{a\in[h_\rho]}(-1)^{g_a(\Gamma_a(x))}$ of~at~most $H$ Boolean signs.
+Partition the first $\lfloor N/2\rfloor$ input coordinates into $T=2^t$ balanced blocks, and let player~$j\in[T]$ omit block~$j$.
+Every monomial of~a~measurement has degree at~most $D$ and is~therefore missed by~at~most $D$ players.
+Viewing the monomials as~formal binary variables, the $h_\rho\le H\le 2^{2\ell R}$ lists $\Gamma_a$ are affine lists of~length at~most $m$.
+By~\Cref{cor:list-filtered} (second assertion, with $Q=T$, $w=R$, and $\Delta=D$), a~single public protocol of~communication at~most $mT^2\le N/T^{18}$ simultaneously splits every $g_a(\Gamma_a(x))$ into an~XOR of~$T$ local bits on~each transcript.
+Since the product sign has exponent equal to~the XOR of~all $g_a$, each player appends a~single combined parity bit (adding $T$ bits), fixing the product sign on~each transcript at~total length at~most $N/T^{18}+T\le B=\lfloor N/(C_* T^7)\rfloor$ eventually.
+Since $8R\le t\le\ell/\sqrt{R}$, \Cref{thm:lang-scales} yields correlation at~most $2^{-B/16}$ for this single product of~signs.
+
+For general complex factors $F_{\rho,a}$ of~modulus at~most~$1$, every real function into $[-1,1]$ on~a~finite domain is~a~convex combination of~$\{\pm 1\}$-valued signs (for instance, sampling an~independent sign of~the matching mean at~each point).
+Applying this to~real and imaginary parts writes each complex factor as~a~linear combination of~signs with $\ell_1$-norm of~coefficients at~most~$2$.
+Expanding each product of~at~most $H$ complex factors multiplies the total coefficient weight by~at~most $2^H$.
+Applying the single-product bound $2^{-B/16}$ term by~term (using a~separate protocol for each resulting product of~signs) and summing via the triangle inequality gives
+\[
+\left|\E_{x\sim U_N}\left[(-1)^{\mathcal{L}_{\mathrm{scl},N}(x)}Z(x)\right]\right|\le 2^H\cdot 2^H\cdot 2^{-B/16}=2^{2H-B/16}\le 2^{-N/T^8}
+\]
+for all sufficiently large $N$, since $H=\lfloor N/T^{10}\rfloor=o(B)$.
+\end{proof}
+
+\begin{lemma}[Fourier expansion of~gate correctness indicators]
+\label{lem:gate-check}
+Let $g\colon\bits^d\to\bits$ be~a~Boolean gate of~fan-in $d\ge 0$ with charge $\lambda_g$ as~in~\eqref{eq:gate-charge}, and let $a\in\bits$.
+Then the correctness indicator $[g(z_1,\dots,z_d)=a]$ can be~written on~$\bits^d$ as~a~finite complex linear combination of~products $\prod_{i\in[d]} u_i(z_i)$, where each $u_i\colon\bits\to\C$ has $|u_i(z_i)|\le 1$, with sum of~absolute values of~the coefficients at~most $2^{\lambda_g-1}$.
+\end{lemma}
+
+\begin{proof}
+For $d=0$, the indicator is~a~constant $0$ or~$1$, with coefficient sum at~most $1\le 2^{\lambda_g-1}$.
+Let $d\ge 1$.
+For an~arbitrary truth table ($\lambda_g=1+d$), expanding $[g(z)=a]$ as~the sum of~at~most $2^d$ point indicators $\prod_{i\in[d]}[z_i=b_i]$ has coefficient sum at~most $2^d=2^{\lambda_g-1}$.
+
+For a~symmetric gate ($\lambda_g=8\log(d+2)$), $g(z)$ depends only on~$s=\sum_{i\in[d]}z_i\in\{0,\dots,d\}$.
+Expanding the desired predicate of~$s$ in~the Fourier basis of~$\Z/(d+1)\Z$ expresses $[g(z)=a]$ as~$\sum_{j=0}^d\widehat{\phi}(j)\omega^{js}$ with $\omega=e^{2\pi i/(d+1)}$.
+Each character $\omega^{js}=\prod_{i\in[d]}\omega^{jz_i}$ factors over individual bits with unit modulus, and $|\widehat{\phi}(j)|\le 1$ by~averaging, giving coefficient sum at~most $d+1\le 2^{8\log(d+2)-1}$.
+
+For a~real threshold gate with fixed ties ($\lambda_g=8\log(d+2)$), we~first realize $g$ by~a~strict integer linear form $\sum_{i\in[d]}w_i z_i+w_0$ whose coefficients $w_0,w_1,\dots,w_d\in\Z$ all satisfy $|w_i|\le(d+1)!$.
+Indeed, since $\bits^d$ is~finite, perturb the threshold slightly to~make the separation strict and scale so~that every signed margin $y_z(w_0+\sum_{i\in[d]}w_i z_i)\ge 1$ ($y_z=(-1)^{1+g(z)}\in\{\pm 1\}$).
+The constraint rows $y_z(1,z)\in\{-1,0,1\}^{d+1}$ span $\R^{d+1}$.
+Starting from any feasible $w\in\R^{d+1}$, whenever the set of~tight rows has rank below $d+1$, move along a~nonzero vector annihilating all tight rows in~a~direction that decreases some slack inequality until a~new inequality becomes tight, strictly increasing the tight rank.
+At~a~vertex with $d+1$ linearly independent tight rows, Cramer's rule expresses $w$ as~rationals with common nonzero integer determinant denominator $\Delta$, and multiplying by~$|\Delta|$ yields integer weights of~magnitude at~most $(d+1)!$ with identical strict signs.
+
+Set $s(z)=w_0+\sum_{i\in[d]}w_i z_i$ and $M=(d+1)(d+1)!$, so~$-M\le s(z)\le M$ on~$\bits^d$.
+The correctness indicator $[g(z)=a]$ coincides on~$[-M,M]$ with the indicator of~a~cyclic interval $I\subseteq\Z/L_*\Z$ where $L_*=2M+1$.
+Its Fourier coefficients on~$\Z/L_*\Z$ satisfy $|\widehat{\mathbf{1}}_I(0)|\le 1$ and, by~the geometric series identity, for $1\le j<L_*$,
+\[
+|\widehat{\mathbf{1}}_I(j)|=\left|\frac{1}{L_*}\sum_{r\in I}e^{-2\pi i jr/L_*}\right|\le\frac{1}{L_*|\sin(\pi j/L_*)|}\le\frac{1}{2\min\{j,L_*-j\}}.
+\]
+Summing over $j$ gives $\ell_1$-norm at~most $1+\sum_{j=1}^M\frac{1}{j}\le 2+\ln L_*$.
+Since $L_*\le 3(d+1)^{d+2}$, we~have $2+\ln L_*\le(d+2)^4\le 2^{8\log(d+2)-1}$, and each character $e^{2\pi i j s(z)/L_*}=e^{2\pi i j w_0/L_*}\prod_{r\in[d]}e^{2\pi i j w_r z_r/L_*}$ factors over individual bits with unit modulus.
+\end{proof}
+
+\begin{proof}[Proof of~\Cref{thm:weighted-products}]
+We~first prove~(1).
+Given the cut set $X$ of~gates with $\sum_{v\in X}\lambda_v\le H$, let $f_a$ be~the circuit output obtained by~substituting a~guessed assignment $a\in\bits^X$ into every gate of~$X$ and evaluating the remaining acyclic components (taking $f_a=a_{\mathrm{out}}$ if~the output gate lies in~$X$).
+By~topological evaluation, exactly one $a\in\bits^X$ satisfies all gates of~$X$ simultaneously, so~pointwise on~$\bits^N$,
+\[
+(-1)^{f(x)}=\sum_{a\in\bits^X}(-1)^{f_a(x)}\prod_{v\in X}[v\text{ is~correct at }a].
+\]
+With $a$ fixed, every gate inside a~connected component of~$V\setminus X$ computes a~Boolean function of~that component's at~most $m$ measurements.
+Expand every indicator $[v\text{ is~correct at }a]$ via \Cref{lem:gate-check}.
+The total coefficient $\ell_1$-norm across all $a\in\bits^X$ and all expanded terms is~at~most
+\[
+2^{|X|}\prod_{v\in X} 2^{\lambda_v-1}=2^{\sum_{v\in X}\lambda_v}\le 2^H.
+\]
+In~each expanded product, group factors first by~connected component of~$V\setminus X$ (absorbing $(-1)^{f_a}$ into its component or~into the scalar coefficient, and constants into the scalar coefficient), and keep each direct measurement read at~$v\in X$ as~an~item of~length~$1$.
+Every component item has length at~most $m$, and the sum of~all item lengths is~at~most $W$.
+Greedily pack items into concatenated measurement lists of~length at~most $m$ (opening a~new list whenever the next item does not fit).
+Every pair of~consecutive lists has combined length strictly exceeding $m$, so~there are at~most $2W/m+1\le H$ lists (since $W\le mH/4$).
+Multiplying the factors assigned to~each packed list produces at~most $H$ complex factors of~modulus at~most~$1$ on~lists of~at~most $m$ measurements, so~\Cref{lem:weighted-products} yields $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/T^8}$.
+
+To~prove~(2), take a~tree decomposition of~the gate graph of~width $k$, assign each gate's read count as~weight to~one bag containing that gate, root the tree, and scan bottom-up: whenever a~bag's own weight plus the unassigned child remainders exceeds $m$, mark that bag and pass weight~$0$ upward; otherwise pass the sum upward.
+Each marked bag accounts for strictly more than $m$ disjoint units of~read weight, so~at~most $W/m$ bags are marked, and every unmarked component has total weight at~most $m$.
+Setting $X$ to~be~the union of~all gates in~marked bags leaves every connected component of~$V\setminus X$ inside a~single unmarked component of~the tree (hence reading at~most $m$ measurements), with $\sum_{v\in X}\lambda_v\le\lambda(k+1)W/m\le H/4\le H$ and $W\le mH/4$, so~(1) applies.
+
+To~prove~(3), we~first prove a~general hereditary weighted separator bound: suppose every induced subgraph on~$s$ gates with nonnegative vertex weights has a~separator of~size at~most $C_s s^\theta$ ($0\le\theta<1$) leaving components of~weight at~most $2/3$ of~the total.
+Recursively apply this separator to~any component whose total read weight exceeds $m$, collecting all separator vertices into $X$.
+For each integer $i\ge 0$, the recursion nodes whose read weights lie in~$((3/2)^i m,(3/2)^{i+1}m]$ are pairwise vertex-disjoint: hence there are at~most $W/((3/2)^i m)$ such nodes and their gate counts sum to~at~most $S$.
+By~concavity of~$s\mapsto s^\theta$ (or~direct counting at~$\theta=0$), the separators chosen at~level~$i$ contain at~most $C_s S^\theta\left(W/((3/2)^i m)\right)^{1-\theta}$ vertices.
+Summing the geometric series over $i\ge 0$ gives
+\[
+|X|\le\frac{C_s S^\theta (W/m)^{1-\theta}}{1-(2/3)^{1-\theta}}.
+\]
+By~\Cref{thm:ast-separator}, every induced subgraph of~a~$K_j$-minor-free gate graph satisfies this with $C_s=j^{3/2}$ and $\theta=1/2$, and $1/(1-\sqrt{2/3})<6$, so~$\sum_{v\in X}\lambda_v\le 6\lambda j^{3/2}\sqrt{SW/m}\le H$ and~(1) applies.
+For fixed $j$ and polylogarithmic $\lambda$, $m\ge N/(2T^{20})$ and $SW\le N^3/T^{42}$ imply $6\lambda j^{3/2}\sqrt{SW/m}\le 6\sqrt{2}\lambda j^{3/2}N/T^{11}\le H$, while $W\le N^2/T^{31}\le mH/4$ eventually.
+\end{proof}
+
+\begin{remark}[Adaptive decision trees on~measurement lists]
+\label{rem:pieces-adaptive}
+The same cut-expansion proof applies to~a~binary decision tree whose queries are arbitrary, symmetric, or~threshold gates applied to~bits computed on~lists of~at~most $m$ measurements, provided that along every reachable terminal path the query charges~\eqref{eq:gate-charge} sum to~at~most $H$ and at~most $H$ lists suffice (lists may vary by~path, subject to~agreeing with every query on~every input reaching its node): each leaf of~depth $s$ expands with coefficient $\ell_1$-norm at~most $2^{H-s}$ by~\Cref{lem:gate-check}, and the Kraft inequality $\sum 2^{-s}\le 1$ gives total weight at~most $2^H$, so~\Cref{lem:weighted-products} yields $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/T^8}$.
+\end{remark}
+
+\subsection{Shrinking Treewidth Gaps Near~\texorpdfstring{$\log N$}{log N}}
+
+Combining the directed interval lemma (\Cref{lem:interval}) with the outer cut expansion and Fourier gate checks (\Cref{lem:gate-check}) lets us~track how the allowable circuit size behaves uniformly as~gate treewidth approaches $\log N$.
+
+\begin{theorem}[Shrinking treewidth gap near $\log N$; formal version of~\Cref{thm:intro-treewidth-log}, shrinking-gap part]
+\label{thm:near-treewidth}
+Let $\mathcal{L}_{\mathrm{scl}}\in\cc{E}^{\cc{NP}}$ be~the total language of~\Cref{thm:lang-scales}.
+Fix $2/3<\delta\le 1$ and $C\ge 1$, and set $a=\delta-2/3$, $E_N=\min\{(\log N)^\delta,(\log N)^{1-1/P}\}$, $D_0=2^{\lfloor\ell^{2/3}\rfloor}$, and for real $y\in[R^{-3/2},1]$,
+\[
+D_y=4\log R+3\log(1/y)-\log\log R+256.
+\]
+Consider any nonuniform acyclic single-output circuit $f\colon\bits^N\to\bits$ of~arbitrary depth and fan-out with gate-graph treewidth at~most $k\ge 0$, where each gate $v$ takes $d_v\le d$ inputs from gates and $r_v\le r$ direct reads of~degree-$\le D_0$ $\F_2$-polynomials ($d,r\ge 1$), with total direct-read count $U=\sum_v r_v$ (with multiplicity).
+Assign each gate $v$ the smaller of~$1+d_v$ and (if~$v$ is~symmetric or~a~real threshold with fixed ties) $8\log(d_v+r_v+2)$, and let $\Lambda$ be~the maximum gate charge.
+Then uniformly over all $R^{-3/2}\le y\le 1$ and integers $k,d,r$ satisfying
+\begin{equation}
+\label{eq:near-hyp}
+d\cdot 2^k+r\le C N^{1-y},\qquad \Lambda U\le N^{2+ayR/D_y},
+\end{equation}
+at~all sufficiently large $N$ we~have $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/2^{E_N}}$ (with no~additional bound on~the gate count).
+
+In~particular, at~$\delta=1$ (correlation $2^{-N^{1-o(1)}}$):
+\begin{enumerate}[label=(\arabic*)]
+\item for every fixed $0\le\alpha<1$, binary circuits of~gate treewidth at~most $\alpha\log N$ allow $N^{2+(1-\alpha)F(N)/12}$ direct reads or~gates;
+\item for every fixed $c>0$, binary circuits of~gate treewidth at~most $(1-cP/R)\log N$ allow $N^{2+c/21}$ gates (or~direct reads);
+\item for any $0<y\le 1$ with $yR/P\to\infty$, gate treewidth at~most $(1-y)\log N$ allows every fixed polynomial size eventually.
+\end{enumerate}
+\end{theorem}
+
+The proof combines two adjustments to~our previous machinery: an~adjustable-fan-in tree protocol (\Cref{lem:adjustable-protocol}) that leaves a~log margin $\ell y/P$ instead of~$\ell/P$ and handles degree-$D_0$ polynomial reads, and a~read-weighted directed grouping lemma (\Cref{lem:read-grouping}).
+
+\begin{lemma}[Adjustable-fan-in protocol and state-product correlation]
+\label{lem:adjustable-protocol}
+Fix $2/3<\delta\le 1$ and set $a=\delta-2/3$, $E_N=\min\{(\log N)^\delta,(\log N)^{1-1/P}\}$, $D_0=2^{\lfloor\ell^{2/3}\rfloor}$, $W=\lceil R/P\rceil$, $t=\lfloor E_N/16\rfloor$, $T=2^t$, and $H=\lfloor N/T^{10}\rfloor$.
+For any $R^{-3/2}\le y\le 1$, set $s=\lceil P/y\rceil$, $g=\lfloor\ell(1-1/s)\rfloor$, $m=2^g$, $r_0=v=M=\pow(4096Ws)$, $D=\pow(4096W^2 s)$, $\rho=D-1$, $\kappa=r_0 D+\rho$, $J=D(M-1)+1$, $e=2\kappa vM/r_0$, $Z_*=\ell^{2/3}R^{11}r_0 J$, and $h=1+\lfloor(\log t-\log Z_*)/\log(2e)\rfloor$.
+Then uniformly in~$y$, for $B_y=4\log R+3\log(1/y)-\log P$ and all sufficiently large $N$:
+\begin{equation}
+\label{eq:near-height}
+h\le W,\qquad h-1\ge\frac{aR(1-6/P)}{B_y+49}.
+\end{equation}
+Moreover, call a~finite bit vector $\Gamma(x)$ \emph{qualifying} if~every Boolean function of~$\Gamma(x)$ is~computed by~an~$h$-level tree of~arbitrary gates of~fan-in at~most $m$ over degree-$\le D_0$ input polynomials and constants.
+For every finite sum $Z(x)=\sum_\rho c_\rho\prod_{i\in[n_\rho]}F_{\rho,i}(\Gamma_{\rho,i}(x))$ with $n_\rho\le H$, $\sum_\rho|c_\rho|\le 2^H$, qualifying vectors $\Gamma_{\rho,i}$, and complex factors $F_{\rho,i}$ of~modulus at~most~$1$,
+\[
+\left|\E_{x\sim U_N}\left[(-1)^{\mathcal{L}_{\mathrm{scl},N}(x)}Z(x)\right]\right|\le 2^{-N/2^{E_N}}.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $s\le 2P/y$ and $W\le 2R/P$, we~have $4DvM\le 2e\le 8DvM\le 2^{42}W^4 s^3$, giving $3\log R\le\log(2e)\le B_y+49$, and $r_0\le 2^{15}R^{5/2}$, $D\le 2^{16}R^{7/2}$, giving $\log Z_*\le(2/3)R+20\log R+50$.
+Since $\log t\ge\min\{\delta,1-1/P\}(R-2)-5$ eventually, $\log t-\log Z_*\ge aR(1-5/P)$, proving~\eqref{eq:near-height} (the floor loses at~most~$1$, absorbed since $B_y+49=O(\log R)$).
+
+We~first verify that on~$T$ players with disjoint omissions, at~most $2^{\ell W}$ trees of~$h$ levels and fan-in $m$ over degree-$\le D_0$ input polynomials split simultaneously at~public communication at~most $N/T^{16}$.
+Run the packed slot protocol of~\Cref{lem:filtered-tree-protocol} with the parameters above (taking $u_0=\lfloor(\log q)/(2\kappa vM)\rfloor$, $p_0=2^{u_0}$, $p'=p_0^{r_0}$, $u=2^{\lfloor u_0/J\rfloor}$, $d'=\lceil 32\ell W/\log q\rceil$ at~a~nonbottom call on~$q$ players).
+By~induction $\log q\ge t/(2e)^i$ at~distance $i$, so~at~every bottom call ($Q=q$) and every projection ($Q=u$) we~have $\ell^{2/3}R^9\le\log Q\le\ell$.
+At~the bottom, view the monomials of~the degree-$\le D_0$ direct reads as~formal variables; their miss bound is~at~most $D_0(Jv)^h$, while projected products have miss bound $Dd'\le 33D\ell W$.
+Both miss bounds satisfy $\log(\Delta+1)\le\ell^{2/3}R$ eventually, so~\Cref{cor:list-filtered} applies with $w=R$.
+The logarithms of~the counts of~child calls, public keys, and projected calls per nonbottom node are at~most
+\[
+\kappa+\frac{33\ell W}{2D}\le\frac{\ell}{128Ws},\qquad
+\kappa+(\kappa+1)D+t+\frac{33\ell W}{2}\left(\frac{1}{r_0}+\frac{1}{v}\right)\le\frac{\ell}{64s},\qquad
+\log J+\frac{33\ell W}{2M}\le\frac{\ell}{64s},
+\]
+since $t=o(\ell/R^c)$ for every fixed $c>0$ and $s\le 2PR^{3/2}=o(R^2)$.
+Summing over at~most $h\cdot 2^{h\ell/(128Ws)}$ nodes gives log public communication at~most
+\[
+g+t+O\left(\frac{\ell}{R^2}\right)+1+\frac{\ell}{64s}+\log h+\frac{h\ell}{128Ws}\le\log N-16t,
+\]
+uniformly in~$y$.
+
+For a~single product of~at~most $H\le 2^{\ell W}$ signs on~qualifying vectors, each sign is~computed by~its own $h$-level tree; split all at~most $H$ trees simultaneously on~the $T$ balanced blocks of~the first $\lfloor N/2\rfloor$ coordinates, append one combined parity bit per player (total length at~most $N/T^{16}+T\le B=\lfloor N/(C_* T^7)\rfloor$), and apply \Cref{thm:lang-scales} to~obtain correlation at~most $2^{-B/16}$.
+Expanding complex factors into signs as~in~\Cref{lem:weighted-products} multiplies the total coefficient weight by~at~most $2^H$, yielding final bound $2^{2H-B/16}\le 2^{-N/2^{E_N}}$ uniformly in~$y$.
+\end{proof}
+
+\begin{lemma}[Read-weighted directed grouping]
+\label{lem:read-grouping}
+There exists an~absolute constant $C_1>0$ such that the following holds.
+Consider an~acyclic circuit of~gate-graph treewidth at~most $k\ge 0$, with $w=k+1$, at~most $d\ge 1$ gate inputs and $r\ge 1$ direct polynomial reads per gate, and total read count $U=\sum_v r_v$.
+Set $A=(r+d\cdot 2^w)\,2^{C_1\sqrt{w\log(w+1)}}$, and let $p$ be~a~power of~two with $2\le p\le m/A$.
+If~$U\le m p^{j-1}$ for an~integer $j\ge 1$, then any Boolean function of~at~most $2wd+1$ designated gate values is~computed by~a~$j$-level tree of~arbitrary gates of~fan-in at~most $m$ over the direct reads and constants.
+\end{lemma}
+
+\begin{proof}
+Convert a~width-$k$ tree decomposition into a~degree-three tree decomposition as~in~\Cref{lem:directed-grouping}, and assign each gate's read count as~weight to~one bag containing it, so~every bag has weight at~most $wr\le m/4$ (for $C_1$ large) and total weight is~$U$.
+We~first observe that for any $b_0$ with $U>b_0\ge m$, scanning bottom-up and setting aside a~connected piece once its weight reaches $b_0/4$ gives pieces of~weight at~most $2(b_0/4)+wr\le b_0$ (at~most $4U/b_0+1\le 5U/b_0$ pieces), and applying the branching-vertex refinement of~\Cref{lem:size-grouping} multiplies the piece count by~at~most~$7$, producing at~most $35U/b_0$ connected pieces, each of~weight at~most $b_0$ and each having at~most~$2$ external edges unless it~is~a~singleton.
+
+We~now prove the lemma by~induction on~$j$.
+At~$j=1$, $U\le m$ and the entire circuit depends on~at~most $m$ direct reads, so~one gate suffices.
+For $j\ge 2$, set $b_0=m p^{j-2}$.
+If~$U\le b_0$, apply induction and pad.
+Otherwise, apply the weighted partition above to~get $n_0\le 35U/b_0\le 35p$ pieces.
+Let $G$ be~the set of~gates occurring in~more than one piece or~in~a~singleton piece; then $|G|\le 2n_0 w\le 70pw$.
+Any gate of~$G$ adjacent to~an~internal gate of~a~nonsingleton piece occurs at~one of~that piece's at~most two attachments, so~at~most $2w$ gates of~$G$ touch any nonsingleton piece.
+
+Apply \Cref{lem:interval} with $b=\lceil\sqrt{w\log(w+1)}\rceil$ to~each nonsingleton piece exactly as~in~\Cref{lem:directed-grouping}, obtaining internal sets $E\subseteq V_*$ with $|V_*|\le J_0=2^{C_2\sqrt{w\log(w+1)}}$ and topologically earlier hitting sets $T_v$ of~size at~most $w+9b$.
+Evaluate $G$ and every $E$ directly at~the top, and supply $2^{w+9b}$-entry tables over $T_v$ for every internal gate $v\notin E$ that lies in~$V_*\setminus E$, is~an~immediate predecessor of~a~direct gate, or~is~one of~the at~most $2wd+1$ designated outputs.
+Each table entry evaluates an~internal subcircuit of~weight at~most $b_0=mp^{j-2}$, hence is~computed in~$j-1$ levels by~induction.
+The top gate reads at~most
+\[
+\left(35pJ_0+d(70pw+35pJ_0)+2wd+1\right)2^{w+9b}+r(70pw+35pJ_0)\le pA\le m
+\]
+inputs (for $C_1$ sufficiently large) and computes any Boolean function of~the designated outputs.
+\end{proof}
+
+\begin{proof}[Proof of~\Cref{thm:near-treewidth}]
+Use the parameters of~\Cref{lem:adjustable-protocol}, let $p$ be~the largest power of~two with $p\le m/A$ (where $A$ is~from \Cref{lem:read-grouping}), and set $b_0=mp^{h-1}$.
+We~first show that $\Lambda U\le Hb_0/(1000w)$ implies $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/2^{E_N}}$.
+If~$U\le b_0$, apply \Cref{lem:read-grouping} (with $j=h$) and \Cref{lem:adjustable-protocol} directly to~the circuit output.
+Otherwise, partition the degree-three width-$k$ decomposition at~weight $b_0$ as~in~the proof of~\Cref{lem:read-grouping} into $n_0\le 35U/b_0$ connected pieces, and let $G$ be~the cut set of~size $|G|\le 2wn_0\le 70wU/b_0$.
+As~in~\Cref{thm:weighted-products}, sum $(-1)^{f_a}\prod_{v\in G}[v\text{ is~correct at }a]$ over all $a\in\bits^G$.
+For each $v\in G$, expand its correctness indicator as~follows: if~$v$ uses the arbitrary-gate charge $\lambda_v=1+d_v$, enumerate only its $d_v$ inputs from \emph{gates} ($2^{d_v}$ terms, each multiplying unary indicators on~gate inputs by~a~single Boolean function of~the entire list of~direct reads at~$v$); if~$v$ uses the symmetric or~threshold charge $\lambda_v=8\log(d_v+r_v+2)$, apply \Cref{lem:gate-check} across all $d_v+r_v$ inputs and multiply together all factors on~the direct reads of~$v$.
+In~both cases the coefficient $\ell_1$-norm per gate is~at~most $2^{\lambda_v-1}$, so~across all $a\in\bits^G$ the total coefficient weight is~at~most $2^{\Lambda|G|}\le 2^H$.
+In~each expanded product, group factors into: (i)~one factor per $v\in G$ on~its at~most $r\le m$ direct reads (which qualifies at~level~$1$), and (ii)~one factor per nonsingleton piece on~the vector of~internal gate values queried by~$G$ (plus the circuit output if~internal there).
+Because at~most $2w$ gates of~$G$ appear at~the attachments of~any nonsingleton piece, this internal vector has length at~most $2wd+1$, and with $a$ fixed it~qualifies by~\Cref{lem:read-grouping} at~$j=h$.
+Since there are at~most $|G|+n_0\le 105wU/b_0\le H$ factors, \Cref{lem:adjustable-protocol} yields $\corr_N(\mathcal{L}_{\mathrm{scl}},f)\le 2^{-N/2^{E_N}}$.
+
+It~remains to~verify that~\eqref{eq:near-hyp} implies $p\ge 2$ and $\Lambda U\le Hb_0/(1000w)$.
+By~\eqref{eq:near-hyp}, $w=O_C(\ell)$ and $\log A\le(1-y)\log N+O_C(\sqrt{\ell\log\ell})$.
+Since $1/s\le y/P$ and $\sqrt{\ell\log\ell}=o(\ell y/P)$ uniformly on~$[R^{-3/2},1]$, we~get $\log p\ge g-\log A-1\ge y\ell(1-2/P)$ (so~$p\ge 2$ eventually).
+Since $t+\log(1000w)=o(\ell y/P)$, \eqref{eq:near-height} yields
+\[
+\log\frac{Hb_0}{1000w}\ge 2\log N-\frac{3y\ell}{P}+y\ell\frac{aR(1-8/P)}{B_y+49}\ge 2\log N+y\ell\frac{aR(1-9/P)}{B_y+49},
+\]
+using $aR/(B_y+49)\to\infty$ uniformly.
+Since $\log P\ge\log\log R$ and $D_y/P\le 8.5+o(1)$, we~have $(1-9/P)D_y\ge B_y+49$ eventually, so~\eqref{eq:near-hyp} implies $\Lambda U\le Hb_0/(1000w)$.
+
+For the three consequences at~$\delta=1$ ($a=1/3$): when $y=1-\alpha>0$ is~fixed, $yR/D_y$ exceeds $yF(N)/4$ by~an~unbounded amount (because $\log\log R\to\infty$), absorbing the constant factor $6$ for binary gates ($\Lambda\le 3$, $U\le 2S$); when $y=cP/R$ for fixed $c>0$, $D_y=7\log R-3\log P-\log\log R-3\log c+256$, so~$ayR/D_y$ exceeds $ac/7=c/21$ by~$\Omega_c((\log P)/P)$, again absorbing constant factors; and when $yR/P\to\infty$, $ayR/D_y\to\infty$, permitting every fixed polynomial size.
+\end{proof}
+
+\section{Unbounded-Width Wide Gates and Near-Linear-Width Branching Programs}
+\label{sec:wide-bp}
+
+All results of~this section except \Cref{thm:oblivious-teams} share the single total language $\mathcal{L}_{\mathrm{wid}}\in\cc{E}^{\cc{NP}}$ and the parameter sequence of~\Cref{thm:lang-growing}:
+\[
+n=\lfloor N/2\rfloor,\quad B_N=E_{\lfloor\sqrt{\log^* n}\rfloor}(1),\quad z_N=\lfloor\log n\rfloor,\quad t_N=2^{\lfloor z_N/B_N\rfloor},
+\]
+\[
+w_N=z_N-14\lfloor z_N/B_N\rfloor,\quad m_N=2^{w_N},\quad R_N=\lceil\log\log t_N\rceil,\quad h_N=\left\lfloor\frac{\alpha R_N}{\log R_N}\right\rfloor,
+\]
+with $H_N=\lfloor n/(8t_N)\rfloor$ and $P_0=n/t_N^{12}+t_N$.
+We~record the elementary asymptotic properties of~these parameters first.
+
+\begin{lemma}[Parameter estimates for $\mathcal{L}_{\mathrm{wid}}$]
+\label{lem:wid-sizes}
+As~$N\to\infty$, the parameters above satisfy:
+\begin{enumerate}[label=(\arabic*)]
+\item $B_N\to\infty$ and $B_N\le\log\log\log n$ eventually; $t_N\to\infty$ with $n^{1/B_N}/4\le t_N\le n^{1/B_N}\le N^{1/B_N}$;
+\item $2\le m_N\le n/t_N^{14}$ and $m_N\le t_N^{R_N}$ eventually, and $m_N t_N^2+t_N\le P_0$;
+\item $h_N\sim\alpha F(N)$ and $h_N/B_N\to\infty$;
+\item for $N\ge 3$ and $B_N\ge 14$, $m_N\ge N^{1-14/B_N}/8$, and eventually $N^{1/B_N}\ge 32\log N$ and $m_N\ge N^{1-15/B_N}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~With $J_N=\log^* n$ and $j_N=\lfloor\sqrt{J_N}\rfloor$, we~have $j_N\le J_N-4$ eventually, so~$B_N=E_{j_N}(1)\le E_{J_N-4}(1)=\log\log\log E_{J_N-1}(1)<\log\log\log n$.
+The bounds on~$t_N$ follow from $(\log n-1)/B_N-1\le\lfloor z_N/B_N\rfloor\le(\log n)/B_N$.
+(3)~$\log\log t_N=\log\lfloor z_N/B_N\rfloor=\log\log n-\log B_N+o(1)$ with $\log B_N\le\log\log\log\log n$, so~$R_N\sim\log\log N$, $h_N\sim\alpha F(N)$, and $h_N/B_N\ge h_N/\log\log\log N\to\infty$.
+(2)~$m_N=2^{z_N}/t_N^{14}\le n/t_N^{14}$, so~$m_N t_N^2+t_N\le P_0$; moreover $\log m_N\le z_N<B_N(\log t_N+1)\le R_N\log t_N$ eventually since $2B_N\le R_N$.
+(4)~For $N\ge 3$, $n\ge N/3$, so~$z_N>\log N-3$ and $w_N\ge z_N(1-14/B_N)\ge(1-14/B_N)\log N-3$, giving $m_N\ge N^{1-14/B_N}/8$.
+Finally, $(\log N)/B_N\ge(\log N)/\log\log\log N\ge 5+\log\log N$ eventually, so~$N^{1/B_N}\ge 32\log N$ and $m_N\ge N^{1-15/B_N}$.
+\end{proof}
+
+\subsection{Unbounded-Width Wide Gates, Symmetric/Threshold Gates, and Polynomial Leaves}
+
+\begin{theorem}[Unbounded-width wide gates; formal version of~\Cref{thm:intro-wide}]
+\label{thm:wide-gates}
+For every fixed $\eps>0$ and all $N\ge N_0(\eps)$ (with $N_0(\eps)$ from \Cref{thm:lang-growing}, enlarged so~that $h_N\ge 1$, $2\le m_N\le t_N^{R_N}$, and $t_N$ exceeds the threshold of~\Cref{thm:budget-protocol-input}), every function $\phi\in\mathcal{G}_N(m_N,h_N)=\mathcal{T}_N(h_N,m_N)$ satisfies
+\[
+\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}.
+\]
+Consequently, for every fixed $0<\delta<1$, $0<c<\alpha$, and $\eps>0$, at~all sufficiently large $N$, every $\phi\in\mathcal{G}_N(\lfloor N^\delta\rfloor,\lfloor cF(N)\rfloor)$ satisfies $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}$, and the same holds if~level-$0$ nodes may be~arbitrary Boolean functions of~at~most $\lfloor N^\delta\rfloor$ input bits.
+\end{theorem}
+
+\begin{proof}
+Let $\phi\in\mathcal{T}_N(h_N,m_N)$, and let $\psi\colon\bits^n\to\bits$ be~any slice of~$\phi$ as~in~\Cref{thm:lang-growing}.
+Since fixing variables, negating variables, and injective renaming only relabel leaves, $\psi\in\mathcal{T}_n(h_N,m_N)$.
+Choose a~balanced partition $B_1,\dots,B_{t_N}$ of~$[n]$ (each block has size at~least $\lfloor n/t_N\rfloor\ge H_N$).
+By~\Cref{lem:wid-sizes}(2) and \Cref{thm:budget-protocol-input}, $\psi$ admits a~deterministic public-answer protocol of~communication $P\le m_N t_N^2+t_N\le P_0$ on~these $t_N$ hidden blocks.
+There are at~most $2^P$ transcripts; on~every input $y\in\bits^n$, exactly one transcript is~consistent, and the consistency indicator of~each transcript $\tau$ is~a~product $\prod_{j\in[t_N]}f_{\tau,j}(y)$ of~$\bits$-valued player indicators where $f_{\tau,j}$ ignores $B_j$.
+Summing over accepting transcripts yields $\psi(y)=\sum_{\tau\text{ acc.}}\prod_{j\in[t_N]}f_{\tau,j}(y)$, hence $(-1)^{\psi(y)}=1-2\psi(y)$ is~a~real linear combination of~such products with coefficient $\ell_1$-norm at~most $1+2^{P+1}\le 1+2^{P_0+1}$.
+Applying \Cref{thm:lang-growing} yields $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}$.
+
+For fixed $0<\delta<1$ and $0<c<\alpha$, \Cref{lem:wid-sizes}(3)--(4) give $\lfloor N^\delta\rfloor\le m_N$ and $\lfloor cF(N)\rfloor+1\le h_N$ eventually; allowing level-$0$ arbitrary functions of~$\lfloor N^\delta\rfloor$ inputs increases height by~one, which stays below $h_N$.
+\end{proof}
+
+Two immediate corollaries illustrate the strength of~\Cref{thm:wide-gates}: the tested class is~not contained in~$\cc{P}/\poly$, and it~contains circuits of~polynomially wide symmetric and bounded-weight threshold gates.
+
+\begin{corollary}[Non-containment in~$\cc{P}/\poly$]
+\label{cor:not-ppoly}
+For every fixed $0<\delta<1$ and all sufficiently large $N$, letting $k=\lfloor N^\delta\rfloor$, there exists a~function $f_N\in\mathcal{G}_N(k,1)$ having no~binary circuit of~at~most $2^{k/2}$ gates (and hence no~binary circuit of~depth below $k/2$).
+\end{corollary}
+
+\begin{proof}
+All $2^{2^k}$ functions depending on~$x_1,\dots,x_k$ lie in~$\mathcal{G}_N(k,1)$.
+A~binary circuit with $s$ gates on~$N$ inputs is~specified by~one of~$16$ binary truth tables and two predecessors among at~most $s+N+2$ nodes per gate, giving at~most $(16(s+N+2)^2)^s$ circuits.
+At~$s=\lfloor 2^{k/2}\rfloor$, the logarithm of~this count is~at~most $2^{k/2}(k+2\log N+8)<2^k$ for large $N$.
+\end{proof}
+
+For integers $s,W\ge 1$, an~\emph{$(s,W)$-sum gate} computes $\Psi(\sum_{i\in[s]}w_i y_i)$ of~its arguments $y_1,\dots,y_s\in\bits$, where $w_i\in\Z$ satisfy $|w_i|\le W$ and $\Psi\colon\Z\to\bits$ is~arbitrary.
+This includes every symmetric function of~$s$ input wires (counted \emph{with repetition}, taking $w_i=1$) and every threshold gate on~$s$ distinct arguments with integer weights of~magnitude at~most $W$.
+
+\begin{lemma}[Simulating a~sum gate by~narrower wide gates]
+\label{lem:sum-gate}
+Let $s,W\ge 1$, $m\ge 2$, $\beta=\lceil\log(2sW+1)\rceil$, and suppose $g=\lfloor m/\beta\rfloor\ge 2$.
+Put $\lambda=\max\{1,\lceil\log_g s\rceil\}$.
+Then every $(s,W)$-sum gate on~$y_1,\dots,y_s$ is~computed by~$\lambda$ levels of~arbitrary gates of~fan-in at~most $m$ over $y_1,\dots,y_s$.
+\end{lemma}
+
+\begin{proof}
+Set $c_i=w_i y_i+W\in\{0,\dots,2W\}$, so~every partial sum lies in~$[0,2sW]$ and fits in~$\beta$ bits, and the output is~$\Psi(\sum_i c_i-sW)$.
+If~$\lambda=1$, then $s\le g\le m$ and one gate suffices.
+For $\lambda\ge 2$, partition $[s]$ hierarchically into blocks of~size $g^k$ for $1\le k\le\lambda-1$, computing the $\beta$ bits of~each block sum $T_{k,a}$ from the at~most $g$ child sums (at~most $g\beta\le m$ bits) in~level~$k$; a~single gate at~level~$\lambda$ on~the at~most $g$ top sums computes $\Psi(\sum_a T_{\lambda-1,a}-sW)$.
+\end{proof}
+
+\begin{corollary}[Symmetric and polynomial-weight threshold circuits]
+\label{cor:sum-gates}
+Fix an~integer $k\ge 1$, $0<c<\alpha$, and $\eps>0$.
+For all sufficiently large $N$, every single-output circuit on~$N$ bits with literals and constants at~level~$0$, built from $(N^k,N^k)$-sum gates and having at~most $\lfloor cF(N)\rfloor/(k+1)$ levels, satisfies $\corr_N(\mathcal{L}_{\mathrm{wid}},f)\le 2^{-N^{1-\eps}}$.
+In~particular, this covers circuits of~arbitrary symmetric gates of~at~most $N^k$ input wires (counted with repetition) and threshold gates of~at~most $N^k$ arguments with integer weights of~magnitude at~most $N^k$.
+\end{corollary}
+
+\begin{proof}
+Put $\delta=(2k+1)/(2k+2)$ and $m=\lfloor N^\delta\rfloor$.
+With $s=W=N^k$, we~have $\beta\le 2k\log N+2$, so~$g=\lfloor m/\beta\rfloor\ge N^{k/(k+1)}$ eventually, giving $\lambda\le k+1$ in~\Cref{lem:sum-gate}.
+Replacing every gate by~the $(k+1)$-level circuit of~\Cref{lem:sum-gate} places the circuit in~$\mathcal{G}_N(\lfloor N^\delta\rfloor,\lfloor cF(N)\rfloor)$; apply \Cref{thm:wide-gates}.
+\end{proof}
+
+Counting repeated wires for symmetric gates in~\Cref{cor:sum-gates} is~essential: repeating wire $x_i$ exactly $2^{i-1}$ times lets a~single symmetric gate compute any Boolean function of~$x_1,\dots,x_N$.
+
+We~also record the polylogarithmic-degree leaf extension for the unbounded-width class $\mathcal{G}_N^{(\Lambda)}(m_N,h_N)$ (contrast with the bounded-width superpolylogarithmic-degree bound in~\Cref{thm:mixed-growing}).
+
+\begin{theorem}[Polylogarithmic-degree polynomial leaves at~unbounded width]
+\label{thm:wide-polylog}
+Let $c_0\ge 1$ be~the absolute integer of~\Cref{lem:small-lists-input}.
+For every fixed $\eps>0$, all sufficiently large $N$, every integer $1\le\Lambda\le(\log N)^{4/(5c_0)}$, and every $\phi\in\mathcal{G}_N^{(\Lambda)}(m_N,h_N)$, we~have $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}$.
+\end{theorem}
+
+\begin{proof}
+In~\Cref{thm:budget-protocol-input} at~$t=t_N$, $R_t=R_N$, and $H=h_N$, leaf arguments enter the protocol only in~the bottom calls to~\Cref{lem:small-lists-input}.
+For every $\F_2$-polynomial of~degree at~most $\Lambda$, introduce a~formal binary variable $y_S$ for each nonempty $S\subseteq[N]$ of~size at~most $\Lambda$ (visible to~a~player if~and only if~the player sees every $x_j$ with $j\in S$).
+If~each input bit is~missed by~at~most $\Delta$ players at~a~bottom call on~$q$ players, then every $y_S$ is~missed by~at~most $\Lambda\Delta$ players, and every bottom argument is~an~affine form in~the $y_S$.
+Because \Cref{lem:small-lists-input} is~independent of~the number of~formal variables, the bottom call succeeds with $B_{\mathrm{bot}}=100+\lceil R_N^2(\log t_N)/\log q\rceil+\Lambda\Delta$ provided $B_{\mathrm{bot}}\le(\log q)^{1/c_0}$.
+Set $\Lambda^*(t_N)=\lfloor(\log t_N)^{1/c_0}/(2R_N^{2K h_N})\rfloor$.
+By~\Cref{thm:budget-protocol-input}, $\log q\ge(\log t_N)/R_N^{K h_N}$, $\Delta\le R_N^{K h_N}$, and $(\log t_N)^{1/c_0}\ge R_N^{K_1(h_N+1)}\ge 2R_N^{2K h_N+3}$ (using $K_2\ge c_0 K_1$ and $K_1=4K+20$).
+Hence for $\Lambda\le\Lambda^*(t_N)$, both the $\Lambda$-free part ($100+\lceil R_N^2 R_N^{K h_N}\rceil\le R_N^{K h_N+3}$) and $\Lambda\Delta$ are at~most $\frac{1}{2}(\log t_N)^{1/c_0}R_N^{-K h_N}$, so~$B_{\mathrm{bot}}\le(\log t_N)^{1/c_0}R_N^{-K h_N/c_0}\le(\log q)^{1/c_0}$.
+Moreover, $2K\alpha<1/(20c_0)$ implies $R_N^{2K h_N}\le 2(\log t_N)^{1/(20c_0)}$, so~$\Lambda^*(t_N)\ge(\log t_N)^{9/(10c_0)}\ge\left(\frac{\log N}{2\log\log N}\right)^{9/(10c_0)}\ge(\log N)^{4/(5c_0)}$ eventually.
+Because slicing is~an~affine substitution preserving degree $\le\Lambda$, repeating the proof of~\Cref{thm:wide-gates} completes the proof.
+\end{proof}
+
+\begin{proposition}[One wide level on~high-degree polynomials]
+\label{prop:one-level}
+For every fixed $\eps>0$, all sufficiently large $N$, every integer $1\le\Lambda\le t_N-1$, and every $\phi\in\mathcal{G}_N^{(\Lambda)}(m_N,1)$, we~have $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}$.
+\end{proposition}
+
+\begin{proof}
+Every slice $\psi\in\mathcal{G}_n^{(\Lambda)}(m_N,1)$ has the form $g(f_1,\dots,f_k)$ with $k\le m_N$ and $\deg(f_j)\le\Lambda\le t_N-1$.
+On~any $t_N$ disjoint hidden blocks of~$[n]$, each monomial of~$f_j$ meets at~most $t_N-1$ blocks and is~seen by~some player.
+Each player broadcasts the XOR of~its assigned monomials for each $f_j$, determining all $f_j$ (and thus $g$) in~$kt_N\le m_N t_N\le P_0$ public bits.
+Applying \Cref{thm:lang-growing} yields the bound.
+\end{proof}
+
+\subsection{Non-Oblivious Layered Branching Programs}
+
+We~now reduce non-oblivious layered branching programs to~wide-gate trees via monoid interval composition.
+
+Let $\mathbb{M}$ be~a~finite monoid with an~injective encoding $\enc\colon\mathbb{M}\to\bits^D$.
+An~\emph{$\mathbb{M}$-program of~length $L\ge 1$ on~$N$ variables} specifies maps $\mu_1,\dots,\mu_L\colon\bits^N\to\mathbb{M}$ such that every coordinate $x\mapsto\enc(\mu_i(x))_k$ ($i\in[L]$, $k\in[D]$) is~a~constant or~a~literal, together with $\acc\colon\mathbb{M}\to\bits$; it~computes $f(x)=\acc(\mu_1(x)\mu_2(x)\cdots\mu_L(x))$.
+
+\begin{lemma}[Monoid interval composition]
+\label{lem:monoid-interval}
+For integers $g,H,D\ge 1$, every function $f\colon\bits^N\to\bits$ computed by~an~$\mathbb{M}$-program of~length $L\le g^H$ with encoding length $D$ belongs to~$\mathcal{T}_N(H,gD)$.
+\end{lemma}
+
+\begin{proof}
+Pad with identity elements $\mu_i(x)=1_{\mathbb{M}}$ for $L<i\le g^H$ (whose encoding bits are constants), so~assume $L=g^H$.
+For $0\le j\le H$ and $0\le a<g^{H-j}$, let $\pi_{j,a}(x)=\mu_{ag^j+1}(x)\cdots\mu_{(a+1)g^j}(x)$, so~$\pi_{0,a}=\mu_{a+1}$, $f=\acc(\pi_{H,0})$, and $\pi_{j,a}=\pi_{j-1,ag}\cdots\pi_{j-1,ag+g-1}$ for $j\ge 1$.
+Define fixed Boolean gates $\operatorname{Mult}_k\colon(\bits^D)^g\to\bits$ ($k\in[D]$) and $\operatorname{Out}\colon(\bits^D)^g\to\bits$ of~fan-in $gD$ that decode their $g$ arguments when all lie in~$\operatorname{im}(\enc)$ and output $\enc(\enc^{-1}(y_1)\cdots\enc^{-1}(y_g))_k$ and $\acc(\enc^{-1}(y_1)\cdots\enc^{-1}(y_g))$, respectively (and $0$ off $\operatorname{im}(\enc)^g$).
+By~induction on~$j=1,\dots,H-1$, build a~height-$j$ tree of~fan-in $gD$ for each bit $\enc(\pi_{j,a}(x))_k$ by~placing $\operatorname{Mult}_k$ above fresh copies of~the trees for the $gD$ encoding bits of~$\pi_{j-1,ag},\dots,\pi_{j-1,ag+g-1}$ (or~the literal/constant leaves at~$j=1$).
+Placing $\operatorname{Out}$ at~the root produces a~tree in~$\mathcal{T}_N(H,gD)$ computing $f$.
+\end{proof}
+
+\begin{lemma}[Reducing branching programs to~wide-gate trees]
+\label{lem:bp-to-tree}
+Let $g,H,W\ge 1$ be~integers, and put $s(W)=\max\{1,\lceil\log W\rceil\}$.
+\begin{enumerate}[label=(\arabic*)]
+\item Every function computed by~a~deterministic layered branching program of~width at~most $W$ and length at~most $g^H$ belongs to~$\mathcal{T}_N(H,gWs(W))$.
+\item Every function computed by~a~nondeterministic or~parity layered branching program of~width at~most $W$ and length at~most $g^H$ belongs to~$\mathcal{T}_N(H,gW^2)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Pad smaller widths with unused states.
+For~(1), take $\mathbb{M}$ to~be~the monoid of~all maps $\{0,\dots,W-1\}\to\{0,\dots,W-1\}$ with product $S\cdot T=T\circ S$, encoded by~the $s(W)$-bit binary representations of~$T(u)$ for all $u$ ($D=Ws(W)$), with $\mu_i(x)=T_i^x$ and $\acc(T)=[T(u_0)\in A]$.
+Each encoding bit $\operatorname{bin}(\sigma_i(u,x_{v_i(u)}))_k$ depends only on~$x_{v_i(u)}$ and is~therefore a~constant or~a~literal.
+For~(2), take $\mathbb{M}$ to~be~the monoid of~$W\times W$ matrices over the Boolean semiring $(\bits,\vee,\wedge)$ (nondeterministic case) or~over $\F_2$ (parity case), encoded by~their $D=W^2$ entries, with $\mu_i(x)[u][v]=\lambda_i(u,v)(x)$ and $\acc(Q)=\bigvee_{v\in A}Q[u_0][v]$ (respectively $\bigoplus_{v\in A}Q[u_0][v]$).
+Entry $(u_0,v)$ of~$\mu_1(x)\cdots\mu_L(x)$ records reachability (respectively path parity) from $u_0$ to~$v$ by~induction on~$L$.
+Apply \Cref{lem:monoid-interval}.
+\end{proof}
+
+\begin{theorem}[Non-oblivious branching programs, general form; formal version of~\Cref{thm:intro-nonoblivious-bp}]
+\label{thm:bp-main}
+Fix $\eps>0$ and let $N\ge N_0(\eps)$ as~in~\Cref{thm:wide-gates}.
+For any integers $g,W\ge 1$, every function $\phi\colon\bits^N\to\bits$ computed by:
+\begin{enumerate}[label=(\arabic*)]
+\item a~deterministic layered branching program of~width at~most $W$ and length at~most $g^{h_N}$, when $gWs(W)\le m_N$; or
+\item a~nondeterministic or~parity layered branching program of~width at~most $W$ and length at~most $g^{h_N}$, when $gW^2\le m_N$,
+\end{enumerate}
+satisfies $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}$.
+\end{theorem}
+
+\begin{proof}
+By~\Cref{lem:bp-to-tree} with $H=h_N$ and monotonicity in~fan-in, $\phi\in\mathcal{T}_N(h_N,m_N)$; apply \Cref{thm:wide-gates}.
+\end{proof}
+
+\begin{corollary}[Fixed-exponent width--length tradeoff]
+\label{cor:bp-fixed}
+Let $c=\alpha/2$.
+For all fixed $\eps,\eps'>0$ and all sufficiently large $N$:
+\begin{enumerate}[label=(\arabic*)]
+\item every deterministic layered branching program of~width at~most $N^{1-\eps}$ and length at~most $N^{c\eps F(N)}$ (in~particular, every nonuniform random-access computation with at~most $(1-\eps)\log N$ bits of~memory and at~most $N^{c\eps F(N)}$ steps) satisfies $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps'}}$;
+\item every nondeterministic or~parity layered branching program of~width at~most $N^{1/2-\eps}$ and length at~most $N^{2c\eps F(N)}$ satisfies $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps'}}$.
+\end{enumerate}
+\end{corollary}
+
+\begin{corollary}[Near-linear deterministic and near-square-root nondeterministic width]
+\label{cor:bp-largest}
+For every fixed $\eps'>0$ and all sufficiently large $N$, correlation at~most $2^{-N^{1-\eps'}}$ with $\mathcal{L}_{\mathrm{wid},N}$ holds for every deterministic layered program of~width at~most $N^{1-16/B_N}$ and every nondeterministic or~parity layered program of~width at~most $N^{1/2-8/B_N}$ of~length at~most $N^{h_N/B_N}$ (which is~superpolynomial since $h_N/B_N\to\infty$).
+\end{corollary}
+
+\begin{proof}[Proof of~\Cref{cor:bp-fixed,cor:bp-largest}]
+Let $15/B_N\le\delta\le 1$.
+By~\Cref{lem:wid-sizes}(4), for large $N$ we~have $m_N\ge N^{1-14/B_N}/8$ and $N^{1/B_N}\ge 32\log N$, while $s(W)\le 2\log N$ for $1\le W\le N$.
+For deterministic width $W\le N^{1-\delta}$, $m_N/(Ws(W))\ge N^{\delta-14/B_N}/(16\log N)\ge 2N^{\delta-15/B_N}\ge 2$, so~$g=\lfloor m_N/(Ws(W))\rfloor\ge N^{\delta-15/B_N}$ satisfies $gWs(W)\le m_N$.
+For nondeterministic or~parity width $W\le N^{(1-\delta)/2}$, $m_N/W^2\ge N^{\delta-14/B_N}/8\ge 2N^{\delta-15/B_N}\ge 2$, so~$g=\lfloor m_N/W^2\rfloor\ge N^{\delta-15/B_N}$ satisfies $gW^2\le m_N$.
+Thus \Cref{thm:bp-main} covers length $g^{h_N}\ge N^{(\delta-15/B_N)h_N}$.
+For \Cref{cor:bp-fixed}, set $\delta=\eps$ in~(1) and $\delta=2\eps$ in~(2); eventually $B_N\ge 60/\eps$ and $h_N\ge\frac{2}{3}\alpha F(N)$, yielding $(\eps-15/B_N)h_N\ge c\eps F(N)$ and $(2\eps-15/B_N)h_N\ge 2c\eps F(N)$.
+For \Cref{cor:bp-largest}, set $\delta=16/B_N$, giving $\delta-15/B_N=1/B_N$ and $(1-\delta)/2=1/2-8/B_N$.
+\end{proof}
+
+Note that any non-layered deterministic branching program (acyclic graph) on~$S$ nodes converts trivially into a~layered deterministic program of~width $S$ and length $S$, so~\Cref{thm:bp-main}(1) covers it~with $W=S$.
+
+\subsection{Oblivious Programs Above Width~\texorpdfstring{$N^{1/2}$}{N\^{}\{1/2\}} and Top-OR Extensions}
+
+To~cross width $N^{1/2}$ for nondeterministic and parity programs, we~turn to~oblivious programs and one-sided top-OR bounds.
+We~begin with the elementary top-OR lemma.
+
+\begin{lemma}[One-sided error bound for top-OR]
+\label{lem:top-or}
+Let $\mathcal{L}_N\colon\bits^N\to\bits$ and $\mathcal{C}$ be~a~class of~functions $\bits^N\to\bits$ such that $\corr_N(\mathcal{L},\varphi)\le\eta$ for every $\varphi\in\mathcal{C}\cup\{0\}$.
+Then for any $\varphi_1,\dots,\varphi_K\in\mathcal{C}$, letting $f=\varphi_1\vee\cdots\vee\varphi_K$ and $e=\Pr_{x\sim U_N}[f(x)\ne\mathcal{L}_N(x)]$,
+\[
+\frac{1}{2}(1-\eta)\le(K+1)e+K\eta.
+\]
+In~particular, $f\ne\mathcal{L}_N$ whenever $K<(1-\eta)/(2\eta)$, and if~$K\eta\le 1/8$ and $\eta\le 1/8$ then $e\ge 1/(6(K+1))$.
+\end{lemma}
+
+\begin{proof}
+For every $\varphi\in\mathcal{C}$, $\varphi=(1-(-1)^\varphi)/2$, so
+\[
+\left|\E_{x\sim U_N}\left[(-1)^{\mathcal{L}_N(x)}\varphi(x)\right]\right|=\frac{1}{2}\left|\E\left[(-1)^{\mathcal{L}_N}\right]-\E\left[(-1)^{\mathcal{L}_N+\varphi}\right]\right|\le\eta.
+\]
+Expanding $\E[(-1)^{\mathcal{L}_N}\varphi_i]=\Pr[\varphi_i=1,\mathcal{L}_N=0]-\Pr[\varphi_i=1,\mathcal{L}_N=1]$ and noting $\Pr[\varphi_i=1,\mathcal{L}_N=0]\le\Pr[f=1,\mathcal{L}_N=0]\le e$ gives $\Pr[\varphi_i=1,\mathcal{L}_N=1]\le e+\eta$.
+Every input with $\mathcal{L}_N(x)=1$ either has $f(x)=0$ or~satisfies $\varphi_i(x)=1$ for some $i\in[K]$, so~$\Pr[\mathcal{L}_N=1]\le e+K(e+\eta)$.
+Finally, $\Pr[\mathcal{L}_N=1]=\frac{1}{2}(1-\E[(-1)^{\mathcal{L}_N}])\ge\frac{1}{2}(1-\eta)$ gives the inequality, and $(K+1)e\ge\frac{1}{2}-\frac{1}{16}-\frac{1}{8}>\frac{1}{6}$ gives the last claim.
+\end{proof}
+
+\begin{corollary}[Existential guesses above wide-gate trees]
+\label{cor:top-or}
+For every fixed $\eps>0$, all $N\ge N_0(\eps)$, every integer $0\le s\le N^{1-\eps}-2$, and every tree $\Phi\in\mathcal{T}_{N+s}(h_N,m_N)$ on~variables $(x,y)\in\bits^N\times\bits^s$, the function $x\mapsto[\exists y\in\bits^s:\,\Phi(x,y)=1]$ does not equal $\mathcal{L}_{\mathrm{wid},N}$.
+\end{corollary}
+
+\begin{proof}
+For every fixed $y\in\bits^s$, $\Phi(\cdot,y)\in\mathcal{T}_N(h_N,m_N)$, and the constant $0$ also lies in~$\mathcal{T}_N(h_N,m_N)$.
+Apply \Cref{thm:wide-gates} and \Cref{lem:top-or} with $\eta=2^{-N^{1-\eps}}$ and $K=2^s\le 2^{N^{1-\eps}-2}<(1-\eta)/(2\eta)$.
+\end{proof}
+
+Next, we~give the segment expansion for oblivious layered programs on~$\mathcal{L}_{\mathrm{wid}}$.
+For a~consecutive set $J$ of~layers in~a~layered switching network, write $Q_J(x)$ for the product of~layer matrices across $J$ (over the Boolean semiring or~$\F_2$, identity matrix if~$J=\varnothing$).
+
+\begin{lemma}[Segment expansion for oblivious programs]
+\label{lem:segment-expansion}
+Let $\phi\colon\bits^N\to\bits$ be~computed by~an~oblivious layered branching program of~width $W$ and length $L\le t_N\lfloor n/2\rfloor$.
+Partition the layers into $t_N$ consecutive (possibly empty) segments $J_1,\dots,J_{t_N}$ of~at~most $\lfloor n/2\rfloor$ layers each.
+Then for every slice $\psi\colon\bits^n\to\bits$ of~$\phi$, there exist pairwise disjoint subsets $B_1,\dots,B_{t_N}\subseteq[n]$ with $|B_j|=H_N$ such that no~layer of~$J_j$ reads a~free variable of~$\psi$ in~$B_j$.
+Moreover, $(-1)^\psi$ admits a~real expansion as~in~\Cref{thm:lang-growing} on~$B_1,\dots,B_{t_N}$ with coefficient $\ell_1$-norm at~most $2^{t_N W}$ in~the nondeterministic or~parity case, and at~most $2^{t_N s(W)}$ in~the deterministic case.
+\end{lemma}
+
+\begin{proof}
+Fix a~slice $\psi$.
+Because each layer is~oblivious, the set $R_j\subseteq[n]$ of~free coordinates read in~$J_j$ has size $|R_j|\le\lfloor n/2\rfloor$.
+Select $B_1,\dots,B_{t_N}$ greedily by~choosing $B_j$ as~any $H_N$-subset of~$[n]\setminus(R_j\cup B_1\cup\cdots\cup B_{j-1})$; this is~possible because $n-\lfloor n/2\rfloor-(t_N-1)H_N\ge n/2-n/8\ge H_N$.
+Thus $Q_{J_j}(y)$ depends only on~$y_{R_j}$ and is~visible to~player~$j$, who sees all bits outside $B_j$.
+
+In~the nondeterministic (respectively parity) case, run a~$t_N$-player protocol starting from $S_0=\{u_0\}$ (respectively $r_0=e_{u_0}\in\F_2^W$): for $j=1,\dots,t_N$, player~$j$ writes the $W$-bit indicator vector of~$S_j=\{v:\exists u\in S_{j-1},\,Q_{J_j}(y)[u][v]=1\}$ (respectively $r_j=r_{j-1}Q_{J_j}(y)$ over $\F_2$).
+The final message determines $\psi(y)$, and the transcript has $t_N W$ bits.
+Each of~the at~most $2^{t_N W}$ transcripts $\tau$ has consistency indicator $\prod_{j\in[t_N]}f_{\tau,j}(y)$ with $f_{\tau,j}\in\bits$ ignoring $B_j$, and exactly one transcript matches each $y$, giving $(-1)^{\psi(y)}=\sum_\tau(-1)^{\operatorname{out}(\tau)}\prod_{j\in[t_N]}f_{\tau,j}(y)$ of~$\ell_1$-weight at~most $2^{t_N W}$.
+In~the deterministic case, player~$j$ instead sends the single state reached after $J_j$ in~$s(W)$ bits, giving weight at~most $2^{t_N s(W)}$.
+\end{proof}
+
+\begin{theorem}[Oblivious programs on~$\mathcal{L}_{\mathrm{wid}}$]
+\label{thm:oblivious-L}
+Fix $\eps>0$ and let $N\ge N_0(\eps)$.
+Every function $\phi\colon\bits^N\to\bits$ computed by~an~oblivious nondeterministic or~parity layered program of~width $W$ with $t_N W\le n/t_N^{12}$, or~an~oblivious deterministic layered program with $t_N s(W)\le n/t_N^{12}$, of~length at~most $t_N\lfloor n/2\rfloor$, satisfies $\corr_N(\mathcal{L}_{\mathrm{wid}},\phi)\le 2^{-N^{1-\eps}}$.
+In~particular, for all sufficiently large $N$, this covers oblivious nondeterministic and parity width $N^{1-14/B_N}$ and oblivious deterministic width $2^{N^{1-15/B_N}}$ at~length $N^{1+1/(2B_N)}$.
+\end{theorem}
+
+\begin{proof}
+By~\Cref{lem:segment-expansion}, every slice has an~expansion of~weight at~most $2^{n/t_N^{12}}\le 1+2^{P_0+1}$, so~\Cref{thm:lang-growing} applies.
+For the explicit bounds, \Cref{lem:wid-sizes}(1),(4) give $n/t_N^{13}\ge N^{1-13/B_N}/3\ge N^{1-14/B_N}$ (and $s(W)\le N^{1-15/B_N}+1\le N^{1-14/B_N}$ for $W\le 2^{N^{1-15/B_N}}$), while $t_N\lfloor n/2\rfloor\ge(n^{1/B_N}/4)(n/3)\ge N^{1+1/B_N}/108\ge N^{1+1/(2B_N)}$ eventually.
+\end{proof}
+
+\begin{corollary}[Exponential-width oblivious nondeterministic programs, one-sided error]
+\label{cor:oblivious-c2}
+Fix $\eps>0$ and let $N\ge N_0(\eps)$.
+Every oblivious nondeterministic layered program $\phi$ of~width $W$ and length at~most $t_N\lfloor n/2\rfloor$ with $W^{t_N}\le 2^{N^{1-\eps}-4}$ satisfies $\Pr_{x\sim U_N}[\phi(x)\ne\mathcal{L}_{\mathrm{wid},N}(x)]\ge 1/(6(W^{t_N}+1))$.
+In~particular, for every fixed $0<\eps<1$ and all sufficiently large $N$, this rules out exact computation for width $W\le 2^{N^{1-2\eps}}$ at~length $t_N\lfloor n/2\rfloor$.
+\end{corollary}
+
+\begin{proof}
+Using the $t_N$ segments of~\Cref{lem:segment-expansion}, write $\phi=\bigvee_p\varphi_p$ over all $p=(p_1,\dots,p_{t_N})\in\{0,\dots,W-1\}^{t_N-1}\times A$ (with $p_0=u_0$), where $\varphi_p(x)=\prod_{j\in[t_N]}Q_{J_j}(x)[p_{j-1}][p_j]$ (at~most $K=W^{t_N}$ terms).
+For each slice $\psi_p$ of~$\varphi_p$, the blocks $B_1,\dots,B_{t_N}$ of~\Cref{lem:segment-expansion} give $(-1)^{\psi_p}=1-2\prod_{j\in[t_N]}I_j$ of~weight~$3$, where $I_j$ ignores $B_j$.
+Hence \Cref{thm:lang-growing} gives $\corr_N(\mathcal{L}_{\mathrm{wid}},\varphi_p)\le\eta=2^{-N^{1-\eps}}$ (and similarly for $0$), so~\Cref{lem:top-or} applies with $K\eta\le 2^{-4}$.
+For $0<\eps<1$ and $W\le 2^{N^{1-2\eps}}$, $t_N\lceil\log W\rceil\le N^{1/B_N}(N^{1-2\eps}+1)\le N^{1-\eps}-4$ eventually.
+\end{proof}
+
+To~achieve a~polynomial superlinear length $N^{1+\delta}/4$ at~width $N^{1/2+\gamma}$, we~switch to~the polynomial-player language $\mathcal{L}_{\mathrm{tm}}\in\cc{E}^{\cc{NP}}$ of~\Cref{thm:lang-teams}.
+
+\begin{theorem}[Oblivious programs at~polynomial superlinear length]
+\label{thm:oblivious-teams}
+Let $\mathcal{L}_{\mathrm{tm}}\in\cc{E}^{\cc{NP}}$, $\gamma_T\approx 3.814719$, and $c_*=2^{-210}$ be~as~in~\Cref{thm:lang-teams}.
+Fix rationals $\delta>0$ and $\beta\ge 0$ with $\beta+(2+\gamma_T)\delta<1$.
+Then for all sufficiently large $N$, every function $\phi\colon\bits^N\to\bits$ computed by~an~oblivious nondeterministic or~parity layered program (where each layer may query a~single prescribed input bit or~binary parity) of~width at~most $N^\beta$ and length at~most $N^{1+\delta}/4$ satisfies
+\[
+\corr_N(\mathcal{L}_{\mathrm{tm}},\phi)\le 2^{-2^{-223}N^{1-(1+\gamma_T)\delta}}.
+\]
+In~particular, for every fixed $0<\gamma<1/2$ and every fixed rational $0<\delta<(1/2-\gamma)/(2+\gamma_T)$, width $N^{1/2+\gamma}$ and length $N^{1+\delta}/4$ are covered on~this single language $\mathcal{L}_{\mathrm{tm}}$.
+\end{theorem}
+
+\begin{proof}
+Set $T=\lfloor N^\delta\rfloor$, $H_T=\lfloor N/(8T)\rfloor$, $k=2T$, and $b=\lfloor c_* H_T/k^{\gamma_T}\rfloor$.
+Since $0<\delta<1/(2+\gamma_T)<1/(1+\gamma_T)$, all conditions of~\Cref{thm:lang-teams} hold eventually, with $H_T\ge N^{1-\delta}/9$, $k^{\gamma_T}\le 15N^{\gamma_T\delta}$, $b\ge 2^{-218}N^{1-(1+\gamma_T)\delta}$, and $b/32\ge 2^{-223}N^{1-(1+\gamma_T)\delta}$.
+Moreover, for $W=\lfloor N^\beta\rfloor$, $kW+1\le 2N^{\delta+\beta}+1\le b/100$ eventually (since $\delta+\beta<1-(1+\gamma_T)\delta$), and $k(\lfloor N/4\rfloor-1)\ge N^{1+\delta}/4$ eventually.
+
+Divide the layers into at~most $k$ segments $J_1,\dots,J_k$ of~at~most $\lfloor N/4\rfloor-1$ layers each, and let player~$j$'s binary affine view be~the list of~prescribed parities read in~$J_j$.
+Restricted to~the first $\lfloor N/2\rfloor$ coordinates, each player's linear kernel has dimension at~least $\lfloor N/2\rfloor-(\lfloor N/4\rfloor-1)\ge N/4$.
+Since $kH_T\le N/4$, greedy selection chooses $H_T$-dimensional subspaces of~these kernels supported on~the first $\lfloor N/2\rfloor$ coordinates forming a~direct sum.
+Just as~in~\Cref{lem:segment-expansion}, player~$j$ broadcasts the $W$-bit reachable-state indicator $S_j$ (nondeterministic case) or~parity vector $r_j=r_{j-1}Q_{J_j}$ (parity case) using only the parities of~$J_j$, for a~deterministic protocol of~length $kW\le\lfloor b/100\rfloor$.
+Applying \Cref{thm:lang-teams} gives $\corr_N(\mathcal{L}_{\mathrm{tm}},\phi)\le 2^{-b/32}\le 2^{-2^{-223}N^{1-(1+\gamma_T)\delta}}$.
+\end{proof}
+
+Finally, we~record what guessed checkpoints combined with \Cref{lem:top-or} yield for \emph{non-oblivious} nondeterministic and parity programs above width $N^{1/2}$: exact hardness up~to~width $m_N/2$, but only at~sublinear length.
+
+\begin{proposition}[Guessed checkpoints for non-oblivious programs above width $N^{1/2}$]
+\label{prop:guessed-checkpoints}
+Fix $\eps>0$, let $N\ge N_0(\eps)$ with $h_N\ge 3$, and let $W\ge 2$, $k\ge 1$ be~integers.
+\begin{enumerate}[label=(\arabic*)]
+\item If~$2W\le m_N$, $k\le m_N$, and $W^k\le 2^{N^{1-\eps}-4}$, then every non-oblivious nondeterministic layered program $\phi$ of~width $W$ and length at~most $k2^{h_N-1}$ satisfies $\Pr_{x\sim U_N}[\phi(x)\ne\mathcal{L}_{\mathrm{wid},N}(x)]\ge 1/(6(W^k+1))$.
+\item If~$2W\le m_N$, $kW\le m_N$, and $kW\le N^{1-\eps}-4$, then no~non-oblivious parity layered program of~width $W$ and length at~most $k2^{h_N-2}$ computes $\mathcal{L}_{\mathrm{wid},N}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Pad the program with identity layers to~length $kd$ (where $d=2^{h_N-1}$ in~(1) and $d=2^{h_N-2}$ in~(2)) and split it~into $k$ intervals $I_1,\dots,I_k$ of~$d$ layers each.
+By~Savitch's repeated halving, for any interval $I$ of~$2^j$ layers ($j\ge 1$), every matrix entry $Q_I[u][v]$ belongs to~$\mathcal{T}_N(j,2W)$: for $j=1$ it~is~one gate computing $\bigvee_w(\lambda_i(u,w)\wedge\lambda_{i+1}(w,v))$ (respectively $\bigoplus_w\lambda_i(u,w)\lambda_{i+1}(w,v)$) on~$2W$ leaves, and for $j\ge 2$ the same gate combines fresh copies of~the trees for the two halves.
+
+For~(1), $\phi=\bigvee_p\varphi_p$ over at~most $W^k$ state tuples $p\in\{0,\dots,W-1\}^{k-1}\times A$ ($p_0=u_0$), where $\varphi_p=\bigwedge_{c\in[k]}Q_{I_c}[p_{c-1}][p_c]$ is~one AND gate of~fan-in $k\le m_N$ above trees in~$\mathcal{T}_N(h_N-1,2W)$, hence in~$\mathcal{T}_N(h_N,m_N)$.
+Apply \Cref{thm:wide-gates} and \Cref{lem:top-or} with $\eta=2^{-N^{1-\eps}}$ and $K=W^k$.
+
+For~(2), let $r_c=e_{u_0}^{\mathsf{T}}Q_{I_1}\cdots Q_{I_c}\in\F_2^W$ be~the true parity vector after interval~$c$.
+For each tuple $\rho=(\rho_1,\dots,\rho_k)\in(\F_2^W)^k$ with $\rho_0=e_{u_0}$ and $\bigoplus_{v\in A}\rho_k[v]=1$, let $\varphi_\rho(x)=1$ if~and only if~$\rho_c[v]=\bigoplus_{u\in\supp(\rho_{c-1})}Q_{I_c}(x)[u][v]$ for all $c\in[k]$ and all $v$.
+Then $\phi=\bigvee_\rho\varphi_\rho$ over at~most $K=2^{kW}$ tuples, and each $\varphi_\rho$ is~one AND gate of~fan-in $kW\le m_N$ over level-$(h_N-1)$ gates of~fan-in at~most $W$ above trees in~$\mathcal{T}_N(h_N-2,2W)$, placing $\varphi_\rho\in\mathcal{T}_N(h_N,m_N)$.
+Applying \Cref{thm:wide-gates} and \Cref{lem:top-or} finishes the proof.
+\end{proof}
+
+\section{Discussion and Open Problems}
+\label{sec:discussion}
+
+We~conclude with four structural barriers and open questions highlighted by~our proofs.
+
+\paragraph{The width-$N^{1/2}$ barrier for non-oblivious nondeterministic and parity programs.}
+Extending \Cref{thm:bp-main}(2) to~non-oblivious nondeterministic or~parity layered programs of~width $N^{1/2+\gamma}$ at~linear or~superlinear length remains open, and all three mechanisms used in~\Cref{sec:wide-bp} stall at~width $N^{1/2}$: (i)~monoid interval composition of~$g\ge 3$ intervals per level requires a~middle factor's entire $W\times W$ matrix ($W^2$ bits), forcing $W^2\le m_N<N$, while $g=2$ (Savitch halving) reaches only length $2^{h_N}=N^{o(1)}$; (ii)~guessed checkpoints (\Cref{prop:guessed-checkpoints}) still leave intervals of~length $2^{h_N}$, staying sublinear; and (iii)~segment protocols (\Cref{lem:segment-expansion}) require each segment to~miss $H_N$ free coordinates, whereas a~single non-oblivious layer can query $W^2\ge N$ variables.
+At~the same time, proving that the wide-gate slice interface of~\Cref{thm:lang-growing} \emph{cannot} cover polynomial-size nondeterministic or~parity layered programs would imply a~major complexity separation: every binary circuit of~depth $c\log N$ lies in~$\mathcal{G}_N(m_N,\lceil c\log N/w_N\rceil)\subseteq\mathcal{T}_N(h_N,m_N)$ eventually (since $w_N\ge(\log N)/2$ and $\lceil 2c\rceil\le h_N$) and therefore satisfies the slice interface of~\Cref{thm:lang-growing}.
+Consequently, exhibiting any family of~polynomial-size nondeterministic (or~parity) layered programs that violates that slice interface would separate polynomial-size nondeterministic (or~parity) branching programs from $\NCone$.
+
+\paragraph{The $\log N\cdot\log\log N$ binary depth barrier and accounting tightness.}
+Both \Cref{thm:mixed-growing} and \Cref{thm:filtered-binary} achieve binary depth $\frac{1}{12}(\log N)\frac{\log\log N}{\log\log\log N}$ and leave the $\log\log\log N$ divisor open.
+The divisor arises because each recursive call in~the extension-field slot-packing protocol reduces $\log q$ by~a~factor $2e=\Theta(hw^3/y^3)=\poly(\log\log N)$, forcing $h=O((\log\log N)/\log\log\log N)$ levels before $\log q$ falls below the $\ell^{2/3}$ list-splitting threshold.
+In~fact, under the per-level row-count and player-loss accounting of~our packed protocol (where normalized level lengths $z_i\in[0,1]$, child charges $x_i$, local charges $b_i$, and normalized widths $W_i$ satisfy $z_i+b_i+\sum_{j<i}x_j\le 1$, $W_i\ge\max\{0,\sum_{j<i}(z_j-x_j)\}$, and log-player ratio $e_i\ge c_0 W_i^3/(x_i b_i^2)$ with $\prod_i e_i\le C_3\ell^a$), an~arithmetic--geometric mean calculation bounds $\sum_i(z_i-1+y)_+$ from above by~$yaR/(4\log R+3\log(1/y)-\log\log R-O(1))$, matching both leading denominator terms of~\Cref{thm:filtered-binary,thm:near-treewidth} up~to~an~additive constant.
+Reaching unrestricted binary depth $\Omega(\log N\cdot\log\log N)$ therefore requires a~new protocol mechanism that avoids either the $\poly(\log\log N)$ drop in~$\log q$ per level or~the separate child call per row restriction.
+
+\paragraph{Unbounded-width versus bounded-width wide gates and polynomial-degree leaves.}
+Our mixed-level bound (\Cref{thm:mixed-growing}) attains explicit height $F(N)/12$, unrestricted intervening XORs and degree-$K_i$ polynomials, and superpolylogarithmic input degree $2^{\lfloor\ell^{2/3}\rfloor}$ (or~polynomial degree $N^\nu$ at~fixed height, \Cref{thm:mixed-fixed}), at~the price of~bounding the number of~wide gates per level by~$2^{\ell w}$ (which still covers every unfolded single-output tree when $w\ge h$).
+By~contrast, our unbounded-width theorem (\Cref{thm:wide-gates,thm:wide-polylog}) imposes no~gate-count bound at~all, but relies on~the single-exponential list lemma (\Cref{lem:small-lists-input}) with exponent $c_0$ and therefore caps at~input degree $(\log N)^{1/c_0}$ for two or~more levels: on~the symmetric degree-$\Lambda$ leaf polynomial $\sum_{1\le|S|\le\Lambda}\prod_{j\in S}x_j$, any bottom call on~$q$ players with nonempty omitted blocks has a~monomial missed by~$\min\{\Lambda,q\}$ players, forcing $\Lambda^{c_0}\le\log q<\log N$.
+Whether unbounded-width circuits of~two or~more wide levels admit correlation bounds for input polynomials of~degree $N^{\Omega(1/B_N)}$ (matching the one-level bound of~\Cref{prop:one-level}) remains open.
+
+\paragraph{Explicit polynomial-time languages and input-head Turing machines.}
+All hard languages $\mathcal{L}_{\mathrm{mix}},\mathcal{L}_{\mathrm{scl}},\mathcal{L}_{\mathrm{wid}},\mathcal{L}_{\mathrm{tm}}$ in~this paper lie in~$\cc{E}^{\cc{NP}}$ via finite diagonalization and $\cc{NP}$-oracle witness optimization~\cite{acn2026nof}.
+Lowering any of~these circuit, treewidth, or~branching-program bounds to~$\cc{P}$ or~$\cc{NP}$, unifying all four theorems onto a~single $\cc{E}^{\cc{NP}}$ language, or~extending \Cref{cor:bp-fixed} from random-access memory to~Turing machines with a~read-only input head (whose head position alone requires $\log N$ bits and therefore width at~least $N$) are open problems.
+
+\bibliographystyle{alpha}
+\bibliography{refs}
+
+\end{document}

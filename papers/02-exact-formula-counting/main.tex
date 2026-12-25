@@ -1,0 +1,1408 @@
+\documentclass[11pt]{article}
+\usepackage{defs}
+\renewcommand{\theHtheorem}{\thesection.\arabic{theorem}}
+\renewcommand{\theHlemma}{\thesection.\arabic{theorem}}
+\renewcommand{\theHcorollary}{\thesection.\arabic{theorem}}
+\renewcommand{\theHproposition}{\thesection.\arabic{theorem}}
+\renewcommand{\theHclaim}{\thesection.\arabic{theorem}}
+\renewcommand{\theHdefinition}{\thesection.\arabic{theorem}}
+\renewcommand{\theHremark}{\thesection.\arabic{theorem}}
+\renewcommand{\theHquestion}{\thesection.\arabic{theorem}}
+
+\title{Deterministic \sharpSAT{} for Boolean Formulas of~Superpolynomial Size and Near-Linear-Width Branching Programs}
+
+\author{\LabAuthor}
+
+\date{December 25, 2026}
+
+\begin{document}
+
+\maketitle
+\AINotice
+
+\begin{abstract}
+In~the formula \sharpSAT{} problem, one is~given an~$n$-variable Boolean formula and is~asked for its exact number of~satisfying assignments.
+The best known deterministic counting algorithms stop below size~$n^2$ over the full binary basis (Chen, Kabanets, Kolokolova, Shaltiel, and Zuckerman, 2015) and below~$n^3$ for De~Morgan formulas (Tal, 2015).
+
+We~construct a~deterministic algorithm that counts satisfying assignments of~every $n$-variable Boolean formula with at~most $n^{\gamma(\log\log n)/(\log\log\log n)}$ leaves (for any fixed $0<\gamma<1/12$) in~time
+\[ 2^{\,n-n^{1-o(1)}}. \]
+By~Williams's framework, this counting algorithm immediately implies $\cc{NE}\not\subseteq\cc{NC}^{1}_{\text{non-uniform}}$ (while a~companion manuscript proves a~strictly stronger average-case oracle-free separation directly).
+
+The same counting method extends to~non-oblivious branching programs of~near-linear width ($n^{1-\eps}$ deterministic, $n^{1/2-\eps}$ nondeterministic or~parity) and superpolynomial length, to~wide-gate circuits of~fan-in $n^{1-o(1)}$ and $\Omega((\log\log n)/(\log\log\log n))$ levels, and to~arbitrary-depth circuits whose gate graph has logarithmic or~polynomial treewidth or~excludes a~fixed minor (including planar gate graphs).
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\section{Exact Counting for Formulas and Structured Circuits}
+\label{sec:overview}
+
+In~the formula \sharpSAT{} problem, one is~given an~explicit rooted binary tree representing a~Boolean formula $\Phi\colon\bits^n\to\bits$ whose internal nodes apply arbitrary two-input Boolean functions and whose leaves carry literals or~constants, and is~asked to~compute the exact integer $|\{x\in\bits^n : \Phi(x)=1\}|$.
+The size~$S$ of~$\Phi$ is~its number of~leaves, counted with repetition.
+More generally, we~study deterministic exact counting for several richer nonuniform models: bounded-level circuits of~arbitrary high-fan-in gates, non-oblivious branching programs of~near-linear width, arbitrary-depth circuits of~bounded gate treewidth (where treewidth is~measured on~the simple undirected graph of~gates alone, omitting raw input variables), and circuits whose gate graphs exclude a~fixed minor such as~$K_5$ (planar gate graphs).
+On~all of~these models, exhaustive search takes time~$2^n\poly(|C|)$, where $|C|$ is~the description length of~the input.
+Improving exhaustive search deterministically---even by~a~sublinear saving $2^{n-\sigma(n)}$ with $\sigma(n)=n^{1-o(1)}$---is~a~central question in~exact algorithms and meta-complexity, both for its own sake and because of~Williams's framework linking satisfiability and counting algorithms to~circuit lower bounds~\cite{Williams13,Williams14ACC,AHVW16,AB18,BW24}.
+
+\paragraph{Formula satisfiability and counting.}
+The classical approach to~beating exhaustive search for Boolean formulas relies on~shrinkage under random restrictions.
+For linear-size De~Morgan formulas of~size~$cn$, Santhanam~\cite{Santhanam10} gave a~deterministic algorithm saving a~linear fraction~$\Omega(n)$ in~the exponent, and Seto and Tamaki~\cite{ST13} obtained a~linear saving $2^{(1-\mu_c)n}$ for linear-size formulas over the full binary basis of~all two-input gates.
+Above linear size, Chen, Kabanets, Kolokolova, Shaltiel, and Zuckerman~\cite{CKKSZ15} mined shrinkage lower-bound proofs to~obtain deterministic exact \sharpSAT{} in~time~$2^{n-n^\delta}$ (for a~constant $\delta>0$) for De~Morgan formulas of~size~$n^{2.5-\eps}$ and for full-basis formulas and branching programs of~size~$n^{2-\eps}$.
+For De~Morgan formulas, Chen, Kabanets, and Saurabh~\cite{CKS14} pushed deterministic \sharpSAT{} to~size~$n^{2.63}$, Komargodski, Raz, and Tal~\cite{KRT13} reached size~$n^{3-o(1)}$ with zero-error randomized counting, and Tal~\cite{Tal15} reached size~$n^{3-16\eps}$ in~time~$2^{n-n^\eps}$ (see also the discussion in~Bathie and Williams~\cite{BW24} and Abboud and Bringmann~\cite{AB18}).
+Over the full binary basis of~all two-input gates, shrinkage stops at~the quadratic barrier~$n^{2-\eps}$ (with an~analogous $n^{2-\Omega(1)}$ bound reported for bipartite formulas in~\cite{Tal17,AB18}, and deterministic approximate counting via pseudorandom generators in~Impagliazzo, Meka, and Zuckerman~\cite{IMZ12}).
+Every published formula algorithm we~checked stops below quadratic size over the full binary basis and below cubic size over the De~Morgan basis.
+
+\paragraph{Structured circuits, branching programs, and bounded treewidth.}
+For constant-depth $\cc{AC}^0$ circuits of~linear size~$cn$, Impagliazzo, Matthews, and Paturi~\cite{IMP12} gave a~zero-error randomized partition algorithm saving $n/O(\log c + d\log d)^{d-1}$ in~the exponent.
+For subexponential-size $\cc{ACC}^0$ circuits and $\cc{ACC}^0\circ\cc{THR}$ circuits, Williams~\cite{Williams14ACC,Williams14LTF} gave algorithms running in~time~$2^{n-n^\delta}$, and Alman, Chan, and Williams~\cite{ACW16} extended deterministic satisfiability to~two layers of~threshold gates under a~subquadratic bottom-layer restriction.
+For general constant-depth threshold circuits, known satisfiability and counting algorithms~\cite{IPS13,CSS18,KL18,BKKLS18} require either depth two or~at~most~$n^{1+\eps_d}$ wires.
+For general branching programs, the best published deterministic counting bound in~our survey is~size~$n^{2-\eps}$~\cite{CKKSZ15}; for quantified Boolean formulas with~$q$ blocks of~polynomially many clauses, Santhanam and Williams~\cite{SW15} obtained savings $\Omega(n^{1/(q+1)})$.
+Most closely related to~our treewidth results, Lokshtanov, Mikhailin, Paturi, and Pudl{\'a}k~\cite{LMPP18} gave an~unconditional exact \sharpSAT{} algorithm for arbitrary-size $\cc{AND}$/$\cc{OR}$ circuits whose gate graph (omitting raw input variables) has treewidth~$\omega=o(\log n)$ and at~most~$sn$ input-fed gates, achieving saving $n/O(s\omega 4^\omega)$.
+That bound stops short of~treewidth~$\alpha\log n$ for fixed $\alpha>0$, does not cover arbitrary truth-table gates without an~exponential blow-up in~fan-in, and does not apply to~polynomial gate treewidth~$n^\alpha$.
+
+\subsection*{Our Results}
+
+Throughout the paper, all logarithms are base~$2$ unless $\ln$ is~written explicitly.
+We~state our four main algorithmic results informally, with exact parameter thresholds and sharper polynomial-size exponents deferred to~the formal theorems in~\Cref{sec:filtered-counting,sec:wide-treewidth,sec:cut-counting}.
+Each algorithm is~one deterministic multitape Turing machine without advice, randomness, or~oracles, returning the exact count for every $n\ge 1$.
+
+\begin{theorem}[Exact counting for Boolean formulas; informal version of~\Cref{thm:filtered-counting}]
+\label{thm:intro-formula}
+There is~a~deterministic multitape Turing machine that outputs the exact number of~satisfying assignments of~every $n$-variable Boolean formula such that, for every fixed $0<\gamma<1/12$ and all sufficiently large $n$, every formula with at~most
+\[ n^{\gamma\frac{\log\log n}{\log\log\log n}} \]
+leaves is~counted in~time $2^{\,n-n^{1-o(1)}}$.
+The machine does not depend on~$\gamma$.
+\end{theorem}
+
+In~particular, the running time is~$2^n/2^{n^{1-o(1)}}$, much faster than $2^n/n^k$ for every fixed~$k$; \Cref{thm:filtered-counting} gives the explicit exponent saving $n/2^{(\log n)^{2/3+4\gamma+o(1)}}$ (sharpening to~$n/2^{7(\log n)^{2/3}(\log\log n)^{4k+16}}$ for $n^k$ leaves).
+By~Williams's method~\cite{Williams13,AHVW16}, the polynomial-size bound immediately implies $\cc{NE}\not\subseteq\cc{NC}^{1}_{\text{non-uniform}}$ (\cite[Theorem~7]{AHVW16}), and \Cref{sec:transfer} (\Cref{thm:quantitative-formulas}) records the quantitative worst-case formula lower bounds derived directly from~\Cref{thm:filtered-counting}(A) via Chen and Ren~\cite{CR20} and Murray and Williams~\cite{MW18}.
+Those algorithmic-method consequences are strictly dominated by~companion lower bounds in~this series: \cite[Theorem~4.4(1)]{acn2026ntime} proves stronger average-case oracle-free formula correlation bounds in~smaller nondeterministic time by~direct witness derandomization, while \cite{acn2026formulas} proves almost exponential correlation bounds at~every sufficiently large length in~$\cc{E}^{\cc{NP}}$ up~to~$n^{(\log\log n)/(12\log\log\log n)}$ leaves.
+Whenever the internal parameter selection succeeds, the machine of~\Cref{thm:filtered-counting} also outputs the exact restricted count over a~prescribed set of~$s$ variables for every assignment to~the remaining~$n-s$ variables; a~second machine that finds the auxiliary bilinear referee maps by~exhaustive search instead of~the explicit construction of~\cite{Note161} achieves the same bounds for $0<\gamma<1/36$.
+
+Unfolding a~binary circuit of~depth~$d$ from its output yields a~formula with at~most~$2^d$ leaves, so~\Cref{thm:intro-formula} immediately counts single-output binary circuits of~arbitrary size and depth at~most $c\log n\cdot\frac{\log\log n}{\log\log\log n}$ ($0<c<1/12$) in~time $2^{\,n-n^{1-o(1)}}+\poly(|C|)\,n^{c(\log\log n)/(\log\log\log n)}$ (\Cref{cor:binary-depth}).
+
+Our second main result extends exact counting from formulas to~non-oblivious branching programs of~near-linear width and superpolynomial length, where different states in~the same layer may query different variables.
+
+\begin{theorem}[Exact counting for near-linear-width branching programs; informal version of~\Cref{cor:wide-bp}]
+\label{thm:intro-bp}
+Fix $0<\eps<1$ and $0<c<1/12$.
+For all sufficiently large~$n$, a~single deterministic algorithm counts the inputs accepted by~every non-oblivious deterministic branching program of~width at~most~$n^{1-\eps}$ and length at~most
+\[ n^{c\eps\frac{\log\log n}{\log\log\log n}} \]
+in~time $2^{\,n-n^{1-o(1)}}$.
+The same time bound holds for non-oblivious nondeterministic and parity branching programs of~width at~most~$n^{1/2-\eps}$ and length at~most $n^{2c\eps\frac{\log\log n}{\log\log\log n}}$.
+\end{theorem}
+
+\Cref{cor:wide-bp} gives the exact exponent saving $n/2^{(\log n)^{2/3+4c+o(1)}}$, improving to~$n/2^{(\log n)^{2/3+o(1)}}$ for programs of~polynomial length at~most~$n^k$.
+
+Both \Cref{thm:intro-formula,thm:intro-bp} work by~converting the input into a~shallow tree of~wide gates.
+Our third main result applies the counting engine directly to~wide-gate circuits of~arbitrary size and fan-out, given in~topological order by~truth tables or~gate-evaluation circuits taking time at~most~$\sigma$ per entry.
+
+\begin{theorem}[Exact counting for wide-gate circuits; informal version of~\Cref{thm:wide-filtered}]
+\label{thm:intro-wide}
+There is~a~function $m(n)=n^{1-o(1)}$ such that, for every fixed $0<c<1/12$ and all sufficiently large~$n$, the algorithm counts the satisfying assignments of~every single-output circuit~$C$ of~arbitrary size and depth at~most $\left\lfloor c\frac{\log\log n}{\log\log\log n}\right\rfloor$, whose gates compute arbitrary Boolean functions of~at~most~$m(n)$ inputs, in~time
+\[ 2^{\,n-n^{1-o(1)}}+\poly(|C|)^2\cdot\sigma\cdot 2^{m(n)}. \]
+\end{theorem}
+
+\Cref{thm:wide-filtered} gives the exact saving $n/2^{(\log n)^{2/3+4c+o(1)}}$ (sharpening to~$n/2^{(\log n)^{2/3+o(1)}}$ for every fixed depth $H\ge 1$), while \Cref{thm:wide-budget} gives a~second wide-gate machine with larger fan-in up~to~$\lfloor n^{1-17/\log\log n}\rfloor$ at~the cost of~a~smaller saving $n^{1-7/\log\log n}$ in~the exponent.
+
+Our fourth main result removes all depth restrictions and counts arbitrary-depth binary circuits whose \emph{gate graph}---the undirected graph on~the gates alone, omitting raw input variables---has logarithmic treewidth.
+
+\begin{theorem}[Exact counting for circuits of~logarithmic treewidth; informal version of~\Cref{thm:treewidth}]
+\label{thm:intro-tw}
+Fix $0\le\alpha<1$ and $0<c<1/12$.
+For all sufficiently large~$n$, the algorithm counts the satisfying assignments of~every single-output binary circuit~$C$ of~arbitrary depth with gate treewidth at~most~$\alpha\log n$ and at~most $n^{(1-\alpha)c\frac{\log\log n}{\log\log\log n}}$ gates in~time
+\[ 2^{\,n-n^{1-o(1)}}+\poly(|C|)\cdot 2^{n^{1-o(1)}}. \]
+\end{theorem}
+
+\Cref{thm:treewidth} gives the exact exponent saving $n/2^{(\log n)^{2/3+4c+o(1)}}$ (sharpening to~$n/2^{(\log n)^{2/3+o(1)}}$ for every fixed polynomial gate count~$n^k$), and also allows $O(n^\beta)$ gate inputs and $O(n^\gamma)$ direct input reads per gate when $\max(\alpha+\beta,\gamma)<1$ (replacing $1-\alpha$ by~$1-\max(\alpha+\beta,\gamma)$).
+
+\paragraph{Planar circuits and larger treewidth.}
+Beyond logarithmic treewidth, \Cref{thm:cut-counting} computes a~small gate cut, enumerates its assignments, and counts the remaining pieces as~$4$-level wide-gate circuits.
+For every fixed $0\le\alpha<1$, it~counts arbitrary-depth binary circuits (with at~most two gate inputs and two direct input reads per gate) of~gate treewidth at~most~$n^\alpha$ and at~most~$n^{2-\alpha-o(1)}$ gates in~time $2^{n-n^{1-o(1)}}\poly(|C|)$.
+The same time bound holds for planar (or~fixed-$K_j$-minor-free) gate graphs with at~most~$n^{3/2-o(1)}$ gates, and \Cref{thm:cut-counting} also gives general bounds in~terms of~total direct input reads with no~gate-count limit in~the treewidth case; \Cref{prop:cut-filtered} sharpens the saving to~$n\cdot 2^{-(\log n)^{2/3+o(1)}}$ under a~smaller fan-in bound.
+
+\paragraph{Generic reductions and discussion.}
+In~\Cref{sec:corollaries}, we~establish a~suite of~generic deterministic reductions from exact formula counting (and restricted counts) to~bounded-depth circuits with threshold, symmetric, and modular gates, layered and general nondeterministic branching programs, circuits with reused gates, weighted maximum formula satisfiability, two-block quantified Boolean formulas ($\exists a\,\forall z\,F$ and $\forall a\,\exists z\,F$), equivalence, search, Fourier coefficients, influences, Hamming-weight histograms, $0$-$1$ integer linear programs, and sparse polynomial systems over~$\F_2$.
+In~\Cref{sec:discussion}, we~record the serious tension between~\Cref{thm:intro-formula} and Hypothesis~1.2 of~Abboud and Bringmann~\cite{AB18} as~well as~published algorithm-to-lower-bound theorems~\cite{Williams13,Williams14ACC,AHVW16,BW24}, and discuss why a~human audit of~the underlying protocol chain is~the most urgent next step.
+
+\subsection*{Proof Overview}
+
+Writing $\ell=\lceil\log n\rceil$, $R=\lceil\log\ell\rceil$, $P=\lceil\log R\rceil$, and $F(n)=(\log\log n)/(\log\log\log n)$ for brevity, previous formula-counting algorithms above linear size use random restrictions and shrinkage~\cite{CKKSZ15,CKS14,Tal15}: a~restriction collapses the formula to~a~small decision tree, and the algorithm counts satisfying assignments by~summing over leaves.
+Shrinkage cannot go~past size~$n^2$ over all two-input gates because parity on~$n$ variables has formula size~$O(n^2)$ and does not shrink under random restrictions.
+
+Our approach replaces shrinkage entirely with a~deterministic number-on-forehead (NOF) communication protocol combined with fast multi-factor rectangular-product table summation.
+Earlier in~this project, an~analogous counting machine was built from the communication-bounded NOF protocol, achieving saving~$n^{1-7/\log\log n}$ up~to~size~$n^{\gamma F(n)}$ for a~tiny non-explicit constant~$\gamma$.
+To~improve the saving to~$n\cdot 2^{-(\log n)^{2/3+o(1)}}$ and reach every explicit $\gamma<1/12$, we~compile the filtered-lists protocol of~\cite{acn2026formulas} into an~explicit static schedule.
+The pipeline is~summarized in~\Cref{fig:pipeline}; below, we~describe the main ideas in~greater detail.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, font=\footnotesize, inner xsep=4.5pt, inner ysep=4pt},
+  arr/.style={-{Stealth[length=5pt]}, thick}
+]
+\node[box] (in) {Formula $\Phi$ /\\Structured Circuit};
+\node[box, right=5mm of in] (tree) {$h$-Level Wide-Gate\\Tree (fan-in $\le m$)};
+\node[box, right=5mm of tree] (nof) {Filtered-Lists NOF\\Verifiers $Y_1,\ldots,Y_T$};
+\node[box, right=5mm of nof] (prod) {Multitape Product\\$\sum_{z',\pi}\prod_{i=1}^T Y_i$};
+\node[box, below=6mm of prod] (out) {Restricted Counts $N_\Phi^Z(a)$\\and Exact Count $\#\Phi$};
+\draw[arr] (in) -- (tree);
+\draw[arr] (tree) -- (nof);
+\draw[arr] (nof) -- (prod);
+\draw[arr] (prod) -- (out);
+\end{tikzpicture}
+\caption{Pipeline of~the deterministic counting machine: the input is~converted into an~$h$-level tree of~fan-in at~most~$m$, compiled into~$T$ deterministic NOF transcript verifiers $Y_i$, and summed over $(z',\pi)$ by~the multitape rectangular-product algorithm.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Step~1: from $\F_2$ NOF protocols to~integer counting.}
+Intuitively, a~deterministic $T$-player NOF protocol computes a~Boolean function over~$\F_2$, so~it~is~not immediately obvious how to~extract exact integer counts from it.
+The bridge is~transcript uniqueness.
+Fix a~prescribed set~$Z$ of~$s$ free variables~$z'$, and split the remaining $n-s$ variables into~$T$ disjoint blocks $x_1,\ldots,x_T$ of~length $L=\lfloor(n-s)/T\rfloor$ plus a~short remainder~$y$ of~fewer than~$T$ variables seen by~all players.
+Suppose we~have a~deterministic public-answer NOF protocol~$\Pi$ of~static length~$P_{\mathrm{c}}$ in~which player~$i$ sees $(x_{-i},y,z')$ and sends bits according to~a~fixed schedule.
+For any candidate transcript $\pi\in\bits^{P_{\mathrm{c}}}$, let $Y_i(x_{-i},y,z',\pi)\in\bits$ test whether every bit assigned to~player~$i$ agrees with what player~$i$ would send given $(x_{-i},y,z')$ and the earlier bits of~$\pi$ (with player~$1$ also testing zero-padding and that the public output is~$1$).
+For every input $(x,y,z')$, any incorrect transcript $\pi\ne\pi^*$ is~rejected by~the sender of~its first differing bit, because that sender sees a~correct prefix; hence at~most one transcript passes all~$T$ tests, and one passes if~and only if~$\Phi(x,y,z')=1$.
+Therefore, we~obtain the exact identity over the integers:
+\[\sum_{z'\in\bits^s}\Phi(x,y,z')=\sum_{(z',\pi)\in\bits^{s+P_{\mathrm{c}}}}\prod_{i=1}^T Y_i(x_{-i},y,z',\pi).\]
+For each fixed~$y$, the right-hand side is~a~$T$-wise rectangular product with word length~$L$ and inner index length $b=s+P_{\mathrm{c}}$.
+When $P_{\mathrm{c}}\le s$ and $2^{19}T^5 b\le L$ (which holds for $s=\lfloor n/(2^{23}T^6)\rfloor$ and $P_{\mathrm{c}}\le n/T^{16}+T$), the polynomial-ratio rectangular-product algorithm of~\cite{acn2026nof}, implemented on~a~fixed number of~tapes when $T=2^t$ is~a~power of~two, computes the entire table of~restricted counts for all~$x$ in~time $2^{TL}\poly(n)$.
+Summing over~$y$ gives total time $2^{n-s}\poly(n)$.
+
+\paragraph{Step~2: covering local compilation time with an~omitted block.}
+Constructing the $T$ factor tables~$Y_i$ seems daunting because evaluating one verifier takes superpolynomial time~$T_{\mathrm{loc}}$.
+The crucial point is~that factor~$Y_i$ does not depend on~the $L$-bit block~$x_i$, so~across all~$y$ it~has only $2^{n-L+P_{\mathrm{c}}}$ entries.
+Since $L\approx n/T$ while $s\approx n/T^6$ and $P_{\mathrm{c}}\le s$, omitting an~entire block of~$L$ bits leaves room for a~per-entry verifier time up~to~$2^{n/(4T)}$, and we~only need $\log(T\cdot 2^{n-L+P_{\mathrm{c}}}\cdot T_{\mathrm{loc}})\le n-s$.
+With the explicit referee maps, our local compilation and test run in~time $T_{\mathrm{loc}}\le 2^{m\cdot 2^{O(\ell/R^2)}}$, where $m=2^{\lfloor\ell(1-1/P)\rfloor}\le 2n\cdot 2^{-\ell/P}$; because $t\le \ell/(32P)$ and $R^2/P\to\infty$, the exponent $m\cdot 2^{O(\ell/R^2)}$ is~at~most~$n/T^7$, well below $L/2\approx n/(2T)$.
+
+\paragraph{Step~3: making the filtered-lists protocol explicit and verifiable.}
+The filtered-lists protocol of~\cite{acn2026formulas} splits an~$h$-level tree of~fan-in~$m$ over~$T=2^t$ players by~recursively packing $r$-coordinate slots into a~degree-$r$ field extension~$E/K$ and filtering polynomial lists globally before each merge so~that far fewer players are needed than in~earlier protocols.
+That existence proof uses several nonconstructive choices: finite fields, a~matching shift polynomial~$G$, a~randomized team assignment for simultaneous filtering, random interpolation vectors, bilinear referee maps satisfying the referee inclusion, and local decompositions of~Boolean functions.
+We~make every single one of~these objects deterministic and static without looking at~the input assignment:
+\begin{itemize}[nosep]
+\item finite fields by~trial division for the first irreducible polynomials;
+\item the matching shift~$G$ by~Gaussian elimination over~$\F_2$ on~its linear cancellation system, in~time $2^{O(R^4)}\le T^{1/2}$;
+\item the simultaneous filtering assignment by~the method of~conditional expectations over explicit ``place events'' (bounded in~number by~$Q^{2S_*}N_{\mathrm{list}}^{S_*}b_{\mathrm{t}}^{r_0 S_*}$, where $N_{\mathrm{list}}$ is~the number of~lists at~the current merge, each event having an~exact falling-factorial conditional probability), in~time $2^{2^{3\ell^{2/3}R}}$;
+\item the interpolation vectors greedily in~$\F_2^I$, picking each next vector outside the span of~at~most~$S_*$ earlier ones;
+\item the bilinear referee maps either explicitly from the derivative-section construction of~\cite{Note161} at~digit length $\lceil(\ell')^{1/3}\rceil$ (justifying the uniform size bounds at~$\ell_1=4\ell$ in~\Cref{lem:explicit-referee}) or~by~exhaustive search over all pairs of~bilinear maps at~fan-in~$m^{1/3}$;
+\item the local function splittings by~Gaussian elimination over~$\F_2$ on~formal bit strings of~length $O(\lambda U^2)$.
+\end{itemize}
+Because global filtering publishes correction lists~$E_\mu$ that translate the list arguments by~$\delta_\mu=v_i\cdot E_\mu$, the compiled local truth tables must be~indexed by~both the requested list value and the public correction values along the path.
+Crucially, the machine checks every numerical, structural, and algebraic property it~relies on~during compilation, falling back to~exhaustive enumeration if~any check fails; thus exactness holds for every~$n\ge 1$, independent of~asymptotic thresholds.
+For $S\le n^{\gamma F(n)}$ leaves, the grouping lemma gives $h-1\le\gamma F(n)(1+2/P)$ levels, forcing $\log t\le(\frac{2}{3}+4\gamma+o(1))\log\ell$, which lies strictly below~$\log\ell$ whenever $\gamma<1/12$ and yields saving $s/2\ge n\cdot 2^{-(\log n)^{2/3+4\gamma+o(1)}}$.
+For $S\le n^k$ leaves, $h\le k+1$ gives $t\le\ell^{2/3}R^{4k+16}$ and saving $n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4k+16}}$, closing the loop on~\Cref{thm:intro-formula}.
+
+\paragraph{Step~4: extending to~wide gates, branching programs, treewidth, and small cuts.}
+Once the tree interface is~exposed, counting a~wide-gate circuit $C\in\mathcal{G}_n(m,H)$ unfolds~$C$ into an~$H$-level tree of~padded truth-table gates and runs the machine directly (\Cref{thm:wide-filtered}).
+A~monoid program of~encoding length~$D$ and length~$T$ becomes a~balanced $g'$-ary product tree of~$H=\lceil\log T/\log g'\rceil$ levels with $g'=\lfloor m/D\rfloor$ (\Cref{cor:wide-bp}).
+For an~arbitrary-depth circuit of~gate treewidth below~$\log n$, the machine finds an~exact tree decomposition via Arnborg, Corneil, and Proskurowski~\cite{ACP87}, runs the directed-path interval grouping of~\cite{acn2026formulas} top-down over decreasing powers of~two~$p$ until the fan-in stays at~most~$m$ (avoiding any non-explicit constant), and invokes the tree interface (\Cref{thm:treewidth}).
+Finally, for polynomial gate treewidth~$n^\alpha$ or~$K_j$-minor-free gate graphs, the machine computes a~cut~$X$ of~size at~most~$n^{1-7/\log\log n}/2$ (trying weighted separators~\cite{AST90} first so~excluded-minor graphs never trigger an~exponential treewidth search, then $4$-approximate tree decompositions~\cite{RS95,CFKLMPPS15}), and sums over all $2^{|X|}$ cut assignments~$a\in\bits^X$; for each~$a$, every surviving component reads at~most~$f_n$ raw bits, so~checking consistency of~$a$ and acceptance reduces to~a~$4$-level circuit in~$\mathcal{G}_n(f_n,4)$, counted by~the high-fan-in machine (\Cref{thm:cut-counting}).
+
+\section{Preliminaries and Foundational Tools}
+\label{sec:prelim}
+
+In~this section we~fix our models of~computation, notation, and the external and companion theorems on~which the proofs rely.
+All logarithms are base~$2$, and we~write $\operatorname{pow}(x)=2^{\lceil\log x\rceil}$ for the least power of~two at~least~$x\ge 1$.
+For a~positive integer~$k$, we~write $[k]=\{1,\ldots,k\}$.
+For a~condition~$\mathcal{E}$, $[\mathcal{E}]\in\bits$ denotes the Iverson bracket ($1$ if~$\mathcal{E}$ holds and $0$ otherwise).
+For $n\ge 4$, we~maintain the notation
+\[\ell=\lceil\log n\rceil,\qquad R=\lceil\log\ell\rceil,\qquad P=\lceil\log R\rceil,\qquad F(n)=\frac{\log\log n}{\log\log\log n}.\]
+Our counting algorithms are uniform deterministic multitape Turing machines with a~fixed number of~tapes, using no~advice, no~randomness, and no~oracles.
+For a~Boolean function $f\colon\bits^n\to\bits$, we~write $\#f=|\{x\in\bits^n : f(x)=1\}|$.
+
+\subsection{Formulas, Wide-Gate Circuits, Branching Programs, and Gate Treewidth}
+
+\paragraph{Formulas.}
+An~$n$-variable \emph{Boolean formula} is~an~explicit rooted binary tree whose leaves are labelled by~literals $x_i,\neg x_i$ ($i\in[n]$) or~constants $0,1$, and whose internal nodes carry arbitrary functions $f\colon\bits^2\to\bits$.
+The \emph{size} of~a~formula is~its number of~leaves, counted with repetition; we~write~$S$ (or $\operatorname{size}(F)$ in~\Cref{sec:corollaries}) for the leaf count.
+Variables need not all occur, and negating a~formula at~its root does not increase its leaf count.
+
+\paragraph{Wide-gate circuits.}
+For integers $f\ge 2$ and $H\ge 0$, the class $\mathcal{G}_n(f,H)$ consists of~single-output finite directed acyclic circuits on~$n$ Boolean variables whose sources (level~$0$) are literals or~constants, whose non-source nodes (gates) each take an~ordered list of~between~$1$ and~$f$ predecessors (with repetitions allowed) and compute an~arbitrary Boolean function of~their arguments, and whose output node has level at~most~$H$ (where the level of~a~gate is~one plus the maximum level of~its predecessors).
+Fan-out and the total number of~gates are unrestricted.
+As~an~algorithmic input, a~circuit $C\in\mathcal{G}_n(f,H)$ is~given as~a~list of~gates in~topological order, each with its ordered predecessor list and either its explicit truth table ($2^{f'}$ bits for fan-in~$f'$) or~a~Boolean circuit evaluating that gate; we~denote the total input bit length by~$|C|$ and the largest time to~evaluate one truth-table entry of~a~gate by~$\sigma$ (with $\sigma=O(|C|)$ when truth tables are explicit).
+The following elementary unfolding fact turns any circuit in~$\mathcal{G}_n(f,H)$ into a~uniform-depth tree.
+
+\begin{lemma}[Unfolding and padding~\cite{acn2026formulas}]
+\label{lem:unfold-wide}
+Let $f\ge 2$ and $H\ge 1$.
+Every function computed by~a~circuit $C\in\mathcal{G}_n(f,H)$ is~computed by~a~rooted tree $T(\mathrm{output},H)$ of~at~most~$f^{H+1}$ nodes in~which every gate has fan-in at~most~$f$, every leaf is~a~literal or~a~constant, and every root-to-leaf path contains exactly~$H$ gates.
+\end{lemma}
+
+\begin{proof}
+For each node~$\alpha$ of~$C$ of~level at~most~$h$, define $T(\alpha,h)$ inductively on~$h$: $T(\alpha,0)$ is~the leaf~$\alpha$; for $h\ge 1$, if~$\alpha$ is~a~source then $T(\alpha,h)$ is~a~unary identity gate above $T(\alpha,h-1)$, and if~$\alpha$ is~a~gate with predecessors $\alpha_1,\ldots,\alpha_a$ then $T(\alpha,h)$ applies the function of~$\alpha$ to~$T(\alpha_1,h-1),\ldots,T(\alpha_a,h-1)$.
+Taking $T(\mathrm{output},H)$ gives a~tree of~exact height~$H$ with at~most~$1+f+\cdots+f^H\le f^{H+1}$ nodes.
+\end{proof}
+
+\paragraph{Monoid programs and layered branching programs.}
+A~\emph{monoid program} on~$n$ variables of~encoding length~$D\ge 1$ and length~$T_{\mathrm{len}}\ge 1$ consists of~an~associative operation $\circ\colon\bits^D\times\bits^D\to\bits^D$ given by~a~circuit of~size $\poly(n,D)$, an~output map $\mathrm{out}\colon\bits^D\to\bits$ given by~a~circuit of~size $\poly(n,D)$, and for each layer $\lambda\in[T_{\mathrm{len}}]$ a~tuple $a_\lambda(x)\in\bits^D$ each of~whose~$D$ coordinates is~a~literal or~a~constant; the program accepts $x\in\bits^n$ when $\mathrm{out}(a_1(x)\circ\cdots\circ a_{T_{\mathrm{len}}}(x))=1$.
+A~\emph{layered branching program} of~width~$W\ge 1$ and length~$T_{\mathrm{len}}$ has node layers $V_0,\ldots,V_{T_{\mathrm{len}}}$ of~size at~most~$W$, a~start node $v_0\in V_0$, and accepting nodes $\mathrm{Acc}\subseteq V_{T_{\mathrm{len}}}$; in~each layer $\lambda\in[T_{\mathrm{len}}]$, every node $u\in V_{\lambda-1}$ may read its own input variable (so~the program need not be~oblivious) and transitions to~nodes in~$V_\lambda$.
+We~encode layered branching programs as~monoid programs as~follows:
+\begin{itemize}[nosep]
+\item \emph{Deterministic}: each element represents a~map $[W]\to[W]$ as~$W$ blocks of~$\max(1,\lceil\log W\rceil)$ bits, giving encoding length $D=W\max(1,\lceil\log W\rceil)$ (handling $W=1$ cleanly without a~zero-length code).
+Each code bit of~$a_\lambda(x)$ depends on~the single variable read by~its node, hence is~a~literal or~constant; decoding maps any out-of-range block to~$1$, composition $f\circ f'=\mathrm{enc}(f'\cdot f)$ is~total and associative on~$\bits^D$, and $\mathrm{out}(f)=[\mathrm{dec}(f)(v_0)\in\mathrm{Acc}]$.
+\item \emph{Nondeterministic and parity}: each element is~a~$W\times W$ matrix over the Boolean semiring (for nondeterministic programs) or~over~$\F_2$ (for parity programs), with $D=W^2$; entry $(u,v)$ of~$a_\lambda(x)$ tests whether an~edge from~$u$ to~$v$ is~consistent with the variable read by~$u$ (a~literal or~constant), $\circ$ is~matrix multiplication, and $\mathrm{out}(M)=\bigvee_{v\in\mathrm{Acc}}M_{v_0,v}$ or $\sum_{v\in\mathrm{Acc}}M_{v_0,v}\pmod 2$, respectively.
+\end{itemize}
+
+\paragraph{Gate treewidth and excluded minors.}
+In~\Cref{sec:wide-treewidth,sec:cut-counting}, we~consider single-output acyclic circuits of~arbitrary Boolean truth-table gates with unrestricted fan-out and depth, given in~topological order with their truth tables.
+For each gate~$\alpha$, we~count separately its number~$d_\alpha$ of~inputs coming from other gates and its number~$r_\alpha$ of~direct reads of~raw input variables, and write $W_{\mathrm{read}}=\sum_\alpha r_\alpha$ for the total number of~direct raw reads (counted with multiplicity).
+Every graph-theoretic condition (treewidth, excluded $K_j$ minor, planarity) refers to~the \emph{gate graph}: the simple undirected graph whose vertices are the gates alone, with an~edge between two gates whenever a~wire connects them, dropping multiplicities and \emph{omitting raw input vertices}.
+A~Boolean formula has gate treewidth at~most~$1$ (its gate graph is~a~tree), even when raw input variables are reused arbitrarily often.
+
+\paragraph{Number-on-forehead protocols.}
+Fix~$T$ disjoint subsets (blocks) $X_1,\ldots,X_T\subseteq[n]$ of~the input variables; the blocks need not cover~$[n]$.
+In~a~deterministic $T$-player \emph{number-on-forehead (NOF) protocol}, original player $i\in[T]$ sees all variables outside~$X_i$, and players write bits on~a~public board in~a~fixed sequence; the \emph{communication length} is~the total number of~public bits written, and the output is~a~public function of~the transcript.
+Following the recursive framework of~\cite{acn2026formulas}, a~\emph{call} consists of~a~height $h\ge 1$, an~ordered list of~$q$ \emph{call-players}, and an~ordered family of~gates of~height~$h$.
+Each call-player is~a~nonempty set of~original players; it~\emph{sees} a~variable if~no~member has that variable in~its omitted block, and its \emph{representative} is~its least member.
+A~\emph{team} is~a~set of~call-players of~the current call; when a~team acts as~a~call-player of~a~child call or~as~a~list-player, it~stands for the union of~its members (so~a~team sees precisely the variables seen by~every member).
+Every bit computed by~a~call-player or~team is~sent by~its representative, and each call returns binary \emph{shares} $\sigma(\alpha,c)\in\bits$ for each gate~$\alpha$ in~its family and each call-player~$c$.
+
+\subsection{Formula Grouping and Foundational External and Companion Tools}
+
+We~first recall the elementary grouping lemma that turns a~Boolean formula into a~bounded-level tree of~wide gates.
+Because the construction is~short and self-contained, we~include its proof.
+
+\begin{lemma}[Formula grouping]
+\label{lem:grouping}
+Let $m=2^g\ge 32$, $\beta=m/16$, and $h\ge 1$.
+Every $n$-variable Boolean formula~$\Phi$ with $S\le\beta^h$ leaves can be~converted into a~rooted tree of~exact height~$h$ whose internal nodes are arbitrary truth-table gates of~fan-in at~most~$m$ (padded to~exactly~$m$ argument positions by~constant subtrees) and whose leaves are literals and constants.
+The tree has at~most~$(m+1)^{h+1}$ nodes and is~constructed, together with all gate truth tables, in~deterministic time $2^{O(m)}\poly((m+1)^h,S,n)$.
+\end{lemma}
+
+\begin{proof}
+We~proceed by~induction on~$h$.
+For $h=1$, we~have $S\le\beta<m$, so~$\Phi$ itself becomes a~single truth-table gate of~fan-in~$S\le m$ on~its leaf literals and constants.
+For $h\ge 2$, set $W_0=\beta^{h-1}$.
+If~$S\le W_0$, apply induction for height~$h-1$ and place a~unary identity gate above the root.
+Otherwise, mark every node of~$\Phi$ whose subtree has strictly more than $W_0/2$ leaves; the marked nodes form a~rooted subtree of~$\Phi$.
+Each terminal marked node has at~most~$W_0$ leaves (each of~its two children has at~most~$W_0/2$ leaves), so~we~output its subformula as~one input to~the top gate; since terminal subtrees are disjoint, there are $D_0<2S/W_0$ of~them.
+Suppressing marked nodes with one marked child yields a~binary tree with~$D_0$ leaves, hence at~most~$2D_0-1$ maximal paths of~nodes with one marked child.
+Along each such path, group the successive side subtrees greedily from bottom to~top into pieces whose side leaves sum to~at~most~$W_0-1$; every non-final piece has at~least~$W_0/2$ side leaves (otherwise the next side subtree would fit), so~across all paths there are at~most $2S/W_0 + (2D_0-1)$ pieces.
+For each piece, output two subformulas obtained by~plugging the constant~$0$ or~$1$ into the incoming edge from below; each has at~most~$W_0$ leaves including the plugged constant.
+The top gate combines the terminal outputs, the original binary operations at~marked nodes with two marked children, and the piece selectors; its fan-in is~at~most
+\[D_0+2\left(\frac{2S}{W_0}+2D_0-1\right)<\frac{14S}{W_0}\le 14\beta<m.\]
+Applying induction to~each subformula of~size at~most~$W_0=\beta^{h-1}$ produces a~tree of~height~$h$ with fan-in at~most~$m$.
+Padding missing arguments with constant subtrees of~matching height yields exactly~$m$ arguments per gate and at~most~$(m+1)^{h+1}$ nodes.
+Each truth-table entry is~computed by~evaluating the top-gate selection structure in~time $\poly(S,n)$, giving total time $2^{O(m)}\poly((m+1)^h,S,n)$.
+\end{proof}
+
+Next we~state the multitape rectangular-product summation algorithm from~\cite{acn2026nof} (which gives the polynomial-ratio RAM algorithm) together with its fixed-tape implementation for power-of-two arity.
+
+\begin{proposition}[Multitape rectangular-product summation~\cite{acn2026nof}]
+\label{prop:rect-product}
+Let $T=2^t\ge 2$ be~a~power of~two, and let $b_{\mathrm{in}}\ge 1$ and $L\ge 2^{19}T^5 b_{\mathrm{in}}$ be~integers.
+Given $T$ tables $Y_1,\ldots,Y_T$ where $Y_i\colon(\bits^L)^{T-1}\times\bits^{b_{\mathrm{in}}}\to\Z/M_w\Z$ depends on~all blocks $x_{-i}$ except~$x_i\in\bits^L$ and on~$\lambda\in\bits^{b_{\mathrm{in}}}$ (with modulus $M_w\ge 2$ of~bit length~$w_{\mathrm{bit}}$), a~uniform deterministic multitape Turing machine with a~fixed number of~tapes computes the entire output table
+\[T_{\mathrm{out}}(x_1,\ldots,x_T)=\sum_{\lambda\in\bits^{b_{\mathrm{in}}}}\prod_{i=1}^T Y_i(x_{-i},\lambda)\pmod{M_w}\]
+in~time $2^{TL}\poly(TL,w_{\mathrm{bit}})$.
+\end{proposition}
+
+For completeness, we~briefly record how the fixed-tape simulation works from the recursive RAM algorithm of~\cite{acn2026nof} when $T=2^t$ is~a~power of~two.
+Arithmetic is~performed modulo $2^{b_{\mathrm{in}}+2}$ (which exceeds the maximum sum~$2^{b_{\mathrm{in}}}$ of~Boolean products).
+On~a~fixed number of~tapes, sorting a~batch of~$V\le 2^{O(n)}$ records of~$\poly(n)$ bits by~merge sort takes time $V\poly(n)$, so~batched random reads (sort requests by~source, scan with the source table, sort back by~destination) and batched additions (sort by~output index and scan) preserve the time bound up~to~$\poly(n)$ factors.
+At~each recursive node of~arity $K=2^j$, word length~$L$, and inner length~$b_{\mathrm{in}}$, the omitted-position condition $L\ge 2^{12}30^j b_{\mathrm{in}}$ holds at~the root since $30^t\le 2^{5t}=T^5$ and $L\ge 2^{19}T^5 b_{\mathrm{in}}$.
+Per-node preprocessing (the binary code by~conditional expectations in~RAM time $2^{25b_{\mathrm{in}}}\poly(n)$ and the projection matrices for the ordinary rectangular multiplications of~dimensions $2^{6b_{\mathrm{in}}}\times 2^{b_{\mathrm{in}}}\times 2^{6b_{\mathrm{in}}}$ in~RAM time $2^{O(b_{\mathrm{in}})}$) fits inside $2^{KL}\poly(n)$ even under quadratic tape simulation because $L\ge 2^{12}30^j b_{\mathrm{in}}$.
+At~$K=1$, converting between evaluations and multilinear coefficients takes $2L$ passes of~pairwise additions and subtractions.
+Across the $1+\log T\le n$ recursion levels, the three child families (row, column, and correction) multiply total volume by~at~most~$3$ per level, giving total volume at~most $2^{TL}\sum_{d=0}^{\log T}3^d = 2^{TL}\poly(n)$ and total multitape time $2^{TL}\poly(TL,w_{\mathrm{bit}})$.
+
+We~now record the three algebraic and communication primitives from~\cite{Note161} and~\cite{acn2026formulas} that our explicit compiler invokes.
+For a~list~$z$ of~binary expressions, we~write $[z]$ for the $\F_2$-vector space of~Boolean functions of~$z$.
+
+\begin{proposition}[Referee lemma and exposing bilinear maps~\cite{Note161,acn2026formulas}]
+\label{prop:referee}
+Let $\ell'\ge 8$, and define integers
+\[b_0=\lceil(\ell')^{1/3}\rceil,\quad q_0=\lceil 2\ell'/b_0\rceil,\quad q_1=\lceil\log q_0\rceil,\quad b'=b_0+q_1,\]
+\[N_0=2^{b_0},\quad N_1=2^{b'},\quad h_0=64(b'+1),\quad m_0=N_0^{q_0},\quad m_1=N_1^{q_0},\quad \varrho_{\ell'}=2^{130 b_0(b'+1)(q_1+1)}.\]
+Let $I=\{0,\ldots,N_0-1\}^{q_0}$ and $J=\{0,\ldots,N_1-1\}^{q_0}$.
+Consider the bilinear map $\mathsf{B}_{\ell'}\colon\F_2^I\times\F_2^J\to\F_2^{O_{\ell'}}$ of~\cite[lines~52--60]{Note161} that sends $(x,y)$ (identified with the polynomials $x=\sum_{\mathsf{a}\in I}x_{\mathsf{a}}\mathsf{Y}^{\mathsf{a}}$ and $y=\sum_{\mathsf{a}\in J}y_{\mathsf{a}}\mathsf{Y}^{\mathsf{a}}$) to~the list of~coefficients of~$y\cdot E_{0,T_0}\cdots E_{b_0-1,T_{b_0-1}}x$ over all tuples $(T_0,\ldots,T_{b_0-1})$ of~subsets of~$[q_0]$ of~size at~most~$h_0$, where on~monomials
+\[E_{j,T}\mathsf{Y}^{\mathsf{e}}=\begin{cases}\mathsf{Y}^{\mathsf{e}-2^j\mathbf{1}_T}&\text{if~bit }j\text{ of }\mathsf{e}_i\text{ is }1\text{ for every }i\in T,\\0&\text{otherwise.}\end{cases}\]
+Then:
+\begin{enumerate}[label=(\roman*)]
+\item For every $\ell'\ge 8$, the map $\mathsf{B}_{\ell'}$ has $|O_{\ell'}|\le m_1\varrho_{\ell'}$ output bits and is~$\varrho_{\ell'}$-exposing (hence $(g_{\mathrm{ref}},0)$-exposing for every $g_{\mathrm{ref}}\ge 32\varrho_{\ell'}$, by~\cite[lines~38 and~93--114]{Note161}).
+\item (Referee lemma~\cite[lines~121--136]{Note161}.) Let $\ell_1\ge 8$, let $g_{\mathrm{ref}}\ge 32\max_{8\le\ell'\le\ell_1}\varrho_{\ell'}$, and let $k_{\mathrm{ref}}\ge 18 g_{\mathrm{ref}}^2(\ell_1+1)^2$.
+For any integer $\lambda\ge 1$, suppose $M$ is~a~$(g_{\mathrm{ref}},0)$-exposing bilinear map on~inputs of~dimensions $(\lambda,k_{\mathrm{ref}}\lambda)$ with input dimension $k_{\mathrm{ref}}\lambda<2^{\ell_1+1}$, and $M'$ is~a~$(g_{\mathrm{ref}},0)$-exposing bilinear map on~inputs of~dimensions $(\lambda,\lambda+|M|)$ with input dimension $\lambda+|M|<2^{\ell_1+1}$ (obtained by~zero-padding arguments to~$\mathsf{B}_{\ell'}$ and~$\mathsf{B}_{\ell''}$ with $4^{\ell'}\ge k_{\mathrm{ref}}\lambda$ and $4^{\ell''}\ge\lambda+|M|$).
+Then over formal bit strings $x\in\bits^\lambda$, $y=(y_1,\ldots,y_{k_{\mathrm{ref}}})\in(\bits^\lambda)^{k_{\mathrm{ref}}}$, $w\in\bits^{|M|}$, and $w_*=(w_1,\ldots,w_{k_{\mathrm{ref}}})\in(\bits^{|M'|})^{k_{\mathrm{ref}}}$, the \emph{referee inclusion} holds:
+\begin{equation}
+\label{eq:referee-incl}
+[x,y]\ \subseteq\ \left[y,\,w+M(x,y),\,\left(w_i+M'(y_i,(x,w))\right)_{i=1}^{k_{\mathrm{ref}}}\right]+\sum_{i=1}^{k_{\mathrm{ref}}}\left[x,w,w_*,y_{-i}\right],
+\end{equation}
+where $y_{-i}$ omits~$y_i$.
+Moreover, appending identically zero outputs to~$M$ or~$M'$ preserves~\eqref{eq:referee-incl}.
+\item (Uniform existence~\cite{acn2026formulas}.) Set $U=2^{\lceil\ell^{2/3}R^2\rceil}$.
+For all sufficiently large~$n$, there exists a~common integer $k_{\mathrm{ref}}\le U$ such that for every integer $1\le\lambda\le 2^{2\ell}$ there are bilinear maps $\mathcal{B},\mathcal{B}'$ with at~most~$\lambda U$ outputs each satisfying~\eqref{eq:referee-incl}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proposition}[Matching shift identity~\cite{acn2026formulas}]
+\label{prop:matching-shift}
+Let $r,D\ge 1$ be~integers such that $D$ is~a~power of~two, and set $\rho=D-1$ and $\kappa=rD+\rho$.
+Let $\mathfrak{M}$ be~the family of~all unordered collections~$\mathcal{M}$ of~$D$ pairwise disjoint $r$-subsets of~$[\kappa]$.
+There exist binary coefficients $(c_{\mathcal{M}})_{\mathcal{M}\in\mathfrak{M}}\in\F_2^{\mathfrak{M}}$ satisfying the linear system over~$\F_2$
+\begin{equation}
+\label{eq:matching-linear}
+\sum_{\mathcal{M}\in\mathfrak{M}}c_{\mathcal{M}}=1,\qquad\text{and}\qquad \sum_{\substack{\mathcal{M}\in\mathfrak{M}\\\mathcal{M}\supseteq\mathcal{L}}}c_{\mathcal{M}}=0\quad\text{for every nonempty matching }\mathcal{L}\text{ with }|\mathcal{L}|<D.
+\end{equation}
+For any solution of~\eqref{eq:matching-linear}, the binary multilinear polynomial
+\[G(z,\alpha)=\sum_{\mathcal{M}\in\mathfrak{M}}c_{\mathcal{M}}\,\alpha^{[\kappa]\setminus\bigcup\mathcal{M}}\prod_{A\in\mathcal{M}}z_A\]
+satisfies $G((z_A+\sigma\alpha^A)_A,\alpha)+G(z,\alpha)=\sigma\alpha^{[\kappa]}$ for all bits $z_A,\alpha_i,\sigma\in\F_2$.
+\end{proposition}
+
+\begin{proposition}[Filtered-lists and communication-bounded protocol estimates~\cite{acn2026formulas}]
+\label{prop:nof-protocols}
+The following structural and communication bounds hold for all sufficiently large parameters.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{(Filtered-lists protocol.)} Let $w=\lceil R/P\rceil$, $w_*=\max(w,R)=R$, $g=\lfloor\ell(1-1/P)\rfloor$, $m=2^g$, $r=v=M=\operatorname{pow}(4096wP)$, $D=\operatorname{pow}(4096wR)$, $\rho=D-1$, $\kappa=rD+\rho$, $J=D(M-1)+1$, $e=2\kappa vM/r$, and $Z_*=\ell^{2/3}w_*R^{10}rJ$.
+For all sufficiently large~$n$ and any integers $1\le h\le w$ and~$t$ with $Z_*(2e)^{h-1}\le t\le\ell/\sqrt{R}$, the packed-slots recursive protocol with filtered list merges on~$T=2^t$ players with disjoint omitted blocks splits any family of~at~most~$2^{\ell w}$ trees of~$h$ levels of~arbitrary truth-table gates of~fan-in at~most~$m$ (or~any smaller $m'\le m$) on~literals and constants at~public communication length at~most~$n/T^{16}$ before the final~$T$ shares.
+Moreover, every call above the bottom has valid field, row, player, team, and multiplicity bounds, and every list call has miss bound $\Delta\le\max(Dd_q,(Jv)^h)$ with $\log(\Delta+1)\le\ell^{2/3}R$ and list-player count~$Q$ satisfying $\ell^{2/3}w_*R^8\le\log Q\le\ell$, for which simultaneous filtering with $r_0=\lceil 16\ell w_*/\log Q\rceil$ satisfies the probability bound $\le Q^{-S_*}<1$.
+\item \emph{(Communication-bounded protocol.)} There is~an~absolute constant $K_2\ge 1$ such that for any fixed rational $0<\alpha\le 1/(10K_2)$, all sufficiently large integers~$t_{\mathrm{p}}=2^\tau$, $R_{\mathrm{p}}=\lceil\log\tau\rceil$, $H_{\mathrm{p}}=\lfloor\alpha R_{\mathrm{p}}/\log R_{\mathrm{p}}\rfloor$, and every integer $2\le m_{\mathrm{p}}\le t_{\mathrm{p}}^{R_{\mathrm{p}}}$, every tree of~$H_{\mathrm{p}}$ levels of~arbitrary gates of~fan-in at~most~$m_{\mathrm{p}}$ on~literals and constants has a~deterministic public-answer NOF protocol on~$t_{\mathrm{p}}$ disjoint blocks of~length at~most~$m_{\mathrm{p}}t_{\mathrm{p}}^2+t_{\mathrm{p}}$, satisfying the size condition $\log t_{\mathrm{p}}\ge R_{\mathrm{p}}^{K_2(H_{\mathrm{p}}+1)}$ and all structural bounds of~the projected list construction.
+\end{enumerate}
+\end{proposition}
+
+Finally, we~record the three published graph-algorithm theorems used in~\Cref{sec:wide-treewidth,sec:cut-counting}, stated in~the weakest form we~need.
+
+\begin{proposition}[Graph decomposition and weighted separator algorithms]
+\label{prop:graph-algs}
+Let $G=(V,E)$ be~a~simple undirected graph on~$S$ vertices.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{(Exact treewidth~\cite{ACP87}.)} Given an~integer $k\ge 0$, there is~a~deterministic algorithm running in~time $O(S^{k+2})$ that decides whether~$G$ has treewidth at~most~$k$ and, if~so, outputs a~tree decomposition of~$G$ of~width at~most~$k$.
+\item \emph{(Approximate treewidth~\cite{RS95,BDDFLP16,CFKLMPPS15}.)} Given an~integer $k'\ge 1$, there is~a~deterministic algorithm running in~time $2^{O(k')}\poly(S)$ that either outputs a~tree decomposition of~$G$ of~width at~most~$4k'+4$ or~correctly certifies that the treewidth of~$G$ exceeds~$k'$ (see~\cite[Theorem~7.18]{CFKLMPPS15} and the bound of~Robertson and Seymour~\cite{RS95} as~stated in~\cite{BDDFLP16}).
+\item \emph{(Constructive weighted separators~\cite[Theorem~1.2]{AST90}.)} Given an~integer $j\ge 1$ and nonnegative vertex weights $\omega\colon V\to\R_{\ge 0}$, there is~a~deterministic polynomial-time algorithm (time $O(j^{1/2}S^{1/2}|E|)$) that either outputs a~model of~a~$K_j$ minor in~$G$ or~outputs a~vertex separator $X\subseteq V$ of~size $|X|\le j^{3/2}\sqrt{S}$ such that every connected component of~$G\setminus X$ has total weight at~most~$\frac{2}{3}\sum_{v\in V}\omega(v)$.
+\end{enumerate}
+\end{proposition}
+
+\section{Deterministic Exact Formula Counting via Filtered Lists}
+\label{sec:filtered-counting}
+
+We~now state and prove our main formula-counting theorem, in~both its explicit-map and searched-map versions.
+
+\begin{theorem}[Formal version of~\Cref{thm:intro-formula}]
+\label{thm:filtered-counting}
+There exists one deterministic multitape Turing machine~$\mathcal{E}'$, without advice, randomness, or~oracles, that on~every $n$-variable Boolean formula~$\Phi$ (given as~an~explicit tree with~$S$ leaves, counted with repetition) outputs the exact integer~$\#\Phi$ for every~$n\ge 1$, and satisfies:
+\begin{enumerate}[label=(\Alph*)]
+\item for every fixed $0<\gamma<1/12$, there exists $n_0(\gamma)$ such that for all $n\ge n_0(\gamma)$ and every formula with $S\le n^{\gamma F(n)}$ leaves, the running time is~at~most
+\[2^{\,n-n\cdot 2^{-(\log n)^{2/3+4\gamma+o(1)}}};\]
+\item for every fixed integer $k\ge 1$, there exists $n_0(k)$ such that for all $n\ge n_0(k)$ and every formula with $S\le n^k$ leaves, the running time is~at~most
+\[2^{\,n-n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4k+16}}};\]
+\item for all sufficiently large~$n$, whenever the selection rule~\eqref{eq:selection} selects parameters $(h,t)$, the running time is~$2^{n-s}\poly(n)$ with $T=2^t$ and $s=\lfloor n/(2^{23}T^6)\rfloor$, and the machine also outputs the exact restricted counts
+\[N_\Phi^Z(a)=\left|\left\{z'\in\bits^Z : \Phi(a,z')=1\right\}\right|\]
+for every assignment $a\in\bits^{[n]\setminus Z}$ outside any one prescribed set $Z\subseteq[n]$ of~$s$ variables.
+\end{enumerate}
+The machine~$\mathcal{E}'$ does not depend on~$\gamma$ or~$k$.
+Moreover, there exists a~second deterministic multitape Turing machine~$\mathcal{E}''$, which finds the auxiliary bilinear referee maps by~exhaustive search instead of~using the explicit maps of~\Cref{prop:referee}(i)--(ii), that outputs~$\#\Phi$ for every~$n\ge 1$ and satisfies~(C) as~well as:
+\begin{itemize}[nosep]
+\item (A$'$) for every fixed $0<\gamma<1/36$, there exists $n_0(\gamma)$ such that for all $n\ge n_0(\gamma)$ and $S\le n^{\gamma F(n)}$, the running time is~at~most $2^{n-n\cdot 2^{-(\log n)^{2/3+12\gamma+o(1)}}}$;
+\item (B$'$) for every fixed integer $k\ge 1$, there exists $n_0(k)$ such that for all $n\ge n_0(k)$ and $S\le n^k$, the running time is~at~most $2^{n-n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{12k+16}}}$.
+\end{itemize}
+\end{theorem}
+
+The proof proceeds in~five steps.
+First, in~\Cref{sec:fc-params}, we~specify the parameter selection rule and group the input formula into an~$h$-level wide-gate tree.
+Second, in~\Cref{sec:fc-schedule}, we~fix every choice in~the filtered-lists protocol of~\Cref{prop:nof-protocols}(i) so~that its schedule is~completely static.
+Third, in~\Cref{sec:fc-aux}, we~give deterministic algorithms to~build every auxiliary object (fields, matching shift, filtering assignment, interpolation vectors, and explicit or~searched referee maps) and prove \Cref{lem:explicit-referee} justifying the explicit maps at~uniform scale~$\ell_1=4\ell$.
+Fourth, in~\Cref{sec:fc-checks}, we~bound compilation and local transcript verification, state the run-time checks~(K1)--(K5), and prove transcript uniqueness (\Cref{lem:uniqueness}) and asymptotic passage of~the checks (\Cref{lem:checks-pass}).
+Finally, in~\Cref{sec:fc-counting}, we~apply \Cref{prop:rect-product} to~prove~(C) and compute the asymptotic parameter ranges for~(A) and~(B).
+
+\subsection{Parameters, Selection Rule, and Tree Grouping}
+\label{sec:fc-params}
+
+Given an~$n$-variable formula~$\Phi$ with~$S$ leaves, set $w=\lceil R/P\rceil$ and $w_*=\max(w,R)=R$.
+Define the fan-in exponent~$g$ and fan-in bound~$m=2^g$ by
+\[g=\left\lfloor\ell\left(1-\frac{1}{P}\right)\right\rfloor\quad(\text{for }\mathcal{E}'),\qquad g=\left\lfloor\frac{\ell(1-1/P)}{3}\right\rfloor\quad(\text{for }\mathcal{E}''),\qquad m=2^g.\]
+Following \Cref{prop:nof-protocols}(i), set
+\[r=v=M=\operatorname{pow}(4096wP),\qquad D=\operatorname{pow}(4096wR),\qquad \rho=D-1,\qquad \kappa=rD+\rho,\]
+\[J=D(M-1)+1,\qquad e=\frac{2\kappa vM}{r},\qquad Z_*=\ell^{2/3}w_*R^{10}rJ.\]
+For $\mathcal{E}''$, the fan-in exponent~$g$ is~one third of~the value in~\Cref{prop:nof-protocols}(i); because the proof of~the filtered-lists protocol uses~$g$ only through the upper bounds $2^{\ell w}m^h\le 2^{2\ell w}$, $m\le 2^\ell$, and $g\le\ell-\ell/P$, the same protocol construction applies to~trees of~fan-in at~most~$m$ after padding lists to~the corresponding lengths.
+
+\paragraph{Selection rule.}
+If~$g\le 4$, or~if~no~integer $h\in[w]$ satisfies $h(g-4)\ge\log S$, the machine falls back to~exhaustive enumeration of~all $2^n$ assignments.
+Otherwise, let $h\in[w]$ be~the least integer with $h(g-4)\ge\log S$, and set $t=\lceil Z_*(2e)^{h-1}\rceil$.
+The machine selects $(h,t)$ if~and only if
+\begin{equation}
+\label{eq:selection}
+h\le w,\qquad t\le\left\lfloor\frac{\ell}{32P}\right\rfloor,\qquad t\le\frac{\ell}{\sqrt{R}}.
+\end{equation}
+Otherwise, the machine counts by~exhaustive enumeration.
+Whenever $(h,t)$ is~selected, we~have $Z_*(2e)^{h-1}\le t\le\ell/\sqrt{R}$, which is~precisely the parameter condition of~\Cref{prop:nof-protocols}(i).
+Set
+\[T=2^t,\qquad s=\left\lfloor\frac{n}{2^{23}T^6}\right\rfloor,\qquad L=\left\lfloor\frac{n-s}{T}\right\rfloor,\qquad P_{\mathrm{c}}=\left\lfloor\frac{n}{T^{16}}\right\rfloor+T.\]
+
+\paragraph{Grouping.}
+When $(h,t)$ is~selected, we~have $m=2^g\ge 32$ and $S\le(m/16)^h$ since $h(g-4)\ge\log S$.
+By~\Cref{lem:grouping}, the machine converts~$\Phi$ into a~rooted tree of~exact height~$h$ whose internal nodes are arbitrary truth-table gates padded to~exactly~$m$ argument positions, with literals and constants at~the leaves, having at~most $(m+1)^{h+1}$ nodes, in~time $2^{O(m)}\poly((m+1)^h,S,n)$.
+
+\subsection{A~Static Schedule for the Filtered-Lists Protocol}
+\label{sec:fc-schedule}
+
+We~now specify the deterministic protocol~$\Pi$ on~this $h$-level tree and~$T$ disjoint blocks $X_1,\ldots,X_T$ of~$L$ input variables each, where the $s$ variables~$z'$ in~$Z$ and the remaining fewer than~$T$ variables~$y$ are seen by~all players.
+All finite sets below carry canonical orders: bit strings lexicographically, field elements by~their bit strings, polynomials by~their coefficient vectors, tuples lexicographically, and subsets by~their indicator vectors.
+``First'' and ``least'' always refer to~these fixed orders.
+
+\paragraph{Parameters of~a~call on~$q$ call-players.}
+At~the root, the $T$ call-players are the singletons $\{1\},\ldots,\{T\}$ and the family consists of~the single root gate.
+For any non-bottom call (height $\ge 2$) on~$q$ call-players, set
+\[k_q=\left\lfloor\frac{\log q}{2\kappa vM}\right\rfloor,\qquad p_0=2^{k_q},\qquad p=p_0^r,\qquad u=2^{\lfloor k_q/J\rfloor},\qquad d_q=\left\lceil\frac{32\ell w}{\log q}\right\rceil.\]
+Each child call has $p$ call-players.
+The miss multiplicity bound is~$(Jv)^i$ at~distance~$i$ from the root, and $Dd_q$ in~each projected list call.
+
+\paragraph{Recursive specification of~a~call of~height $\ge 2$.}
+\begin{enumerate}[label=(\alph*),nosep]
+\item \emph{Fields, rows, and player labels.}
+Let $K=\F_2[X]/(\pi_K)$ be~the field of~order~$p_0$ given by~the first irreducible binary polynomial~$\pi_K$ of~degree~$k_q$, and let $E=K[\xi]/(\pi_E)$ be~the degree-$r$ extension given by~the first monic irreducible polynomial~$\pi_E\in K[\xi]$ of~degree~$r$, with $K$-basis $\lambda_j=\xi^{j-1}$ for $j\in[r]$.
+Let $\mathcal{Z}\subseteq K$ consist of~the first~$J$ elements of~$K$, and let $\mathcal{B}\subseteq K[X,Y,Z]$ be~the set of~polynomials of~individual degrees strictly below $d_q,v,M$.
+Gate number $g'=0,1,\ldots$ in~the family receives the row label $\tau\in\mathcal{B}^\kappa$ given by~its base-$|\mathcal{B}|$ digits.
+The first $p_0^{1+\kappa vM}$ call-players are labelled in~order by~tuples $(c,f_1,\ldots,f_\kappa)$ with $c\in K$ and $f_i\in K[Y,Z]$ of~degrees $\deg_Y f_i<v$ and $\deg_Z f_i<M$.
+\item \emph{Matching shift and slot packing.}
+Let $G(z,\alpha)$ be~the matching shift polynomial constructed in~\Cref{sec:fc-aux} at~$\kappa=rD+\rho$, written as~a~list of~monomials $\alpha^I\prod_{A\in\mathcal{M}}z_A$ where $\mathcal{M}$ is~a~matching of~$D$ disjoint $r$-subsets of~$[\kappa]$ and $I=[\kappa]\setminus\bigcup\mathcal{M}$.
+The \emph{slots} are the $r$-subsets~$A\subseteq[\kappa]$ occurring in~$G$.
+For a~slot $A=\{i_1<\cdots<i_r\}$ and any tuple~$s$ indexed by~$A$ (or~by~$[\kappa]$, after restriction to~$A$), write $H_A(s)=\sum_{j=1}^r\lambda_j s_{i_j}$.
+\item \emph{Child calls.}
+For a~slot~$A$, a~restriction $s\in\mathcal{B}^A$, and an~element $b\in E$, define the team $U_b(A,s)$ to~consist of~all labelled call-players $(c,f_1,\ldots,f_\kappa)$ for which there exists $\beta\in\mathcal{Z}$ such that the univariate polynomial $A_Y(Y)=H_A(f)(Y,\beta)-H_A(s)(c,Y,\beta)\in E[Y]$ is~nonzero and satisfies $A_Y(b)=0$.
+For every pair $(A,s)$ attained as $(A,\tau'|_A)$ by~some assigned row~$\tau'$, in~canonical order, make one child call of~height one less, with call-players $U_b(A,s)$ ($b\in E$, in~order) and family consisting of~all child gates of~rows~$\tau'$ with $\tau'|_A=s$ (in~order of~first occurrence).
+Write $\sigma_{A,b}(\tau',j)$ for the returned share of~the $j$-th child of~$\tau'$ at~call-player $U_b(A,\tau'|_A)$.
+\item \emph{Left sums.}
+For every monomial $\alpha^I\prod_{A\in\mathcal{M}}z_A$ of~$G$, every tuple $(b_A)_{A\in\mathcal{M}}\in E^{\mathcal{M}}$, every key $(\tau'|_I,(H_A(\tau')(X,b_A,Z))_{A\in\mathcal{M}})$ attained by~an~assigned row, every $j\in[m]$, and every call-player~$c$, the representative of~$c$ sends one bit: the XOR of~$\prod_{A\in\mathcal{M}}\sigma_{A,b_A}(\tau',j)$ over all assigned source rows~$\tau'$ with this key whose product is~assigned to~$c$.
+Here the product of~$\tau'$ is~assigned to~the labelled call-player whose first coordinate is~the first element $c_0\in K$, whose polynomials are $f_i=\tau'_i(c_0,Y,Z)$ for $i\notin\bigcup\mathcal{M}$, and whose polynomials on~each slot $A\in\mathcal{M}$ are obtained by~unpacking $H_A(\tau')(c_0,Y,Z)+(Y-b_A)$ in~the $K$-basis $(\lambda_1,\ldots,\lambda_r)$.
+Since $v\ge 2$ and $Y-b_A$ is~nonzero after every specialization of~$Z$, this player belongs to~$U_{b_A}(A,\tau'|_A)$ for every $A\in\mathcal{M}$.
+\item \emph{Right products.}
+Call a~tuple $(\tau,j,\tau',\mathcal{M},(b_A)_{A\in\mathcal{M}})$ \emph{kept} if~$\tau|_I=\tau'|_I$ and, for every $A\in\mathcal{M}$, both $\tau|_A\ne\tau'|_A$ and $H_A(\tau)(X,b_A,Z)=H_A(\tau')(X,b_A,Z)$ in~$E[X,Z]$.
+Treat each kept tuple's product occurrence $\omega=\prod_{A\in\mathcal{M}}\sigma_{A,b_A}(\tau',j)$ as~a~distinct formal variable.
+Assign~$\omega$ to~the first $\beta\in\mathcal{Z}$ such that $(H_A(\tau)-H_A(\tau'))(X,Y,\beta)\ne 0$ for every $A\in\mathcal{M}$ (such a~$\beta$ exists because injectivity of~$H_A$ over~$K$ leaves at~most $M-1$ bad values per slot and $J>D(M-1)$).
+Let $X_\beta(\tau)$ be~the length-$m$ list whose $j$-th entry is~the formal XOR of~all kept occurrences for $(\tau,j)$ assigned to~$\beta$.
+There is~no~constant term because every monomial of~$G$ has $D\ge 1$ slots.
+\item \emph{Projected list calls.}
+Define the map $\theta\colon K\to[u]^{\mathcal{Z}}$ by~reading the first $J\log u$ bits of~the bit string of~$c\in K$ and splitting them into~$J$ blocks of~$\log u$ bits; this is~surjective since $J\log u\le k_q$.
+For each $\beta\in\mathcal{Z}$ and each projected row $s_{\mathrm{proj}}=(\tau_i(X,Y,\beta))_{i=1}^\kappa$ attained by~an~assigned row, define the teams $V_l(\beta,s_{\mathrm{proj}})$ ($l\in[u]$) to~consist of~all labelled call-players $(c,f_1,\ldots,f_\kappa)$ with $\theta(c)_\beta=l$ and $f_i(Y,\beta)=(s_{\mathrm{proj}})_i(c,Y)$ for all $i\in[\kappa]$.
+Make one list call (specified below) for each $(\beta,s_{\mathrm{proj}})$, with list-players $V_1,\ldots,V_u$, lists $X_\beta(\tau)$ for all assigned~$\tau$ projecting to~$s_{\mathrm{proj}}$, miss bound $\Delta=Dd_q$, and formal visibility rule: $V_l(\beta,s_{\mathrm{proj}})$ \emph{formally sees}~$\omega=\prod_{A\in\mathcal{M}}\sigma_{A,b_A}(\tau',j)$ if~$V_l(\beta,s_{\mathrm{proj}})\subseteq U_{b_A}(A,\tau'|_A)$ for every $A\in\mathcal{M}$.
+\item \emph{Shares.}
+Let $K(\tau)\in\bits^m$ have $j$-th bit equal to~the XOR of~all bits sent in~(d) for entry~$j$ and the keys of~$\tau$.
+Each list call supplies local bits $\widetilde{h}_{\beta,l,y}(\tau)$ computed by~$V_l(\beta,s_\beta(\tau))$ (where $s_\beta(\tau)=(\tau_i(X,Y,\beta))_{i=1}^\kappa$) such that $[X_\beta(\tau)=y]=\sum_{l=1}^u\widetilde{h}_{\beta,l,y}(\tau)\pmod 2$ on~a~correct transcript.
+For a~labelled call-player $c=(c_0,f_1,\ldots,f_\kappa)$ such that $c_0$ is~the least element in~its $\theta$-fibre and $f_i=\tau_i(c_0,Y,Z)$ for all $i\in[\kappa]$, define its share by
+\begin{equation}
+\label{eq:share-def}
+\sigma(\tau,c)=\sum_{(y_\beta)_{\beta\in\mathcal{Z}}\in(\bits^m)^{\mathcal{Z}}}G_\tau\left(K(\tau)+\sum_{\beta\in\mathcal{Z}}y_\beta\right)\prod_{\beta\in\mathcal{Z}}\widetilde{h}_{\beta,\theta(c_0)_\beta,y_\beta}(\tau)\pmod 2,
+\end{equation}
+where $G_\tau\colon\bits^m\to\bits$ is~the truth table of~the gate with row~$\tau$.
+All other shares are~$0$.
+Note that this call-player belongs to~$V_{\theta(c_0)_\beta}(\beta,s_\beta(\tau))$ for every $\beta\in\mathcal{Z}$.
+\end{enumerate}
+
+\paragraph{Height-one calls and static transcript order.}
+A~call of~height~$1$ is~a~single list call whose list-players are the call-players, whose formal variables are the $n$ raw input variables with the visibility of~call-players, whose miss bound is~$\Delta=(Jv)^h$, and whose lists are the $m$-tuples of~literals and constants feeding each gate; the share of~gate~$\alpha$ at~$c$ is $\sigma(\alpha,c)=\sum_{y:G_\alpha(y)=1}\widetilde{h}_{c,y}(\alpha)\pmod 2$.
+In~any call, the transcript bits appear in~the static order: child calls, left sums, then list calls.
+The full protocol transcript~$\pi$ consists of~the root call's bits, followed by~zero bits sent by~original player~$1$ up~to~position $\lfloor n/T^{16}\rfloor$, followed by~the $T$ root shares $\sigma(\mathrm{root},\{1\}),\ldots,\sigma(\mathrm{root},\{T\})$.
+Thus $\pi$ has fixed length~$P_{\mathrm{c}}$, its public answer is~the XOR of~its last~$T$ bits, and every bit depends solely on~its sender's visible variables and on~strictly earlier transcript bits.
+
+\paragraph{Fixed schedule for a~list call.}
+An~instance of~a~list call consists of~$Q$ list-players, formal variables with a~visibility relation, a~miss bound $\Delta$ with $\log(\Delta+1)\le\ell^{2/3}R$, and at~most~$2^{2\ell w_*}$ lists of~at~most~$m$ affine forms in~the formal variables.
+Set
+\[U=2^{\lceil\ell^{2/3}R^2\rceil},\qquad n_0=2^{\lfloor(\log Q)/2\rfloor},\qquad H_{\mathrm{m}}=\left\lceil\frac{2\ell w_*}{\log n_0}\right\rceil,\qquad r_0=\left\lceil\frac{16\ell w_*}{\log Q}\right\rceil,\]
+\[j=\lceil\log(r_0+1)\rceil,\qquad D_*=(1+2j)^{H_{\mathrm{m}}},\qquad S_*=D_*\Delta,\]
+and let $k_{\mathrm{ref}}\le U$ and the bilinear maps $(\mathcal{B},\mathcal{B}')$ be~those produced in~\Cref{sec:fc-aux}.
+Each initial team has $b_{\mathrm{t}}=k_{\mathrm{ref}}^j$ list-players.
+Index the input lists by~$[n_0]^{H_{\mathrm{m}}}$, padding unused grid entries by~zero lists.
+Crucially, define the padded list lengths in~advance, independent of~$k_{\mathrm{ref}}$: at~merge $\mu\in[H_{\mathrm{m}}]$, the starting padded length is~$\lambda_0=mU^{5j(\mu-1)}$, and at~recursion depth $p\in\{0,\ldots,j-1\}$ within merge~$\mu$, the current padded length is~$\lambda_p=\lambda_0U^{3p}$.
+Each merge $\mu=1,\ldots,H_{\mathrm{m}}$ operates in~two stages:
+\begin{enumerate}[nosep]
+\item \emph{Global filtering across all suffixes.}
+Let $N_{\mathrm{list}}\le 2^{3\ell w_*}$ be~the total number of~input lists across all suffixes $(a_{\mu+1},\ldots,a_{H_{\mathrm{m}}})$ at~merge~$\mu$.
+Using the deterministic team assignment of~\Cref{sec:fc-aux}, assign each list index~$i\in[N_{\mathrm{list}}]$ a~team of~$b_{\mathrm{t}}$ list-players, disjoint within every fixed suffix.
+Let $v_1,\ldots,v_{N_{\mathrm{list}}}\in\F_2^I$ be~the greedy interpolation vectors of~\Cref{sec:fc-aux}, with $I=1+\lceil(S_*+1)\log(N_{\mathrm{list}}+1)\rceil$.
+For each monomial~$\mu'$ and entry position, let $w_{\mu'}\in\F_2^I$ be~the first solution to~$v_i\cdot w_{\mu'}=c_i$ over all indices $i$ where at~least~$r_0$ members of~team~$i$ miss~$\mu'$ (here $c_i$ is~the coefficient of~$\mu'$ in~list~$i$).
+Publish the correction list $E_\mu=\sum_{\mu'}w_{\mu'}\mu'$ (of~length $I\lambda_0$) by~assigning each monomial to~the first list-player that formally sees~it and sending partial XORs.
+Replace each list~$\Gamma_i$ by~the filtered list $\Gamma_i'=\Gamma_i+v_i\cdot E_\mu$.
+\item \emph{Subteam recursion within each suffix.}
+At~depth $p\in\{0,\ldots,j-1\}$, split each current team into~$k_{\mathrm{ref}}$ consecutive equal subteams, with miss bound $s_p=\lfloor r_0/2^p\rfloor$.
+For $l\in[k_{\mathrm{ref}}]$, let $Z_l$ collect, entrywise, the monomials of~the current list missed by~strictly more than $s_p/2$ members of~subteam~$l$ and not collected for a~smaller index.
+Apply interpolation across the $n_0$ disjoint current teams at~this recursion location using the greedy vectors of~\Cref{sec:fc-aux} (matching at~every team with a~miss, with first-solution tie-breaking) to~split each list into its common part~$\circ$ and locally visible remainder~$\bullet$.
+Form, in~order,
+\[y_l=Z_l^\circ,\qquad x=\Gamma+\sum_{l=1}^{k_{\mathrm{ref}}}y_l,\qquad u=\mathcal{B}(x,y)^\bullet,\qquad u_l=\mathcal{B}'(y_l,(x,u))^\bullet,\]
+and pass $(x,u,u_*,y_{-l})$, padded to~length~$\lambda_p U^3$, to~subteam~$l$.
+Concatenate the common coefficient lists over all locations of~the suffix and pad to~length~$\lambda_0 U^{5j}$ to~form the input list of~that suffix for merge~$\mu+1$.
+\end{enumerate}
+
+After merge~$H_{\mathrm{m}}$, the final common list~$\Psi$ has length at~most~$mU^{5H_{\mathrm{m}}j}$; assign each of~its monomials to~the first list-player that formally sees it (which exists since $S_*<Q$) and publish partial XORs.
+Including all global filtering lists~$E_\mu$, the list call sends at~most $Q(H_{\mathrm{m}}U+1)mU^{5H_{\mathrm{m}}j}$ bits.
+
+\paragraph{Transcript-indexed local functions.}
+For each padded length~$\lambda$ that occurs, Gaussian elimination (\Cref{sec:fc-aux}) yields a~linear map~$\Phi_\lambda$ sending the truth table of~a~function $f(x,y)$ to~truth tables $g,g_1,\ldots,g_{k_{\mathrm{ref}}}$ satisfying the referee identity
+\begin{equation}
+\label{eq:referee-fn}
+f(x,y)=g\left(y,\,w+\mathcal{B}(x,y),\,\left(w_l+\mathcal{B}'(y_l,(x,w))\right)_{l=1}^{k_{\mathrm{ref}}}\right)+\sum_{l=1}^{k_{\mathrm{ref}}}g_l(x,w,w_*,y_{-l})
+\end{equation}
+for all formal values of~$x,y,w,w_*$.
+Starting from $f_0=[\,\cdot=y^0\,]$ on~the requested list with grid index $(a_1,\ldots,a_{H_{\mathrm{m}}})$, apply~$\Phi_\lambda$ recursively at~each location to~$(x,y)\mapsto f(x+\sum_l y_l)$, pass~$g_l$ to~subteam~$l$, and keep $C\mapsto g(A_j C)$ on~the common coefficient list~$C$ (where $A_j$ pairs entries with~$v_j$).
+At~depth~$j$, each subteam is~a~single list-player holding a~terminal list, and the function passed to~it~is~its \emph{local function} for merge~$\mu$.
+Because global filtering adds the public correction $\delta_\mu=v_{i_\mu}\cdot E_\mu$ (where $i_\mu$ is~the global index of~$(a_\mu,\ldots,a_{H_{\mathrm{m}}})$ at~merge~$\mu$), replacing~$\Gamma_{i_\mu}$ by~$\Gamma'_{i_\mu}=\Gamma_{i_\mu}+\delta_\mu$ translates the argument of~the function at~merge~$\mu$ by~$\delta_\mu$.
+Consequently, the local functions depend on~the public correction bits along the requested path: on~a~transcript~$\pi$, each list-player~$l$ evaluates
+\begin{equation}
+\label{eq:local-h}
+\begin{aligned}
+\widetilde{h}_{l,y^0} &= \sum_{\substack{\mu\in[H_{\mathrm{m}}]\\ l\text{ in team of }i_\mu}}\left(\text{local function of }l\text{ for merge }\mu\text{ indexed by }\delta_1,\ldots,\delta_\mu\right)(\text{terminal list}) \\
+&\quad + [l=1]\cdot f_{H_{\mathrm{m}}}(\psi)
+\end{aligned}
+\end{equation}
+modulo~$2$, where $\psi$ is~the value of~$\Psi$ read from~$\pi$ and the sum ranges over those merges~$\mu$ at~which~$l$ belongs to~the (reassigned) team of~$i_\mu$.
+Every correction bit~$E_\mu$ precedes every share that reads~it in~transcript order.
+
+\subsection{Explicit Construction of~Auxiliary Objects and Uniform Referee Maps}
+\label{sec:fc-aux}
+
+We~now explain how $\mathcal{E}'$ and $\mathcal{E}''$ construct every auxiliary object deterministically for a~selected pair $(h,t)$, where $Q\le q\le T\le 2^{\ell/(32P)}$.
+
+\paragraph{Fields, teams, and polynomial arithmetic.}
+The first irreducible polynomial of~degree~$k_q$ over~$\F_2$ and the first monic irreducible polynomial of~degree~$r$ over~$K$ are found by~exhaustive trial division in~time $\poly(p)\le\poly(T)$.
+All teams $U_b(A,s)$ and $V_l(\beta,s_{\mathrm{proj}})$, keys, surjection~$\theta$, and packings~$H_A$ are computed directly by~polynomial arithmetic over~$K$ and~$E$ in~time polynomial in~$T$ and the number of~rows.
+
+\paragraph{Matching shift polynomial.}
+By~\Cref{prop:matching-shift}, the binary coefficients $(c_{\mathcal{M}})_{\mathcal{M}\in\mathfrak{M}}$ of~$G$ satisfy the explicit linear system~\eqref{eq:matching-linear} over~$\F_2$, which is~solvable because $D$ is~a~power of~two and $\rho=D-1$.
+The number of~matchings is~at~most $\kappa^{rD}=2^{O(rD\log\kappa)}$, and the number of~submatching constraints is~at~most $2^{\kappa+rD\log\kappa}$.
+Since $r,D=O(R^2)$, Gaussian elimination with first-solution tie-breaking computes~$G$ in~time $2^{O(rD\log\kappa+\kappa)}=2^{O(R^4)}\le T^{1/2}$.
+
+\paragraph{Filtering assignment by~conditional expectations.}
+In~stage~1 of~merge~$\mu$, we~need an~assignment of~$b_{\mathrm{t}}$-element teams to~the $N_{\mathrm{list}}\le 2^{3\ell w_*}$ input lists (disjoint within each suffix) such that no~set of~at~most~$S_*$ list-players meets at~least~$r_0$ members of~each team for~$S_*$ distinct list indices.
+As~shown in~\Cref{prop:nof-protocols}(i), independent uniform ordered samples of~distinct list-players (one per suffix) fail with probability at~most~$Q^{-S_*}<1$.
+To~derandomize this step, define a~\emph{place event} to~consist of~a~set of~at~most~$S_*$ list-players, a~set of~$S_*$ distinct list indices, and $r_0$ designated positions inside each of~those $S_*$ teams that the samples must fill from the player set.
+Failure is~contained in~the union of~all place events, of~which there are at~most $Q^{2S_*}N_{\mathrm{list}}^{S_*}b_{\mathrm{t}}^{r_0 S_*}$, and the proof of~\Cref{prop:nof-protocols}(i) bounds the sum of~their probabilities by~$Q^{-S_*}<1$ under $S_* b_{\mathrm{t}}\le\sqrt{Q}$ and $r_0\ge 2\log N_{\mathrm{list}}/\log Q + 6$.
+Given any prefix of~the ordered samples, the conditional probability of~each place event is~an~explicit product over suffixes of~falling-factorial ratios (exact rational arithmetic).
+The machine fixes the samples one player at~a~time, at~each step choosing the first available list-player that minimizes the sum of~conditional probabilities of~all place events.
+Since the minimum never exceeds the conditional expectation, the sum stays strictly below~$1$ throughout; at~the end every event has probability $0$ or~$1$, hence~$0$.
+(If~at~some small~$n$ the initial sum is~at~least~$1$, the procedure still outputs an~assignment and check~(K2) triggers the fallback.)
+Because $\log S_*\le 2\ell^{2/3}R$, $\log N_{\mathrm{list}}\le 3\ell R$, and $r_0\log b_{\mathrm{t}}=O(\ell R)$, the logarithm of~the number of~place events is~$O(S_*\ell R)$, so~derandomizing all list calls and merges takes time at~most~$2^{2^{3\ell^{2/3}R}}$.
+
+\paragraph{Greedy interpolation vectors.}
+For $A'$ indices (either all $N_{\mathrm{list}}$ lists in~stage~1 or~the $n_0$ current teams in~stage~2) and length $I=1+\lceil(S_*+1)\log(A'+1)\rceil$, define $v_1,\ldots,v_{A'}\in\F_2^I$ greedily by~letting $v_a$ be~the first vector in~$\F_2^I$ that is~not a~sum over~$\F_2$ of~at~most~$S_*$ of~the earlier vectors $v_1,\ldots,v_{a-1}$ (with the empty sum equal to~$0$).
+Such a~vector always exists because $\sum_{i=0}^{S_*}\binom{A'-1}{i}\le (A')^{S_*}<2^{I-1}$, and any $S_*+1$ distinct vectors are linearly independent over~$\F_2$ (otherwise the highest-indexed vector in~a~minimal linear dependence would be~a~sum of~at~most~$S_*$ earlier ones).
+The total construction time is~at~most $(A')^{2(S_*+1)}\poly(I)\le 2^{2^{3\ell^{2/3}R}}$.
+Each interpolation coefficient vector is~computed by~Gaussian elimination on~at~most~$S_*$ equations with first-solution tie-breaking.
+
+\paragraph{Bilinear referee maps: explicit construction (Lemma~M).}
+For machine~$\mathcal{E}'$, we~write down the explicit bilinear maps $\mathsf{B}_{\ell'}$ of~\Cref{prop:referee} at~the uniform scale $\ell_1=4\ell$.
+The following lemma discharges all size and inclusion requirements from~\Cref{prop:referee}.
+
+\begin{lemma}[Uniform explicit referee maps]
+\label{lem:explicit-referee}
+Put $U=2^{\lceil\ell^{2/3}R^2\rceil}$ and $\ell_1=4\ell$.
+For each integer $8\le\ell'\le\ell_1$, let $m_1(\ell')$ and $\varrho_{\ell'}$ be~as~in~\Cref{prop:referee}, and set
+\[\varrho=\max_{8\le\ell'\le\ell_1}\varrho_{\ell'},\qquad \delta=\max_{8\le\ell'\le\ell_1}\frac{4^8 m_1(\ell')\varrho_{\ell'}}{4^{\ell'}},\qquad g_{\mathrm{ref}}=32\varrho,\qquad k_{\mathrm{ref}}=18 g_{\mathrm{ref}}^2(\ell_1+1)^2.\]
+For each integer $1\le\lambda\le 2^{2\ell}$, let $M=\mathsf{B}_{\ell'}$ for the least $\ell'\ge 8$ with $4^{\ell'}\ge k_{\mathrm{ref}}\lambda$, and let $M'=\mathsf{B}_{\ell''}$ for the least $\ell''\ge 8$ with $4^{\ell''}\ge\lambda+|M|$ (where $|M|$ is~the unpadded output count of~$M$).
+Then for all sufficiently large~$n$ and every $1\le\lambda\le 2^{2\ell}$:
+\begin{enumerate}[label=(\roman*),nosep]
+\item $k_{\mathrm{ref}}\le U$, $\ell',\ell''\le\ell_1$, and $|M|,|M'|\le\lambda U$;
+\item after padding~$M$ and~$M'$ with identically zero outputs to~length exactly~$\lambda U$ (with $M'$ reading only the first $|M|$ coordinates of~$w$), the pair $(M,M')$ satisfies the referee inclusion~\eqref{eq:referee-incl};
+\item the coefficient arrays of~$M$ and~$M'$ can be~computed deterministically in~time $\poly(\lambda U)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For every $8\le\ell'\le 4\ell$, the definitions in~\Cref{prop:referee} give $b_0=\lceil(\ell')^{1/3}\rceil=O(\ell^{1/3})$, $q_0=\lceil 2\ell'/b_0\rceil=O(\ell^{2/3})$, $q_1=\lceil\log q_0\rceil=O(R)$, and $b'=b_0+q_1=O(\ell^{1/3})$.
+Hence $\log\varrho_{\ell'}=130 b_0(b'+1)(q_1+1)=O(\ell^{2/3}R)$.
+Likewise,
+\[\log\frac{m_1(\ell')}{4^{\ell'}}=(b_0+q_1)\left\lceil\frac{2\ell'}{b_0}\right\rceil-2\ell'\le b_0+q_1\left(\frac{2\ell'}{b_0}+1\right)=O(\ell^{2/3}R),\]
+so~$\log\varrho$ and $\log\delta$ are both $O(\ell^{2/3}R)$.
+It~follows that $\log k_{\mathrm{ref}}=O(\ell^{2/3}R)$ and $\log(2\delta^2 k_{\mathrm{ref}})=O(\ell^{2/3}R)\le\ell^{2/3}R^2\le\log U$ for all sufficiently large~$n$, giving $k_{\mathrm{ref}}\le U$ and $2\delta^2 k_{\mathrm{ref}}\le U$.
+
+Now fix $1\le\lambda\le 2^{2\ell}$.
+By~minimality of~$\ell'$, we~have $4^{\ell'-1}<k_{\mathrm{ref}}\lambda$ (or $\ell'=8$), so~$4^{\ell'}\le 4^8 k_{\mathrm{ref}}\lambda$ and hence the unpadded output count satisfies
+\[|M|\le m_1(\ell')\varrho_{\ell'}\le \frac{\delta}{4^8}4^{\ell'}\le \delta k_{\mathrm{ref}}\lambda\le \lambda U.\]
+In~particular, $k_{\mathrm{ref}}\lambda\le U\lambda\le 2^{2\ell+\lceil\ell^{2/3}R^2\rceil}<2^{3\ell}<2^{\ell_1+1}$ and
+\[\lambda+|M|\le(1+\delta k_{\mathrm{ref}})\lambda\le 2\delta k_{\mathrm{ref}}\lambda\le U\lambda<2^{3\ell}<2^{\ell_1+1}.\]
+Since $4^{\ell_1}=2^{8\ell}>2^{3\ell}$, both $\ell'$ and $\ell''$ lie in~$[8,\ell_1]$, and similarly
+\[|M'|\le m_1(\ell'')\varrho_{\ell''}\le \delta(\lambda+|M|)\le 2\delta^2 k_{\mathrm{ref}}\lambda\le\lambda U,\]
+proving~(i).
+
+For~(ii), \Cref{prop:referee}(i) states that $\mathsf{B}_{\ell'}$ and $\mathsf{B}_{\ell''}$ are $(g_{\mathrm{ref}},0)$-exposing because $g_{\mathrm{ref}}=32\varrho\ge 32\max(\varrho_{\ell'},\varrho_{\ell''})$.
+Both input dimension tests $k_{\mathrm{ref}}\lambda<2^{\ell_1+1}$ and $\lambda+|M|<2^{\ell_1+1}$ hold, and $k_{\mathrm{ref}}=18g_{\mathrm{ref}}^2(\ell_1+1)^2$.
+Applying \Cref{prop:referee}(ii) yields the referee inclusion~\eqref{eq:referee-incl} for the unpadded maps $(M,M')$.
+Appending zero outputs to~$M$ and~$M'$ up~to~length~$\lambda U$ (while $M'$ continues to~read only the first~$|M|$ coordinates of~$w$, the padded coordinates being zero) preserves~\eqref{eq:referee-incl} by~\Cref{prop:referee}(ii).
+
+For~(iii), by~the monomial formula for $E_{j,T}$ in~\Cref{prop:referee}, for each tuple $(T_0,\ldots,T_{b_0-1})$ of~subsets of~$[q_0]$ of~size at~most~$h_0$ and each pair of~basis indices $(\mathsf{a},\mathsf{a}')\in I\times J$, the product $x_{\mathsf{a}}y_{\mathsf{a}'}$ contributes to~at~most one output coordinate, whose index is~found by~$b_0$ bit-tests and subtractions followed by~one addition.
+Enumerating all tuples and basis pairs writes both coefficient arrays in~time $\poly(\lambda U)$.
+\end{proof}
+
+\paragraph{Bilinear referee maps: exhaustive search (for $\mathcal{E}''$).}
+Machine~$\mathcal{E}''$ avoids \Cref{prop:referee}(i)--(ii) entirely and relies only on~the existence statement \Cref{prop:referee}(iii).
+It~enumerates $k_{\mathrm{ref}}=1,\ldots,U$; for each $k_{\mathrm{ref}}$ and each padded length $\lambda\le 2^{2\ell}$ that occurs in~the schedule, it~enumerates all pairs of~bilinear maps $(\mathcal{B},\mathcal{B}')$ with exactly~$\lambda U$ outputs each and tests the referee inclusion~\eqref{eq:referee-incl} by~Gaussian elimination as~described next.
+It~keeps the first~$k_{\mathrm{ref}}$ for which every occurring length has a~valid pair, and the first valid pair per length.
+Since padded lengths are defined independently of~$k_{\mathrm{ref}}$ and \Cref{prop:referee}(iii) guarantees a~common $k_{\mathrm{ref}}\le U$ with maps of~at~most~$\lambda U$ outputs (which can be~zero-padded to~$\lambda U$), the search succeeds for all large~$n$.
+Because $k_{\mathrm{ref}}$ determines $b_{\mathrm{t}}=k_{\mathrm{ref}}^j$, machine~$\mathcal{E}''$ runs this search before constructing the filtering assignment.
+A~pair of~bilinear maps has at~most $\lambda(k_{\mathrm{ref}}\lambda)(\lambda U)+\lambda(\lambda+\lambda U)(\lambda U)\le 4\lambda^3U^3$ coefficient bits, so~the search tests at~most~$2^{4\lambda^3U^3}$ candidates per length.
+
+\paragraph{Solving the referee inclusion.}
+For any length~$\lambda$ and candidate maps $(\mathcal{B},\mathcal{B}')$ with at~most~$\lambda U$ outputs each, the formal bit strings $x,y,w,w_*$ have combined length
+\[T_\lambda\le \lambda(1+k_{\mathrm{ref}})(1+U)\le 4\lambda U^2.\]
+Form the binary matrix with one row per assignment in~$\bits^{T_\lambda}$ and, for each of~the $k_{\mathrm{ref}}+1$ lists on~the right-hand side of~\eqref{eq:referee-incl}, one column per possible value of~that list (its indicator vector).
+By~Gaussian elimination over~$\F_2$ with fixed pivoting, test whether the indicator of~every value of~$(x,y)$ lies in~the column span and record the coefficients; if~every indicator is~in~the span, extending by~linearity defines~$\Phi_\lambda$ satisfying~\eqref{eq:referee-fn}.
+The matrix has $2^{T_\lambda}$ rows and at~most~$(k_{\mathrm{ref}}+1)2^{T_\lambda}$ columns, so~each test and linear map takes time $2^{O(\lambda U^2)}$.
+
+\subsection{Compilation, Local Verification, Checks, and Uniqueness}
+\label{sec:fc-checks}
+
+Fix a~constant $c_1>0$ large enough that $\Lambda_\ell=c_1\ell/R^2$ dominates the $O(\ell/R^2)$ terms in~\Cref{prop:nof-protocols}(i) as~well as $\log(U^{O(1)})$.
+We~first bound the sizes of~all compiled structures for selected $(h,t)$ and large~$n$:
+\begin{itemize}[nosep]
+\item \emph{Calls and rows.}
+By~\Cref{prop:nof-protocols}(i), there are at~most $h\,2^{h\ell/(128R)}\le 2^\ell$ calls, each with at~most $2^{\ell w}m^h\le 2^{2\ell w}$ rows.
+\item \emph{Formal variables and monomials.}
+Each list call has at~most~$2^{6\ell w}$ formal variables.
+Since $H_{\mathrm{m}}\le 7\ell^{1/3}/R^8$ and $j\le 2R$, every polynomial degree is~at~most $D_*=(1+2j)^{H_{\mathrm{m}}}$ with $\log D_*=O(H_{\mathrm{m}}R)=o(\ell^{1/3})$, so~every polynomial has at~most $2^{2^{\ell^{1/3}}}$ monomials.
+\item \emph{List lengths.}
+Since $H_{\mathrm{m}}j\log U=O(\ell/R^5)$ and $I\le U$, every list occurring in~any list call (including the correction lists~$E_\mu$) has length at~most
+\[\lambda_{\max}=mU^{5H_{\mathrm{m}}j+2}\le m\,2^{\Lambda_\ell}.\]
+\end{itemize}
+
+\paragraph{Compilation.}
+Before reading any input assignment or~candidate transcript, the machine computes all structures of~\Cref{sec:fc-schedule,sec:fc-aux}: every list as~sorted monomials, the sender assignment for every published monomial, every transcript bit position, every linear map~$\Phi_\lambda$, and the truth tables of~all local functions in~\eqref{eq:local-h}, indexed simultaneously by~the requested list value ($m$ bits) and by~the public correction values $(\delta_1,\ldots,\delta_\mu)$ along the path (at~most $H_{\mathrm{m}}\lambda_{\max}$ bits).
+For machine~$\mathcal{E}''$, the total compilation time is~at~most
+\[2^{O(\lambda_{\max}^3 U^3)}\cdot 2^{O(\ell)}+2^{O(H_{\mathrm{m}}\lambda_{\max}U^2)}2^{O(\ell w)}+2^{2^{3\ell^{2/3}R}}+2^{2^{\ell^{1/3}}}+\poly(T)2^{O(R^4)}\le 2^{m^3 2^{4\Lambda_\ell}}.\]
+For machine~$\mathcal{E}'$, the exhaustive-search term $2^{O(\lambda_{\max}^3U^3)}$ disappears (since \Cref{lem:explicit-referee}(iii) builds the maps in~time $\poly(\lambda_{\max}U)$); because $2^{3\ell^{2/3}R}\le m$ and $2^{O(H_{\mathrm{m}}\lambda_{\max}U^2)}\le 2^{m 2^{2\Lambda_\ell}}$, the compilation time is~at~most~$2^{m\cdot 2^{2\Lambda_\ell}}$.
+
+\paragraph{Local test.}
+Given an~original player $i\in[T]$, an~assignment to~all variables outside~$X_i$, and a~candidate transcript $\pi\in\bits^{P_{\mathrm{c}}}$, the local verifier $Y_i(x_{-i},y,z',\pi)$ processes the calls in~transcript order.
+For each call and each call-player~$c\ni i$, it~evaluates the terminal lists of~list-players containing~$i$, reads the public corrections~$\delta_\mu$ and final values~$\psi$ from~$\pi$, looks~up the compiled local tables to~form~\eqref{eq:local-h}, and computes every share~$\sigma(\alpha,c)$ (summing over~$2^{mJ}$ tuples in~\eqref{eq:share-def} above height~$1$).
+It~recomputes every bit of~$\Pi$ whose sender is~original player~$i$ and compares it~with~$\pi$; player~$1$ also verifies the zero-padding bits and that the XOR of~the last~$T$ bits of~$\pi$ equals~$1$.
+The verifier outputs~$1$ if~all checks succeed and~$0$ otherwise.
+Because every team containing~$i$ only inspects variables seen by~all its members, $Y_i$ reads only variables outside~$X_i$.
+Combining compilation and evaluation (including the $2^{O(mJ)}$ sum in~\eqref{eq:share-def} and polynomial overhead on~a~fixed number of~tapes), the local-test time~$T_{\mathrm{loc}}$ satisfies
+\begin{equation}
+\label{eq:tloc}
+T_{\mathrm{loc}}\le 2^{m\cdot 2^{3\Lambda_\ell}}\quad(\text{for }\mathcal{E}'),\qquad T_{\mathrm{loc}}\le 2^{m^3 2^{5\Lambda_\ell}}\quad(\text{for }\mathcal{E}'').
+\end{equation}
+
+\paragraph{Run-time checks and fallback.}
+To~guarantee exactness for every~$n\ge 1$ without depending on~non-explicit thresholds, the machine performs the following checks during compilation:
+\begin{itemize}[nosep]
+\item \emph{(K1) Numerical:} in~every non-bottom call, $p_0\ge J$, $u\ge 2$, $u^J\le p_0$, $p_0^{1+\kappa vM}\le q$, and $|\mathcal{B}|^\kappa$ is~at~least the family size; in~every list call, $n_0 b_{\mathrm{t}}\le Q$, $I\le U$, $S_*<Q$, the number of~lists is~at~most~$n_0^{H_{\mathrm{m}}}$, and every unpadded list length stays within its padded cap.
+\item \emph{(K2) Structural:} every used team $U_b(A,s)$ and $V_l(\beta,s_{\mathrm{proj}})$ is~nonempty; every left-product player belongs to~$U_{b_A}(A,\tau'|_A)$ for all $A\in\mathcal{M}$; the chosen $\beta\in\mathcal{Z}$ in~(e) exists; every share player in~(g) is~labelled and lies in~$V_{\theta(c_0)_\beta}(\beta,s_\beta(\tau))$ for all~$\beta$; every interpolation linear system in~stages~1 and~2 is~solvable; every published monomial (in~$E_\mu$ and~$\Psi$) is~formally seen by~its sender, every terminal-list monomial is~formally seen by~its player, and every $\bullet$-part is~formally seen throughout its team.
+\item \emph{(K3) Algebraic:} the matching shift~$G$ satisfies~\eqref{eq:matching-linear}, and the referee inclusion~\eqref{eq:referee-incl} holds for every padded length used.
+\item \emph{(K4) Length:} the root call sends at~most $\lfloor n/T^{16}\rfloor$ bits.
+\item \emph{(K5) Product:} $T\ge 2$, $s\ge 1$, $P_{\mathrm{c}}\le s$, and $2^{19}T^5(s+P_{\mathrm{c}})\le L$.
+\end{itemize}
+If~any check fails, or~if~compilation or~any local test exceeds $2^{\lfloor n/T^2\rfloor}$ steps, the machine aborts and counts by~exhaustive enumeration.
+
+\begin{lemma}[Uniqueness and exactness given the checks]
+\label{lem:uniqueness}
+If~all checks~(K1)--(K5) pass, then for every input assignment $(x,y,z')\in\bits^n$ there is~at~most one transcript $\pi\in\bits^{P_{\mathrm{c}}}$ with $\prod_{i=1}^T Y_i(x_{-i},y,z',\pi)=1$, and there is~one if~and only if~$\Phi(x,y,z')=1$.
+\end{lemma}
+
+\begin{proof}
+Fix an~assignment $(x,y,z')\in\bits^n$, and define the true transcript $\pi^*\in\bits^{P_{\mathrm{c}}}$ bit by~bit as~the sequence of~bits sent by~each bit's sender on~the actual input and the prefix of~$\pi^*$ already defined; this is~well defined because the schedule is~static and every bit depends only on~earlier bits and its sender's visible variables.
+Every verifier~$Y_i$ accepts every message check on~$\pi^*$.
+If~$\pi\ne\pi^*$, consider the first position at~which $\pi$ and $\pi^*$ differ; its sender sees an~identical prefix in~$\pi$ and~$\pi^*$, recomputes the bit of~$\pi^*$, and rejects~$\pi$.
+Thus no~$\pi\ne\pi^*$ passes all~$T$ tests.
+
+It~remains to~show that on~$\pi^*$, the shares of~every call sum modulo~$2$ to~the true values of~its gates: $\sum_c\sigma(\alpha,c)=\alpha(x,y,z')$.
+In~any list call, check~(K3) guarantees that~\eqref{eq:referee-fn} holds as~a~formal identity, so~it~holds after substituting the actual filtered lists and recursive subteam lists.
+By~check~(K2), every published monomial of~$E_\mu$ and~$\Psi$ is~evaluated by~a~seeing player, so~the public values $\delta_\mu=v_{i_\mu}\cdot E_\mu$ and~$\psi$ read from~$\pi^*$ equal the true values, and translating the function argument at~merge~$\mu$ by~$\delta_\mu$ matches the filtered list~$\Gamma'_{i_\mu}=\Gamma_{i_\mu}+\delta_\mu$.
+Inducting over recursion depths and merges shows that $[\Gamma(a)=y^0]=\sum_{l=1}^Q\widetilde{h}_{l,y^0}\pmod 2$, where each~$\widetilde{h}_{l,y^0}$ is~computed from terminal lists seen by~player~$l$ by~(K2).
+
+At~height~$1$, summing over $y$ with $G_\alpha(y)=1$ immediately yields $\sum_c\sigma(\alpha,c)=G_\alpha(\Gamma(\alpha))=\alpha(x,y,z')$.
+For a~call of~height at~least~$2$, assume by~induction that every child call's shares sum to~its child gates.
+In~particular, for each slot~$A$, source row~$\tau'$, and target row~$\tau$, putting $z_A=\sum_{b:H_A(\tau)(X,b,Z)=H_A(\tau')(X,b,Z)}\sigma_{A,b}(\tau',j)$ and $\zeta_A=z_A+x_{\tau',j}\alpha^A$ (with $\alpha_i=[\tau_i=\tau'_i]$) gives $\zeta_A=0$ when $\tau|_A=\tau'|_A$ (because the sum runs over all $b\in E$ by~step~(c)) and $\zeta_A=z_A$ otherwise.
+By~check~(K3) and \Cref{prop:matching-shift}, the matching identity yields $x_{\tau,j}+\sum_{\tau'}G(z,\alpha)=\sum_{\tau'}G(\zeta,\alpha)$ over~$\F_2$.
+By~check~(K2) and steps~(d)--(e), the left sum over~$\tau'$ is~exactly $K(\tau)_j$ and the right sum is~$\sum_{\beta\in\mathcal{Z}}X_\beta(\tau)_j$.
+Therefore,
+\begin{align*}
+G_\tau(x_\tau) &= \sum_{(y_\beta)}G_\tau\left(K(\tau)+\sum_{\beta\in\mathcal{Z}}y_\beta\right)\prod_{\beta\in\mathcal{Z}}[X_\beta(\tau)=y_\beta] \\
+&= \sum_{(l_\beta)\in[u]^{\mathcal{Z}}}\sum_{(y_\beta)}G_\tau\left(K(\tau)+\sum_{\beta\in\mathcal{Z}}y_\beta\right)\prod_{\beta\in\mathcal{Z}}\widetilde{h}_{\beta,l_\beta,y_\beta}(\tau)
+\end{align*}
+modulo~$2$.
+Because $\theta$ is~surjective (by~(K1)), each tuple $(l_\beta)\in[u]^{\mathcal{Z}}$ has a~unique least preimage~$c_0\in K$, and by~(K2) the corresponding call-player $c=(c_0,(\tau_i(c_0,Y,Z))_i)$ is~labelled and lies in~$V_{l_\beta}(\beta,s_\beta(\tau))$ for every~$\beta$.
+Hence the inner sums are precisely the shares~\eqref{eq:share-def} of~distinct call-players, and their XOR equals~$G_\tau(x_\tau)$.
+At~the root call, the $T$ root shares sum modulo~$2$ to~$\Phi(x,y,z')$, so~player~$1$'s answer check passes on~$\pi^*$ if~and only if~$\Phi(x,y,z')=1$.
+\end{proof}
+
+\begin{lemma}[The checks pass asymptotically]
+\label{lem:checks-pass}
+For all sufficiently large~$n$ and every pair $(h,t)$ selected by~\eqref{eq:selection}, all checks~(K1)--(K5) pass and the step cap $2^{\lfloor n/T^2\rfloor}$ is~inactive for both~$\mathcal{E}'$ and~$\mathcal{E}''$.
+\end{lemma}
+
+\begin{proof}
+Whenever $(h,t)$ is~selected by~\eqref{eq:selection}, the inequalities $1\le h\le w$ and $Z_*(2e)^{h-1}\le t\le\ell/\sqrt{R}$ hold.
+Checks~(K1), (K2), and~(K4) then follow directly from~\Cref{prop:nof-protocols}(i), because our fixed schedule differs from the existence proof only in~having a~smaller fan-in~$m$ (for $\mathcal{E}''$), a~searched parameter~$k_{\mathrm{ref}}\le U$ (for $\mathcal{E}''$), and a~derandomized filtering assignment, while the proof of~\Cref{prop:nof-protocols}(i) uses only $k_{\mathrm{ref}}\le U$ (for $n_0 k_{\mathrm{ref}}^j\le Q$ and $S_* b_{\mathrm{t}}\le\sqrt{Q}$), $m\le 2^\ell$, $g\le\ell-\ell/P$, and the filtering property satisfied by~our conditional-expectation output.
+In~particular, grid capacity holds deterministically since every family has at~most~$m^h\le 2^{\ell w}$ gates and $H_{\mathrm{m}}\log n_0\ge 2\ell w_*$.
+Check~(K3) holds by~\Cref{prop:matching-shift} together with \Cref{lem:explicit-referee} (for $\mathcal{E}'$) or~\Cref{prop:referee}(iii) (for $\mathcal{E}''$).
+Check~(K5) and inactivity of~the step cap $2^{\lfloor n/T^2\rfloor}$ follow from the parameter estimates in~\Cref{sec:fc-counting} below and~\eqref{eq:tloc}.
+\end{proof}
+
+\subsection{Multitape Summation and Asymptotic Size Ranges}
+\label{sec:fc-counting}
+
+We~now finish the proof of~\Cref{thm:filtered-counting}.
+
+\begin{proof}[Proof of~\Cref{thm:filtered-counting}]
+Correctness for every~$n\ge 1$ holds by~\Cref{lem:uniqueness} whenever the checks pass and trivially when the machine falls back to~exhaustive enumeration.
+Fix a~sufficiently large~$n$ and suppose the selection rule~\eqref{eq:selection} selects $(h,t)$.
+By~\Cref{lem:checks-pass}, checks~(K1)--(K5) pass and the step cap is~inactive.
+
+Let $Z\subseteq[n]$ be~any prescribed set of~$s$ variables (by~variable renaming, we~may treat~$Z$ as~the first~$s$ variables~$z'$ without changing the leaf count).
+Partition the remaining $n-s$ variables into~$T$ disjoint blocks $x_1,\ldots,x_T$ of~length $L=\lfloor(n-s)/T\rfloor$ and a~remainder~$y$ of~fewer than~$T$ variables seen by~all players.
+By~\Cref{lem:uniqueness}, over the integers,
+\[\sum_{z'\in\bits^s}\Phi(x,y,z')=\sum_{(z',\pi)\in\bits^{s+P_{\mathrm{c}}}}\prod_{i=1}^T Y_i(x_{-i},y,z',\pi).\]
+Put $b_{\mathrm{in}}=s+P_{\mathrm{c}}$.
+Since $t\ge Z_*\to\infty$ and $t\le\ell/(32P)$, we~have $T^{16}\le n$ and $T\le n/(2^{25}T^6)$ for large~$n$, so
+\[P_{\mathrm{c}}\le\frac{n}{T^{16}}+T\le\frac{n}{2^{24}T^6}\le s,\qquad b_{\mathrm{in}}\le 2s,\qquad 2^{19}T^5 b_{\mathrm{in}}\le 2^{20}T^5\frac{n}{2^{23}T^6}=\frac{n}{8T}\le L,\]
+using $L\ge (n-s)/T-1\ge n/(2T)$.
+Thus \Cref{prop:rect-product} applies for each fixed~$y$ (with modulus $2^{b_{\mathrm{in}}+2}$) and computes the table of~restricted counts over~$z'$ for all~$x$ in~multitape time $2^{TL}\poly(n)$.
+Summing over all $2^{|y|}$ values of~$y$ takes time $2^{|y|+TL}\poly(n)=2^{n-s}\poly(n)$ and outputs the entire table $(N_\Phi^Z(a))_a$; adding its entries with $(n+1)$-bit counters yields~$\#\Phi$.
+
+It~remains to~bound the time for grouping and building the $T$ factor tables~$Y_i$.
+Across all~$y$, each table~$Y_i$ has $2^{|y|+(T-1)L+s+P_{\mathrm{c}}}=2^{n-L+P_{\mathrm{c}}}$ entries, and each entry costs at~most~$T_{\mathrm{loc}}$ by~\eqref{eq:tloc}.
+For machine~$\mathcal{E}'$, since $2^\ell<2n$, we~have
+\[m\,2^{3\Lambda_\ell}\le 2^{\ell(1-1/P)+3\Lambda_\ell}\le 2n\cdot 2^{-\ell/P+3\Lambda_\ell}\le\frac{n}{T^7}\]
+whenever $7t+3\Lambda_\ell+1\le\ell/P$; this holds for large~$n$ because $t\le\ell/(32P)$ by~\eqref{eq:selection} and $\Lambda_\ell=c_1\ell/R^2=o(\ell/P)$ as~$R^2/P\to\infty$.
+Consequently,
+\[\log\left(T\,2^{n-L+P_{\mathrm{c}}}T_{\mathrm{loc}}\right)\le n-\frac{n}{2T}+s+t+m\,2^{3\Lambda_\ell}\le n-s,\]
+and the step cap $2^{\lfloor n/T^2\rfloor}$ is~likewise inactive because $m\,2^{3\Lambda_\ell}\le n/T^7\ll n/T^2$.
+For machine~$\mathcal{E}''$, $m^3 2^{5\Lambda_\ell}\le 2^{3\lfloor\ell(1-1/P)/3\rfloor+5\Lambda_\ell}\le 2n\cdot 2^{-\ell/P+5\Lambda_\ell}\le n/T^7$ by~$7t+5\Lambda_\ell+1\le\ell/P$, giving the same bound~$2^{n-s}$.
+The grouping time $2^{O(m)}2^{2\ell w}$ is~also strictly below~$2^{n-s}$.
+Since $s\ge n^{1/2}$ for large~$n$, the $\poly(n)$ factor is~at~most~$2^{s/2}$.
+This proves part~(C) for both machines.
+
+We~now evaluate the size ranges for~(A) and~(B).
+From the definitions in~\Cref{sec:fc-params}, we~have $r=v=M\le 2^{14}R$, $D\le 2^{14}R^2/P$, $\kappa/r\le 2D$, $J\le 2^{28}R^3/P$, and $e=2\kappa vM/r\le 4DvM\le 2^{44}R^4/P$, which yields
+\begin{equation}
+\label{eq:log-Ze}
+\log(2e)\le 4\log R-\log P+45,\qquad \log Z_*\le\frac{2}{3}\log\ell+15\log R+42.
+\end{equation}
+
+For~(B) of~$\mathcal{E}'$, fix an~integer $k\ge 1$ and suppose $S\le n^k$.
+For all $n\ge n_0(k)$, since $P\to\infty$ we~have $(k+1)(g-4)\ge (k+1)\ell(1-2/P)\ge k\ell\ge\log S$, so~the least admissible height satisfies $h\le k+1\le w$.
+By~\eqref{eq:log-Ze},
+\[t=\left\lceil Z_*(2e)^{h-1}\right\rceil\le 2^{42}\ell^{2/3}R^{15}\left(2^{45}R^4\right)^k+1\le\ell^{2/3}R^{4k+16}\]
+for large~$n$, which lies below both $\lfloor\ell/(32P)\rfloor$ and $\ell/\sqrt{R}$.
+Thus $(h,t)$ is~selected, and part~(C) gives time at~most $2^{n-s}\poly(n)\le 2^{n-s/2}$, with
+\[\frac{s}{2}\ge n\cdot 2^{-25-6t}\ge n\cdot 2^{-25-6\ell^{2/3}R^{4k+16}}\ge n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4k+16}}\]
+for all $n\ge n_0(k)$.
+For~(B$'$) of~$\mathcal{E}''$, we~have $(3k+1)(g-4)\ge (3k+1)\frac{\ell}{3}(1-2/P)\ge k\ell\ge\log S$, so~$h\le 3k+1$, $t\le\ell^{2/3}R^{12k+16}$, and $s/2\ge n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{12k+16}}$.
+
+For~(A) of~$\mathcal{E}'$, fix $0<\gamma<1/12$ and suppose $S\le n^{\gamma F(n)}$.
+Minimality of~$h$ gives $(h-1)(g-4)<\log S\le\gamma F(n)\ell$, and $g-4\ge\ell/(1+2/P)$ for large~$n$, so~$h-1\le\gamma F(n)(1+2/P)$.
+Moreover, $\log\log n\le R$ and $\log\log\log n\ge\log(R-2)$ for large~$n$, so~$F(n)\le(R+1)/\log(R-2)$.
+Combining this with~\eqref{eq:log-Ze} and $t\le 2Z_*(2e)^{h-1}$ gives
+\[\log t\le\frac{2}{3}\log\ell+15\log R+43+\gamma\frac{R+1}{\log(R-2)}\left(1+\frac{2}{P}\right)(4\log R-\log P+45)=\left(\frac{2}{3}+4\gamma+o(1)\right)\log\ell.\]
+Because $\gamma<1/12$, the coefficient $\frac{2}{3}+4\gamma$ is~strictly less than~$1$, so~for all $n\ge n_0(\gamma)$ we~have $\log t\le(1-\eta)\log\ell$ for a~fixed $\eta>0$, which implies both $t\le\lfloor\ell/(32P)\rfloor$ and $t\le\ell/\sqrt{R}$.
+Also $h\le 1+\gamma F(n)(1+2/P)<w=\lceil R/P\rceil$ since $F(n)=(1+o(1))R/P$ and $\gamma<1/12$.
+Hence $(h,t)$ is~selected, and part~(C) yields
+\[\frac{s}{2}\ge n\cdot 2^{-25-6t}=n\cdot 2^{-(\log n)^{2/3+4\gamma+o(1)}}.\]
+For~(A$'$) of~$\mathcal{E}''$, $g-4\ge\frac{\ell}{3}/(1+3/P)$ yields $h-1\le 3\gamma F(n)(1+3/P)$ and $\log t\le(\frac{2}{3}+12\gamma+o(1))\log\ell$, which lies strictly below~$\log\ell$ when $\gamma<1/36$, giving $s/2\ge n\cdot 2^{-(\log n)^{2/3+12\gamma+o(1)}}$.
+\end{proof}
+
+\section{Wide-Gate Circuits, Branching Programs, and Logarithmic Gate Treewidth}
+\label{sec:wide-treewidth}
+
+The counting machine~$\mathcal{E}'$ of~\Cref{thm:filtered-counting} uses the input formula~$\Phi$ solely to~build a~single $h$-level tree of~arbitrary truth-table gates of~fan-in at~most~$m$ on~literals and constants.
+Exposing this tree interface immediately extends deterministic exact counting to~wide-gate circuits, non-oblivious wide branching programs, and arbitrary-depth circuits of~logarithmic gate treewidth.
+
+\subsection{The Tree Interface and Wide-Gate Circuits}
+\label{sec:wide-gates}
+
+Observe that \Cref{sec:fc-schedule,sec:fc-aux,sec:fc-checks,sec:fc-counting} never use that the $h$-level tree came from grouping a~binary formula: they require only a~rooted tree of~exact height~$h$ whose internal nodes are gates of~fan-in at~most~$m$ (padded to~$m$ argument positions) with truth tables available for compiling~\eqref{eq:share-def}, and whose leaves are literals or~constants.
+Given any such input tree of~height~$h$, the \emph{tree interface} of~$\mathcal{E}'$ sets $t=\lceil Z_*(2e)^{h-1}\rceil$, checks the selection conditions~\eqref{eq:selection} (falling back to~exhaustive enumeration if~$g\le 4$, if~any gate has fan-in exceeding~$m$, or~if~\eqref{eq:selection} fails), and executes \Cref{sec:fc-schedule,sec:fc-aux,sec:fc-checks,sec:fc-counting}.
+By~\Cref{lem:uniqueness}, correctness holds for every~$n\ge 1$ and every input tree.
+
+\begin{theorem}[Wide-gate counting via filtered lists; formal version of~\Cref{thm:intro-wide}]
+\label{thm:wide-filtered}
+Let $m=2^{\lfloor\ell(1-1/P)\rfloor}\ge n^{1-1/P}/2$.
+There is~one deterministic multitape Turing machine that outputs the exact number of~satisfying assignments of~every circuit $C\in\mathcal{G}_n(f,H)$ (given in~topological order with truth tables or~evaluating circuits of~entry evaluation time at~most~$\sigma$ and input length~$|C|$), correctly for every~$n\ge 1$, such that:
+\begin{enumerate}[label=(\roman*)]
+\item for every fixed $0<c<1/12$, there exists $n_0(c)$ such that for all $n\ge n_0(c)$ and every $C\in\mathcal{G}_n(m,\lfloor cF(n)\rfloor)$, the running time is~at~most
+\[2^{\,n-n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}}+\poly(|C|)^2\cdot\sigma\cdot 2^m;\]
+\item for every fixed integer $H\ge 1$, there exists $n_0(H)$ such that for all $n\ge n_0(H)$ and every $C\in\mathcal{G}_n(m,H)$, the running time is~at~most
+\[2^{\,n-n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4H+12}}}+\poly(|C|)^2\cdot\sigma\cdot 2^m.\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Given $C\in\mathcal{G}_n(f,H_{\mathrm{in}})$, the machine computes the actual output level~$h_C$ of~$C$ and sets $H=\max(1,h_C)$.
+If~$f>m$, $g\le 4$, or~$H>w=\lceil R/P\rceil$, it~enumerates all $2^n$ assignments.
+Otherwise, it~runs in~two phases.
+
+In~Phase~1, the machine evaluates and stores the truth table of~each distinct gate of~$C$ once, in~time $\poly(|C|)\cdot\sigma\cdot 2^f$, and constructs the unfolded tree $T(\mathrm{output},H)$ of~\Cref{lem:unfold-wide}, padding every gate to~$m$ argument positions by~constant subtrees and giving each node a~private copy of~its padded $m$-ary truth table.
+Because $T(\mathrm{output},H)$ has at~most~$m^{H+1}$ nodes, unfolding takes time $\poly(|C|)m^{H+1}\le\poly(|C|)^2+m^{2H+2}$, and writing the padded tables takes time $2^{O(m)}m^{H+1}$.
+
+In~Phase~2, the machine runs the tree interface of~$\mathcal{E}'$ on~$T(\mathrm{output},H)$ with $h=H$.
+This phase never reads~$C$, and table lookups for gate functions fit inside the $2^{O(mJ)}$ term of~\eqref{eq:tloc}, so~the local-test bound $T_{\mathrm{loc}}\le 2^{m\cdot 2^{3\Lambda_\ell}}$ and the counting analysis of~\Cref{sec:fc-counting} remain unchanged.
+Correctness for every~$n\ge 1$ follows from~\Cref{lem:unfold-wide,lem:uniqueness}.
+
+For~(i), fix $0<c<1/12$ and suppose $H\le\lfloor cF(n)\rfloor$.
+Then $h-1\le cF(n)$, so~repeating the calculation of~\Cref{thm:filtered-counting}(A) with $cF(n)$ in~place of~$\gamma F(n)(1+2/P)$ gives $\log t\le(\frac{2}{3}+4c+o(1))\log\ell$.
+Since $c<1/12$, both $t\le\lfloor\ell/(32P)\rfloor$ and $t\le\ell/\sqrt{R}$ hold for all $n\ge n_0(c)$, and $h\le cF(n)\le c(1+o(1))R/P<w$.
+Hence $(h,t)$ is~selected and Phase~2 runs in~time $2^{n-s}\poly(n)\le 2^{n-s/2}$ with $s/2\ge n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}$.
+Moreover, $m^{H+1}\le 2^{\ell(cF(n)+1)}=n^{o(\log\log n)}$, so~the extra Phase~1 terms $m^{2H+2}$ and $2^{O(m)}m^{H+1}$ are both $2^{n^{1-1/P+o(1)}}\le 2^{n-s/2}$ and are absorbed into the first term, leaving only the additive $\poly(|C|)^2\cdot\sigma\cdot 2^m$ term.
+
+For~(ii), fix $H\ge 1$ and set $h=H$.
+Repeating the calculation of~\Cref{thm:filtered-counting}(B) with $H-1$ in~place of~$k$ yields $t\le 2^{42}\ell^{2/3}R^{15}(2^{45}R^4)^{H-1}+1\le\ell^{2/3}R^{4H+12}$ for all $n\ge n_0(H)$.
+Then $(h,t)$ is~selected and $s/2\ge n\cdot 2^{-25-6t}\ge n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4H+12}}$, again absorbing $2^{O(m)}m^{H+1}$.
+\end{proof}
+
+In~\Cref{sec:cut-counting}, we~also need a~wide-gate counting machine whose fan-in reaches $f_n=\lfloor n^{1-17/\log\log n}\rfloor$, which is~strictly larger than $m=2^{\lfloor\ell(1-1/P)\rfloor}\approx n^{1-1/\log\log\log n}$.
+This higher fan-in is~provided by~applying the same tree interface to~the communication-bounded protocol of~\Cref{prop:nof-protocols}(ii).
+
+\begin{theorem}[High-fan-in wide-gate counting]
+\label{thm:wide-budget}
+Let $K_2\ge 1$ be~the absolute constant of~\Cref{prop:nof-protocols}(ii), and fix a~rational $0<\alpha\le 1/(10K_2)$.
+There is~one deterministic multitape Turing machine (depending on~$\alpha$ alone) that outputs the exact number of~satisfying assignments of~every circuit $C\in\mathcal{G}_n(f,h)$, correctly for every~$n\ge 1$, such that for every fixed $0<c<\alpha$, there exists $n_0(c)$ such that for all $n\ge n_0(c)$ and every $C\in\mathcal{G}_n(f,h)$ with
+\[f\le f_n=\left\lfloor n^{1-17/\log\log n}\right\rfloor,\qquad h\le cF(n),\]
+the running time is~at~most
+\[2^{\,n-n^{1-7/\log\log n}}+\poly(|C|)\cdot\sigma\cdot 2^f.\]
+In~particular, for every fixed integer $h\ge 1$ (such as $h=4$), the bound holds for all $n\ge n_0(h,\alpha)$.
+Replacing the explicit referee maps by~exhaustive search yields the same bound for $f\le n^{1/3-17/\log\log n}$ and every fixed $0<c<\alpha$.
+\end{theorem}
+
+\begin{proof}
+Set $z=\lfloor\log n\rfloor$, $\tau_{\min}=\lceil z/\lceil\log z\rceil^3\rceil$, and $\tau_{\max}=\lfloor z/15\rfloor$.
+For each integer $\tau\in[\tau_{\min},\tau_{\max}]$, define the protocol parameters of~\Cref{prop:nof-protocols}(ii):
+\[t_{\mathrm{p}}=2^\tau,\quad R_{\mathrm{p}}=\lceil\log\tau\rceil,\quad H(\tau)=\left\lfloor\frac{\alpha R_{\mathrm{p}}}{\log R_{\mathrm{p}}}\right\rfloor,\quad w(\tau)=\min\{\tau R_{\mathrm{p}},\,z-14\tau\},\quad m(\tau)=2^{w(\tau)},\]
+together with $P_{\mathrm{p}}=m(\tau)t_{\mathrm{p}}^2+t_{\mathrm{p}}$, $s_{\mathrm{p}}=\lfloor n/(2^{23}t_{\mathrm{p}}^6)\rfloor$, and $L_{\mathrm{p}}=\lfloor(n-s_{\mathrm{p}})/t_{\mathrm{p}}\rfloor$.
+(For the searched-map variant, replace $z-14\tau$ by~$\lfloor z/3\rfloor-14\tau$.)
+Given $C\in\mathcal{G}_n(f,h)$, the machine selects the least $\tau\in[\tau_{\min},\tau_{\max}]$ with $H(\tau)\ge\max(h,2)$ and $w(\tau)\ge\max(5,\lceil\log f\rceil)$, falling back to~exhaustive enumeration if~none exists.
+
+Phase~1 builds each distinct gate table of~$C$ once in~time $\poly(|C|)\cdot\sigma\cdot 2^f$ and constructs the unfolded tree $T(\mathrm{output},H(\tau))$ of~\Cref{lem:unfold-wide}, padded to~$m(\tau)$ arguments per gate.
+Since $w(\tau)H(\tau)\le z R_{\mathrm{p}}\le z^2$, the unfolded tree has at~most $(m(\tau)+1)^{H(\tau)+1}\le 2^{2z^2}$ nodes, so~writing the padded tables takes time $2^{O(m(\tau)+z^2)}$ (and $\poly(|C|)2^{O(z^2)}\le\poly(|C|)^2+2^{O(z^2)}$).
+
+Phase~2 compiles and runs the static schedule of~the communication-bounded protocol of~\Cref{prop:nof-protocols}(ii) on~$T(\mathrm{output},H(\tau))$ with $t_{\mathrm{p}}$ disjoint blocks of~length~$L_{\mathrm{p}}$, fixing every choice in~canonical order exactly as~in~\Cref{sec:fc-schedule,sec:fc-aux}: fields by~trial division, shift-polynomial linear codes by~exhaustive search in~time $2^{O(R_{\mathrm{p}}^{O(1)})}\le t_{\mathrm{p}}$, greedy interpolation vectors in~time~$2^{t_{\mathrm{p}}}$, explicit maps of~\Cref{prop:referee} (or~searched maps at~width $\lfloor z/3\rfloor-14\tau$), and local splittings by~Gaussian elimination in~time $2^{O(m(\tau)t_{\mathrm{p}})}$ (or~$2^{O(m(\tau)^3 t_{\mathrm{p}}^2)}$ when searched).
+Each local test runs in~time $T_{\mathrm{loc}}\le 2^{m(\tau)t_{\mathrm{p}}^2}$ (or~$2^{m(\tau)^3 t_{\mathrm{p}}^3}$).
+Run-time checks analogous to~(K1)--(K5) guarantee exactness for every~$n\ge 1$ via transcript uniqueness, and pass for all large~$n$ uniformly over $\tau\in[\tau_{\min},\tau_{\max}]$ because $\tau_{\min}\to\infty$ ensures $t_{\mathrm{p}}\to\infty$ and $\alpha\le 1/(10K_2)$ ensures $\log t_{\mathrm{p}}\ge R_{\mathrm{p}}^{K_2(H(\tau)+1)}$.
+Since $m(\tau)t_{\mathrm{p}}^{14}\le n$ and $t_{\mathrm{p}}^{15}\le n$, we~have $P_{\mathrm{p}}=m(\tau)t_{\mathrm{p}}^2+t_{\mathrm{p}}\le 2n/t_{\mathrm{p}}^{12}\le s_{\mathrm{p}}$, $2^{19}t_{\mathrm{p}}^5(s_{\mathrm{p}}+P_{\mathrm{p}})\le n/(8t_{\mathrm{p}})\le L_{\mathrm{p}}$, and $\log(t_{\mathrm{p}}2^{n-L_{\mathrm{p}}+P_{\mathrm{p}}}T_{\mathrm{loc}})\le n-s_{\mathrm{p}}$.
+\Cref{prop:rect-product} therefore evaluates the count in~time $2^{n-s_{\mathrm{p}}}\poly(n)\le 2^{n-s_{\mathrm{p}}/2}$.
+
+To~bound the selected~$\tau$, consider $\tau_1=\lceil z/(\log z-2\log\log z)\rceil$.
+For all $n\ge n_0(c)$, we~have $\tau_{\min}\le\tau_1\le\tau_{\max}$ and $R(\tau_1)\ge\log z-\log\log z-1$, so~$\tau_1 R(\tau_1)\ge z$ and
+\[w(\tau_1)=z-14\tau_1\ge\log n-\frac{16\log n}{\log\log n}\ge\log f_n\ge\lceil\log f\rceil,\]
+while $H(\tau_1)\ge\alpha(1-o(1))F(n)\ge cF(n)\ge h$.
+Thus $\tau_1$ is~admissible, so~the selected~$\tau$ satisfies $\tau\le\tau_1$ and $t_{\mathrm{p}}\le 2^{\tau_1}$.
+Consequently, writing $L_2=\log\log n$,
+\[\frac{s_{\mathrm{p}}}{2}\ge\left\lfloor\frac{n}{2^{24}t_{\mathrm{p}}^6}\right\rfloor\ge n\cdot 2^{-31-6z/(\log z-2\log\log z)}\ge n\cdot 2^{-7\log n/L_2}=n^{1-7/\log\log n}\]
+for all sufficiently large~$n$ (since $6z/(\log z-2\log\log z)\le 6.5\log n/L_2$ and the slack $0.5\log n/L_2$ absorbs the constant~$31$).
+The Phase~1 terms $2^{O(m(\tau)+z^2)}$ and $\poly(|C|)^2$ are absorbed into~$2^{n-n^{1-7/\log\log n}}+\poly(|C|)\cdot\sigma\cdot 2^f$ (noting that for $f\le f_n$ we~may assume $|C|\le 2^{n/2}$ or~else $\poly(|C|)\cdot\sigma\cdot 2^f$ already dominates~$2^n$).
+For the searched-map variant, $\tau_1$ gives $w'(\tau_1)=\lfloor z/3\rfloor-14\tau_1\ge(\frac{1}{3}-\frac{17}{\log\log n})\log n$ and the same saving.
+\end{proof}
+
+\subsection{Non-Oblivious Wide Branching Programs and Binary Depth}
+\label{sec:wide-bp}
+
+To~count monoid programs and layered branching programs, we~first turn any monoid program into a~wide-gate tree by~grouping layers into a~balanced product tree.
+
+\begin{lemma}[Balanced product tree for monoid programs]
+\label{lem:monoid-tree}
+Let $m\ge 2$, and consider a~monoid program on~$n$ variables of~encoding length $D\ge 1$ and length $T_{\mathrm{len}}\ge 1$ whose product~$\circ$ and output map~$\mathrm{out}$ are given by~circuits of~size $\poly(n,D)$.
+Suppose $g'=\lfloor m/D\rfloor\ge 2$, and let $H\ge 1$ be~the least integer with $(g')^H\ge T_{\mathrm{len}}$.
+Then the program computes a~function in~$\mathcal{G}_n(g'D,H)\subseteq\mathcal{G}_n(m,H)$ represented by~a~rooted tree of~exact height~$H$ and fan-in at~most~$m$ on~literals and constants, with at~most~$m^{H+1}$ nodes; all padded $m$-ary truth tables of~its nodes can be~constructed in~time $2^{O(m)}m^{H+1}\poly(n,D,T_{\mathrm{len}})$.
+\end{lemma}
+
+\begin{proof}
+Build a~rooted tree of~exact height~$H$ over the $T_{\mathrm{len}}$ layers in~which every internal node has between~$1$ and~$g'$ consecutive children: give the root $\lceil T_{\mathrm{len}}/(g')^{H-1}\rceil$ children and recurse on~consecutive intervals of~at~most $(g')^{H-1}$ layers.
+Each internal node~$v$ covers an~interval $I_v$ of~layers and represents $\mathrm{val}_v(x)=\mathop{\circ}_{\lambda\in I_v}a_\lambda(x)\in\bits^D$.
+For every non-root internal node~$v$ and each bit index $b\in[D]$, create a~gate $G_{v,b}$ computing bit~$b$ of~$\mathrm{val}_v(x)$ from the $c_v D\le g'D\le m$ input bits of~its $c_v$ children (either literal/constant layer bits $a_\lambda(x)$ at~height~$1$, or~child gates $G_{u,b'}$ above height~$1$), with truth table $(y_1,\ldots,y_{c_v})\mapsto (y_1\circ\cdots\circ y_{c_v})_b$.
+The root gate computes $\mathrm{out}(y_1\circ\cdots\circ y_{c_{\mathrm{root}}})$ on~its at~most~$g'D\le m$ inputs.
+By~associativity of~$\circ$ and induction on~height, the root gate computes acceptance.
+Unfolding by~\Cref{lem:unfold-wide} and padding to~$m$ arguments per gate produces an~$H$-level tree of~at~most~$m^{H+1}$ nodes; each of~the at~most~$2^m$ truth-table entries of~a~gate evaluates $\circ$ at~most~$g'$ times in~time $\poly(n,D)$, yielding total construction time $2^{O(m)}m^{H+1}\poly(n,D,T_{\mathrm{len}})$.
+\end{proof}
+
+\begin{corollary}[Wide branching programs; formal version of~\Cref{thm:intro-bp}]
+\label{cor:wide-bp}
+There is~one deterministic multitape machine that counts the accepted inputs of~every layered branching program (not necessarily oblivious), correctly for every~$n\ge 1$.
+Fix $0<\eps<1$.
+\begin{enumerate}[label=(\roman*)]
+\item For deterministic layered branching programs of~width $W\le n^{1-\eps}$: for every fixed $k\ge 1$, there exists $n_0(\eps,k)$ such that for all $n\ge n_0(\eps,k)$ and length $T_{\mathrm{len}}\le n^k$, the time is~at~most
+\[2^{\,n-n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4H+12}}}\qquad\text{with }H=\left\lceil\frac{k}{\eps}\right\rceil+1;\]
+for every fixed $0<c<1/12$, there exists $n_0(\eps,c)$ such that for all $n\ge n_0(\eps,c)$ and length $T_{\mathrm{len}}\le n^{c\eps F(n)}$, the time is~at~most
+\[2^{\,n-n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}}.\]
+\item For nondeterministic and parity layered branching programs of~width $W\le n^{1/2-\eps}$: the same time bounds hold with $H=\lceil k/(2\eps)\rceil+1$ for length $T_{\mathrm{len}}\le n^k$ ($n\ge n_0(\eps,k)$), and for length $T_{\mathrm{len}}\le n^{2c\eps F(n)}$ ($0<c<1/12$, $n\ge n_0(\eps,c)$).
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Convert the layered program into a~monoid program with encoding length $D=W\max(1,\lceil\log W\rceil)$ in~the deterministic case and $D=W^2$ in~the nondeterministic and parity cases.
+Set $m=2^{\lfloor\ell(1-1/P)\rfloor}\ge n^{1-1/P}/2$ and $g'=\lfloor m/D\rfloor$.
+If~$g'<2$, count by~exhaustive enumeration; otherwise build the $H$-level tree of~\Cref{lem:monoid-tree} (where $H$ is~least with $(g')^H\ge T_{\mathrm{len}}$) and run Phase~2 of~\Cref{thm:wide-filtered} (the tree interface of~$\mathcal{E}'$).
+
+In~case~(i), $D\le n^{1-\eps}(\log n+1)$, so~$g'\ge n^{\eps-2/P}$ for all sufficiently large~$n$.
+At~length $T_{\mathrm{len}}\le n^k$, we~have $(\lceil k/\eps\rceil+1)(\eps-2/P)\ge k$ for all $n\ge n_0(\eps,k)$, so~$H\le\lceil k/\eps\rceil+1$ and \Cref{thm:wide-filtered}(ii) gives the stated running time (with the tree construction cost $2^{O(m)}m^{H+1}\poly(n,T_{\mathrm{len}})$ absorbed into~$2^{n-s/2}$).
+At~length $T_{\mathrm{len}}\le n^{c\eps F(n)}$ with $0<c<1/12$, minimality of~$H$ gives
+\[H-1<\frac{c\eps F(n)\log n}{(\eps-2/P)\log n}=cF(n)(1+o(1)).\]
+Fix any $c'\in(c,1/12)$; then $H\le\lfloor c'F(n)\rfloor$ for all $n\ge n_0(\eps,c,c')$, and \Cref{thm:wide-filtered}(i) gives saving $n\cdot 2^{-(\log n)^{2/3+4c'+o(1)}}$.
+Since $c'>c$ can be~taken arbitrarily close to~$c$, the saving is~$n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}$.
+
+In~case~(ii), $D=W^2\le n^{1-2\eps}$, so~$g'\ge n^{2\eps-2/P}$ for large~$n$, and the exact same calculation with $2\eps$ in~place of~$\eps$ proves both bounds.
+\end{proof}
+
+\begin{corollary}[Bounded-depth binary circuits]
+\label{cor:binary-depth}
+For every fixed $0<c<1/12$, there exists $n_0(c)$ such that for all $n\ge n_0(c)$, every single-output binary circuit~$C$ (of~any size and arbitrary fan-out) of~depth at~most $c\log n\cdot F(n)$ is~counted deterministically in~time
+\[2^{\,n-n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}}+\poly(|C|)\,n^{cF(n)}.\]
+\end{corollary}
+
+\begin{proof}
+Unfold~$C$ from its output into an~equivalent formula of~at~most $2^{\lfloor c\log n\cdot F(n)\rfloor}\le n^{cF(n)}$ leaves in~time $\poly(|C|)\,n^{cF(n)}$, and apply \Cref{thm:filtered-counting}(A) with $\gamma=c$.
+\end{proof}
+
+\subsection{Arbitrary-Depth Circuits of~Gate Treewidth Below \texorpdfstring{$\log n$}{log n}}
+\label{sec:treewidth-log}
+
+We~now extend deterministic exact counting to~circuits with \emph{no~depth bound} whose gate graph (omitting raw input vertices) has treewidth at~most $\alpha\log n$ for any fixed $\alpha<1$.
+We~first recall the directed-path grouping construction of~\cite{acn2026formulas} that turns a~width-$k$ tree decomposition of~a~circuit into a~wide-gate tree.
+
+\begin{proposition}[Directed-path grouping for bounded gate treewidth~\cite{acn2026formulas}]
+\label{prop:tw-grouping}
+Let $C$ be~a~single-output acyclic circuit on~$S\ge 1$ truth-table gates with at~most $d\ge 1$ gate inputs and at~most $r\ge 1$ direct raw inputs per gate, together with a~tree decomposition of~its gate graph of~width~$k$ (bag size at~most $w=k+1$).
+There exists an~absolute constant $C_0'>0$ such that, writing
+\[A_{\mathrm{tw}}=(r+d\,2^w)\,2^{C_0'\sqrt{w\log(w+1)}},\]
+for any fan-in bound~$m$ and any power of~two~$p$ with $2\le p\le m/A_{\mathrm{tw}}$, and any integer $h\ge 1$ with $8S\le p^h$, the top-down recursive grouping procedure of~\cite{acn2026formulas} produces a~rooted tree of~height~$h$ of~arbitrary truth-table gates of~fan-in at~most~$m$ on~raw literals and constants computing the same function as~$C$.
+Moreover, the correctness of~the tree produced by~that recursive procedure (whenever it~terminates with every gate's fan-in at~most~$m$) holds for \emph{every} power of~two~$p\ge 2$ with $8S\le p^h$, without using the upper bound $p\le m/A_{\mathrm{tw}}$.
+\end{proposition}
+
+\begin{theorem}[Logarithmic gate treewidth; formal version of~\Cref{thm:intro-tw}]
+\label{thm:treewidth}
+Let $m=2^{\lfloor\ell(1-1/P)\rfloor}$.
+There exists one deterministic multitape Turing machine~$\mathcal{T}$ that outputs the exact number of~satisfying assignments of~every single-output acyclic circuit~$C$ of~arbitrary truth-table gates (given in~topological order with their truth tables, input length~$|C|$, $S$ gates, at~most~$d$ gate inputs and at~most~$r$ direct raw inputs per gate), correctly for every~$n\ge 1$, such that:
+\begin{enumerate}[label=(\roman*)]
+\item Fix $\alpha,\beta,\gamma\ge 0$ and $C_1\ge 1$ with $\xi=1-\max(\alpha+\beta,\gamma)>0$, and fix $0<c<1/12$.
+There exists $n_0(\alpha,\beta,\gamma,C_1,c)$ such that for all $n\ge n_0(\alpha,\beta,\gamma,C_1,c)$, every circuit with gate treewidth at~most $\alpha\log n+C_1$, $d\le C_1 n^\beta$, $r\le C_1 n^\gamma$, and $S\le n^{\xi cF(n)}$ is~counted in~time
+\[2^{\,n-n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}}+\poly(|C|)\cdot 2^{2m}.\]
+\item Under the same hypotheses on~$\alpha,\beta,\gamma,C_1$, for every fixed integer $k\ge 1$, there exists $n_0(\alpha,\beta,\gamma,C_1,k)$ such that for all $n\ge n_0(\alpha,\beta,\gamma,C_1,k)$ and $S\le n^k$, the first term sharpens to
+\[2^{\,n-n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4H+12}}}\qquad\text{with }H=\left\lfloor\frac{k}{\xi}\right\rfloor+1.\]
+\item \emph{(Binary circuits.)} Setting $\beta=\gamma=0$ and $C_1=2$, for every fixed $0\le\alpha<1$ and $0<c<1/12$, binary circuits of~gate treewidth at~most $\alpha\log n+2$ with at~most~$n^{(1-\alpha)cF(n)}$ gates are counted with saving $n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}$, and those with at~most~$n^k$ gates are counted with saving $n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4\lfloor k/(1-\alpha)\rfloor+16}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We~describe the three-step deterministic machine~$\mathcal{T}$, establish its effectiveness and correctness, and bound its running time.
+
+\emph{Step~1: exact tree decomposition.}
+For $k_{\mathrm{tw}}=0,1,\ldots,\lfloor\log n\rfloor$ in~increasing order, run the exact treewidth algorithm of~Arnborg, Corneil, and Proskurowski (\Cref{prop:graph-algs}(i)) on~the gate graph of~$C$ (using an~approximate decomposition would multiply~$\alpha$ by~the approximation factor and fail near~$\alpha\to 1$).
+Stop at~the first~$k_{\mathrm{tw}}$ for which it~succeeds, verify directly that the returned tree decomposition covers all gates and wires and has width at~most~$k_{\mathrm{tw}}$, and set $w_{\mathrm{tw}}=k_{\mathrm{tw}}+1$.
+If~no~$k_{\mathrm{tw}}\le\lfloor\log n\rfloor$ succeeds, count by~exhaustive enumeration.
+Even if~Step~1 fails, its time is~at~most $(\log n+1)S^{\log n+O(1)}n^{O(1)}+\poly(|C|)$.
+
+\emph{Step~2: effective top-down grouping without knowing~$C_0'$.}
+Set $b_{\mathrm{tw}}=\lceil\sqrt{w_{\mathrm{tw}}\log(w_{\mathrm{tw}}+1)}\rceil$, and read the maxima~$d$ and~$r$ over all gates of~$C$.
+Because the constant $C_0'$ in~\Cref{prop:tw-grouping} is~non-explicit, the machine tries powers of~two $p=2^j$ in~decreasing order $j=g,g-1,\ldots,1$.
+For each~$p$, let $h_p$ be~the least integer $h\ge 1$ with $8S\le p^h$; skip~$p$ if~$h_p>w=\lceil R/P\rceil$.
+Execute the directed-path grouping of~\Cref{prop:tw-grouping} with parameters $(p,h_p)$ \emph{top-down}: at~each recursive call, compute the top gate's argument count before recursing into its children, and abort the trial for~$p$ immediately if~any gate's argument count exceeds~$m$.
+Accept the first~$p$ for which the trial finishes, producing a~tree of~$h=h_p$ levels of~truth-table gates of~fan-in at~most~$m$ (padded to~$m$ arguments per gate) on~raw literals and constants.
+If~no~$p$ is~accepted, count by~exhaustive enumeration.
+
+Every elementary subroutine of~the directed-path grouping of~\cite{acn2026formulas} is~explicit and deterministic in~time $\poly(S,2^{w_{\mathrm{tw}}})$ (outside the truth-table entries): contracting adjacent comparable bags and splitting bags to~maximum degree~$3$ ($\le 8S$ bags); bottom-up partitioning into at~most~$21p$ connected pieces of~at~most~$p^{h-1}$ bags and isolating branching vertices as~singletons; projecting bags onto each piece's attachment path to~form intervals and choosing the canonical home for each vertex; greedily sampling gaps $j_s$ with $|H_{j_s}\cap H_j|\le b_{\mathrm{tw}}$; computing vertex-disjoint directed paths and minimum vertex hitting sets $A,B$ via integral max-flow/min-cut on~the split directed graph; selecting block pairs with $|A_i|\le|A_j|$ and the ``last later~$j$'' subsequence of~marks; recursing on~decreasing steps where $|H_u\cap H_v|>b_{\mathrm{tw}}$; and truncating each hitting set~$T_v$ (of~size at~most~$w_{\mathrm{tw}}+9b_{\mathrm{tw}}$) to~gates strictly preceding~$v$ in~topological order.
+Each table entry of~a~requested gate~$v$ corresponds to~an~assignment to~$T_v$ and becomes an~$(h-1)$-level subtree built recursively.
+The padded truth table of~every node in~the output tree has $2^m$ entries, each evaluated in~time $\poly(|C|,n)$.
+
+\emph{Step~3: counting.}
+Run the tree interface of~$\mathcal{E}'$ (\Cref{sec:wide-gates}) on~the accepted $h$-level tree.
+
+\emph{Correctness.}
+Step~1 verifies its decomposition directly.
+By~\Cref{prop:tw-grouping}, whenever Step~2 finishes with fan-in at~most~$m$, the resulting $h$-level tree computes~$C$ identically, regardless of~whether $p\le m/A_{\mathrm{tw}}$.
+The tree interface of~$\mathcal{E}'$ is~correct on~every tree by~\Cref{lem:uniqueness}, and the enumeration fallback is~exact.
+
+\emph{Running time and parameter analysis.}
+Fix $\alpha,\beta,\gamma,C_1,c$ as~in~(i) and let $n$ be~sufficiently large.
+Since $C$ has gate treewidth at~most $\alpha\log n+C_1\le\lfloor\log n\rfloor$ (as $\alpha<1$), Step~1 succeeds with $k_{\mathrm{tw}}\le\alpha\log n+C_1$, so~$w_{\mathrm{tw}}\le\alpha\log n+C_1+1$.
+For the quantity $A_{\mathrm{tw}}=(r+d\,2^{w_{\mathrm{tw}}})2^{C_0'\sqrt{w_{\mathrm{tw}}\log(w_{\mathrm{tw}}+1)}}$ of~\Cref{prop:tw-grouping}, we~have
+\[\log A_{\mathrm{tw}}\le\max(\gamma,\alpha+\beta)\ell+O_{C_1}\left(\sqrt{\ell\log\ell}\right)=(1-\xi)\ell+O_{C_1}\left(\sqrt{\ell\log\ell}\right).\]
+Since $\log m=\lfloor\ell(1-1/P)\rfloor$ and $\sqrt{\ell\log\ell}=o(\ell/P)$, the largest power of~two $p_0\le m/A_{\mathrm{tw}}$ satisfies $\log p_0\ge(\xi-2/P)\ell$ for all sufficiently large~$n$.
+By~\Cref{prop:tw-grouping}, the trial for~$p_0$ finishes with fan-in at~most~$m$, so~Step~2 accepts some power of~two $p\ge p_0$.
+Because $h_p=\lceil\log(8S)/\log p\rceil$ is~nonincreasing in~$p$, the accepted height~$h=h_p$ satisfies $h\le h_{p_0}$, and every earlier failed trial~$p'>p$ had $h_{p'}\le h$ and therefore visited at~most~$(m+1)^{h+1}$ nodes before aborting.
+
+In~case~(i), where $S\le n^{\xi cF(n)}$, minimality of~$h_{p_0}$ gives
+\[h-1\le h_{p_0}-1<\frac{\log(8S)}{\log p_0}\le\frac{\xi cF(n)\log n+3}{(\xi-2/P)\ell}\le cF(n)(1+o(1)).\]
+Fix any $c'\in(c,1/12)$.
+For all sufficiently large~$n$, we~have $h-1\le c'F(n)$ and $h\le c'F(n)+1<w=\lceil R/P\rceil$.
+As~in~\Cref{thm:wide-filtered}(i), Step~3 selects $(h,t)$ with $\log t\le(\frac{2}{3}+4c'+o(1))\log\ell$ and runs in~time $2^{n-s/2}$ with $s/2\ge n\cdot 2^{-(\log n)^{2/3+4c'+o(1)}}$.
+Since $c'>c$ is~arbitrary, the saving is~$n\cdot 2^{-(\log n)^{2/3+4c+o(1)}}$.
+For Step~1, $S\le n^{\xi cF(n)}$ gives time at~most $2^{O(\log^2 n\cdot F(n))}+\poly(|C|)$, which is~absorbed into $2^{n-s/2}+\poly(|C|)2^{2m}$.
+For Step~2, across at~most~$g$ trials (each with at~most $(m+1)^{h+1}$ node visits, work $\poly(|C|,n)$ per node, and $2^m$ truth-table entries), the total time is~at~most $g\cdot\poly(|C|,n)(m+1)^{h+1}2^m$; since $(m+1)^{h+1}\le 2^{2\ell c'F(n)}=2^{o(m)}$, this is~at~most $\poly(|C|)\cdot 2^{2m}$, proving~(i).
+
+In~case~(ii), where $S\le n^k$ for a~fixed integer $k\ge 1$, we~obtain
+\[h-1<\frac{k\log n+3}{(\xi-2/P)\ell}\le\frac{k+3/\ell}{\xi-2/P}.\]
+Because $k/\xi$ is~fixed, the gap $(\lfloor k/\xi\rfloor+1)-k/\xi$ is~a~fixed positive constant; hence for all $n\ge n_0(\alpha,\beta,\gamma,C_1,k)$, the right-hand side is~strictly less than $\lfloor k/\xi\rfloor+1$.
+Since $h-1$ is~an~integer, this forces $h-1\le\lfloor k/\xi\rfloor$, so~$h\le H=\lfloor k/\xi\rfloor+1$.
+Applying \Cref{thm:wide-filtered}(ii) in~Step~3 yields $t\le\ell^{2/3}R^{4H+12}$ and saving $n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4H+12}}$, proving~(ii).
+Part~(iii) is~the specialization $\beta=\gamma=0$, $C_1=2$, $\xi=1-\alpha$, where $4H+12=4\lfloor k/(1-\alpha)\rfloor+16$.
+\end{proof}
+
+\section{Small-Cut Counting for Polynomial Treewidth and Excluded Minors}
+\label{sec:cut-counting}
+
+For circuits whose gate treewidth grows as~$n^\alpha$ (or~whose gate graph is~planar or~$K_j$-minor-free with superlogarithmic treewidth), we~can no~longer find an~exact tree decomposition or~group via logarithmic-width intervals.
+Instead, we~compute a~small gate cut~$X$ whose removal splits the gate graph into connected components making at~most~$f_n$ direct raw reads each, guess all $2^{|X|}$ truth assignments to~$X$, and count each resulting $4$-level wide-gate circuit via~\Cref{thm:wide-budget}.
+
+\begin{theorem}[Small-cut counting for polynomial treewidth and excluded minors]
+\label{thm:cut-counting}
+Let $f_n=\lfloor n^{1-17/\log\log n}\rfloor$.
+There exists one deterministic multitape Turing machine~$\mathcal{K}$ that outputs the exact number of~satisfying assignments of~every single-output acyclic circuit~$C$ of~arbitrary truth-table gates (given in~topological order with truth tables, input length~$|C|$, gate-input count~$d_v$, direct-read count~$r_v$, and total direct reads $W_{\mathrm{read}}=\sum_v r_v$), correctly for every~$n\ge 1$.
+There exists an~absolute threshold~$n_0$ such that for all $n\ge n_0$:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{(Treewidth.)} If~the gate graph of~$C$ has treewidth~$k$, every gate~$v$ satisfies $d_v+r_v\le f_n$, and
+\[(4k+5)W_{\mathrm{read}}\le n^{2-25/\log\log n},\]
+then $\mathcal{K}$ runs in~time $2^{\,n-n^{1-7/\log\log n}/2}\poly(|C|)+2^{O(k)}\poly(|C|)$.
+There is~no~bound on~the number of~gates.
+\item \emph{(Excluded minor.)} If~the gate graph of~$C$ has $S$ gates and excludes a~$K_j$ minor ($j\ge 1$), every gate~$v$ satisfies $d_v+r_v\le f_n$, and
+\[S W_{\mathrm{read}}\le\frac{n^{3-36/\log\log n}}{400 j^3},\]
+then $\mathcal{K}$ runs in~time $2^{\,n-n^{1-7/\log\log n}/2}\poly(|C|)$, where $n_0$ does not depend on~$j$.
+\item \emph{(Binary circuits.)} Suppose every gate has at~most two gate inputs and at~most two direct raw reads ($d_v\le 2$, $r_v\le 2$).
+For every fixed $0\le\alpha<1$, there exists $n_0(\alpha)$ such that for all $n\ge n_0(\alpha)$, every circuit of~gate treewidth at~most~$n^\alpha$ with at~most~$n^{2-\alpha-26/\log\log n}$ gates is~counted in~time $2^{n-n^{1-7/\log\log n}/2}\poly(|C|)$.
+For all $n\ge n_0$, every binary circuit with a~planar gate graph and at~most~$n^{3/2-19/\log\log n}$ gates is~counted in~time $2^{n-n^{1-7/\log\log n}/2}\poly(|C|)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Fix the machine of~\Cref{thm:wide-budget} at~constant depth~$h=4$ (which works for all $n\ge n_0$).
+Given a~circuit~$C$ on~$S$ gates, set $m_{\mathrm{cut}}=f_n$ and $X_{\max}=\lfloor n^{1-7/\log\log n}/2\rfloor$.
+Machine~$\mathcal{K}$ first tries to~find a~valid gate cut~$X$ (a~subset of~gates with $|X|\le X_{\max}$ such that $d_v+r_v\le f_n$ for every $v\in X$ and every connected component of~the gate graph after deleting~$X$ makes at~most~$m_{\mathrm{cut}}$ direct raw reads) using two procedures in~order:
+
+\emph{Cut procedure~1 (recursive weighted separators).}
+We~try this procedure \emph{first}, so~that an~excluded-minor circuit with large treewidth never triggers the exponential treewidth search of~procedure~2.
+For $j'=1,2,\ldots,S$ in~increasing order, initialize $X=\varnothing$ and maintain the connected components of~$G\setminus X$ whose total direct-read weight exceeds~$m_{\mathrm{cut}}$.
+While any such component~$H$ exists, run the weighted separator algorithm of~Alon, Seymour, and Thomas (\Cref{prop:graph-algs}(iii)) with parameter~$j'$ and vertex weights~$r_v$ on~$H$.
+If~it~returns a~$K_{j'}$ minor, or~if~$|X|$ exceeds~$X_{\max}$, abort~$j'$ and try $j'+1$.
+Otherwise, add the returned separator to~$X$ and repeat.
+If~the loop finishes with a~cut~$X$ satisfying $|X|\le X_{\max}$ and $d_v+r_v\le f_n$ for every $v\in X$, accept~$X$ and proceed to~the counting phase.
+Each trial~$j'$ takes time $\poly(|C|)$ because every separator reduces component weight by~a~factor of~at~least~$2/3$ (at~most $S$ recursive calls), so~procedure~1 runs in~time $\poly(|C|)$.
+
+\emph{Cut procedure~2 (approximate treewidth and bag marking).}
+If~procedure~1 did not accept a~cut, run the $4$-approximate treewidth algorithm (\Cref{prop:graph-algs}(ii)) for doubling guesses $k'=1,2,4,\ldots$ up~to~$n$, stopping at~the first~$k'$ that returns a~tree decomposition of~width at~most~$4k'+4$ (bag size at~most~$4k'+5$).
+If~no~$k'\le n$ succeeds, count by~exhaustive enumeration.
+Otherwise, assign each gate's read weight~$r_v$ to~one bag containing~$v$, root the tree arbitrarily, and traverse bottom-up: whenever a~bag's own weight plus the weights passed up~from its children strictly exceeds~$m_{\mathrm{cut}}$, mark that bag and pass~$0$ upward; otherwise pass the accumulated sum upward.
+Let $X$ be~the set of~all gates belonging to~marked bags.
+Because each marked bag accounts disjointly for strictly more than $m_{\mathrm{cut}}$ units of~weight, at~most $W_{\mathrm{read}}/m_{\mathrm{cut}}$ bags are marked, so
+\[|X|\le\frac{(4k'+5)W_{\mathrm{read}}}{m_{\mathrm{cut}}}.\]
+Every surviving gate lies in~one connected component of~unmarked bags (together with the bag holding its weight), and adjacent surviving gates lie in~the same unmarked component; by~the marking rule at~the highest bag of~each unmarked component, every remaining component of~the gate graph makes at~most~$m_{\mathrm{cut}}$ direct raw reads.
+If~$|X|\le X_{\max}$ and $d_v+r_v\le f_n$ for all $v\in X$, accept~$X$; otherwise count by~exhaustive enumeration.
+
+\emph{Counting phase.}
+Given an~accepted cut~$X$, for each assignment $a\in\bits^X$ substitute the constants~$a_v$ for all cut gates $v\in X$.
+After substitution, every gate outside~$X$ computes a~function solely of~the at~most~$m_{\mathrm{cut}}=f_n$ raw input bits read in~its own connected component.
+Write $f_a$ for the substituted output gate (or~the constant~$a_{\mathrm{out}}$ if~the output gate lies in~$X$).
+For every input $x\in\bits^n$, evaluating~$C$ in~topological order determines a~unique cut assignment~$a$ consistent with~$x$, so~over the integers,
+\[\#C=\sum_{a\in\bits^X}\#\phi_a,\qquad \phi_a(x)=[f_a(x)=1]\wedge\bigwedge_{v\in X}\left[v\text{ evaluates to }a_v\text{ at }a\right].\]
+We~express each $\phi_a$ as~a~circuit $C_a\in\mathcal{G}_n(f_n,4)$ as~follows:
+\begin{itemize}[nosep]
+\item \emph{Level~1:} for each gate $u\notin X$ that feeds a~gate in~$X$ or~is~the output gate, include one gate computing~$u$ (after substituting~$a$) from the at~most~$f_n$ raw bits of~its component; if~its component makes zero direct reads, replace~$u$ by~a~level-$0$ constant.
+Provide this level-$1$ gate in~the input format of~\Cref{thm:wide-budget} as~its substituted component subcircuit, so~its description size and single-entry evaluation cost are $\poly(|C|)$.
+\item \emph{Level~2:} for each $v\in X$, include one gate testing whether $v$'s truth table evaluated on~its inputs (level-$1$ gates, constants from~$a$, and at~most~$r_v$ direct raw literals) equals~$a_v$ (or~a~constant if~it~has zero non-constant arguments).
+Its fan-in is~at~most $d_v+r_v\le f_n$, and we~specify it~by~an~evaluating circuit of~size $\poly(|C|)$ derived from~$v$'s table in~$C$.
+\item \emph{Levels~3--4:} compute the conjunction of~the $|X|$ level-$2$ indicators and~$[f_a=1]$ as~a~two-level tree of~$\cc{AND}$ gates of~fan-in at~most~$f_n$, each given by~an~evaluating circuit of~size $\poly(|C|)$.
+This always fits in~two levels because $|X|+1\le n<f_n^2$ for large~$n$ (even though $|X|$ itself may exceed~$f_n$).
+\end{itemize}
+Thus $C_a\in\mathcal{G}_n(f_n,4)$ has input length $|C_a|=\poly(|C|)$ and entry evaluation cost $\sigma=\poly(|C|)$.
+Machine~$\mathcal{K}$ invokes \Cref{thm:wide-budget} at~$h=4$ on~each~$C_a$ and sums the $2^{|X|}$ exact integer counts.
+
+\emph{Correctness and running time.}
+Cut validity is~checked directly, the cut sum identity is~exact, and both \Cref{thm:wide-budget} and exhaustive enumeration are exact for every~$n\ge 1$.
+Whenever an~accepted cut~$X$ is~used, the counting phase takes time
+\[2^{|X|}\left(2^{\,n-n^{1-7/\log\log n}}+\poly(|C|)\cdot 2^{f_n}\right)\le 2^{\,n-n^{1-7/\log\log n}/2}\poly(|C|)\]
+for all $n\ge n_0$, since $|X|\le n^{1-7/\log\log n}/2$ and $f_n\le n-n^{1-7/\log\log n}$.
+
+In~part~(i), suppose the gate graph has treewidth~$k$, $d_v+r_v\le f_n$, and $(4k+5)W_{\mathrm{read}}\le n^{2-25/\log\log n}$.
+If~procedure~1 already succeeds, it~takes time $\poly(|C|)$ and the counting phase finishes within the bound.
+Otherwise, procedure~2 stops at~some $k'\le\max(1,2k)$ in~time $2^{O(k)}\poly(|C|)$.
+Even when $k=0$, we~have $4k'+5\le 9<10=2(4k+5)$, and for $k\ge 1$ we~have $4k'+5\le 8k+5<2(4k+5)$.
+Because $f_n=\lfloor n^{1-17/\log\log n}\rfloor\ge\frac{1}{2}n^{1-17/\log\log n}$ for large~$n$,
+\[|X|\le\frac{2(4k+5)W_{\mathrm{read}}}{f_n}\le\frac{4n^{2-25/\log\log n}}{n^{1-17/\log\log n}}=4n^{1-8/\log\log n}\le\frac{1}{2}n^{1-7/\log\log n}\]
+for all $n\ge n_0$.
+Thus procedure~2 accepts~$X$, proving~(i).
+
+In~part~(ii), suppose the gate graph excludes a~$K_j$ minor and $S W_{\mathrm{read}}\le n^{3-36/\log\log n}/(400 j^3)$.
+Then trial $j'=j$ in~procedure~1 never outputs a~$K_j$ minor; at~each recursive step on~an~induced subgraph of~$s'$ vertices, \Cref{prop:graph-algs}(iii) outputs a~separator of~size at~most $j^{3/2}\sqrt{s'}$ leaving components of~weight at~most~$2/3$ of~the current weight.
+Group the recursive calls into levels $i\ge 0$ according to~whether their component weight lies in~$((3/2)^i m_{\mathrm{cut}},(3/2)^{i+1}m_{\mathrm{cut}}]$.
+Calls in~the same level~$i$ act on~vertex-disjoint components (since every child drops weight by~at~least~$2/3$), so~their vertex counts sum to~at~most~$S$ and there are at~most $W_{\mathrm{read}}/((3/2)^i m_{\mathrm{cut}})$ of~them.
+By~Cauchy--Schwarz, the separator vertices added at~level~$i$ number at~most $j^{3/2}\sqrt{S\cdot W_{\mathrm{read}}/((3/2)^i m_{\mathrm{cut}})}$.
+Summing the geometric series over $i\ge 0$ and using $(1-\sqrt{2/3})^{-1}<6$ gives
+\begin{align*}
+|X| &\le \frac{j^{3/2}\sqrt{SW_{\mathrm{read}}/m_{\mathrm{cut}}}}{1-\sqrt{2/3}}\le 6j^{3/2}\sqrt{\frac{SW_{\mathrm{read}}}{f_n}} \\
+&\le 6j^{3/2}\sqrt{\frac{2n^{3-36/\log\log n}}{400 j^3 n^{1-17/\log\log n}}}<n^{1-19/(2\log\log n)}\le\frac{1}{2}n^{1-7/\log\log n}
+\end{align*}
+for all $n\ge n_0$, where $j$ cancels identically and $n_0$ is~independent of~$j$.
+Thus procedure~1 succeeds at~some $j'\le j$ in~time $\poly(|C|)$, proving~(ii).
+
+In~part~(iii), every binary gate satisfies $d_v+r_v\le 4\le f_n$ and $W_{\mathrm{read}}\le 2S$.
+For gate treewidth $k\le n^\alpha$ and $S\le n^{2-\alpha-26/\log\log n}$, we~have $(4k+5)W_{\mathrm{read}}\le (4n^\alpha+5)\cdot 2n^{2-\alpha-26/\log\log n}\le n^{2-25/\log\log n}$ for all $n\ge n_0(\alpha)$, and $2^{O(k)}=2^{O(n^\alpha)}$ is~absorbed into $2^{n-n^{1-7/\log\log n}/2}$.
+For planar gate graphs (which exclude~$K_5$) with $S\le n^{3/2-19/\log\log n}$, we~have $SW_{\mathrm{read}}\le 2S^2\le 2n^{3-38/\log\log n}\le n^{3-36/\log\log n}/(400\cdot 5^3)$ for all $n\ge n_0$, so~part~(ii) applies.
+\end{proof}
+
+Replacing \Cref{thm:wide-budget} by~\Cref{thm:wide-filtered}(ii) at~$H=4$ yields an~asymptotically larger saving at~a~slightly smaller fan-in threshold.
+
+\begin{proposition}[Filtered-lists variant of~small-cut counting]
+\label{prop:cut-filtered}
+Put $m=\lceil n^{1-2/P}\rceil\le 2^{\lfloor\ell(1-1/P)\rfloor}$ and $s'=n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{28}}$.
+There exists a~deterministic multitape machine that counts satisfying assignments of~every circuit~$C$ as~in~\Cref{thm:cut-counting}, correctly for every~$n\ge 1$, such that for all sufficiently large~$n$, whenever the gate graph has treewidth~$k$, every gate has $d_v+r_v\le m$, and $(4k+5)W_{\mathrm{read}}\le n^{2-3/P}$, the running time is~at~most
+\[2^{\,n-s'/2}\poly(|C|)+2^{O(k)}\poly(|C|).\]
+\end{proposition}
+
+\begin{proof}
+Run the machine of~\Cref{thm:cut-counting} with $m_{\mathrm{cut}}=m$, cut threshold $X_{\max}=\lfloor s'/2\rfloor$, and \Cref{thm:wide-filtered}(ii) at~$H=4$ (which achieves saving $n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4\cdot 4+12}}=s'$) in~place of~\Cref{thm:wide-budget}.
+In~the treewidth cut, $|X|\le 2(4k+5)W_{\mathrm{read}}/m\le 2n^{1-1/P}\le s'/2$ for all sufficiently large~$n$ (because $\log n/P$ grows faster than $(\log n)^{2/3}(\log\log n)^{28}$), and $m\le n-s'$, so~$2^{|X|}(2^{n-s'}+\poly(|C|)^2\cdot 2^m)\le 2^{n-s'/2}\poly(|C|)$.
+\end{proof}
+
+Neither \Cref{thm:cut-counting} nor \Cref{prop:cut-filtered} dominates the other: \Cref{prop:cut-filtered} saves $n\cdot 2^{-(\log n)^{2/3+o(1)}}$ instead of~$n^{1-7/\log\log n}$, whereas \Cref{thm:cut-counting} allows larger fan-in $n^{1-17/\log\log n}$ against $n^{1-2/P}$.
+
+\section{Generic Consequences for Circuits, Optimization, QBF, and Analysis}
+\label{sec:corollaries}
+
+In~this section we~derive generic deterministic reductions from exact formula counting (and restricted counts) to~a~broad family of~algorithmic tasks, and instantiate them with~\Cref{thm:filtered-counting}.
+Here we~write $\operatorname{size}(F)$ for the leaf count of~an~$n$-variable Boolean formula~$F$, and for any $Z\subseteq[n]$ and $a\in\bits^{[n]\setminus Z}$ we~write $N_F^Z(a)=|\{z\in\bits^Z : F(a,z)=1\}|$.
+
+Let $S,\sigma\colon\N\to\R_{\ge 0}$, $s\colon\N\to\N$ with $s(n)\le n$, $T'\colon\N\to\R_{\ge 1}$, and a~threshold $n_0\in\N$ be~given.
+We~formulate two abstract counting hypotheses:
+\begin{itemize}[nosep]
+\item \emph{Hypothesis $H(S,\sigma)$:} one deterministic multitape algorithm~$\mathcal{A}$ outputs~$\#F$ in~time at~most $2^{n-\sigma(n)}$ for every $n\ge n_0$ and every $n$-variable formula~$F$ with $\operatorname{size}(F)\le S(n)$.
+\item \emph{Hypothesis $H'(S,s,T')$:} one deterministic multitape algorithm~$\mathcal{A}'$ outputs the entire table $(N_F^Z(a))_{a\in\bits^{[n]\setminus Z}}$ in~time at~most~$T'(n)$ for every $n\ge n_0$, every $n$-variable formula~$F$ with $\operatorname{size}(F)\le S(n)$, and every given set $Z\subseteq[n]$ with $|Z|=s(n)$.
+\end{itemize}
+By~\Cref{thm:filtered-counting}(C), machine~$\mathcal{E}'$ satisfies both hypotheses (renaming variables maps any given~$Z$ of~size~$s(n)$ to~the fixed block without altering~$\operatorname{size}(F)$).
+
+We~first record how to~adjust the cardinality of~the free variable set~$Z$ when computing the table of~restricted counts.
+
+\begin{lemma}[Changing the size of~the free set]
+\label{lem:free-set-size}
+Let $F$ be~an~$n$-variable formula and $Z\subseteq[n]$ a~subset of~size~$z$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item Under $H'(S,s,T')$, if~$n\ge n_0$, $z\ge s(n)$, and $\operatorname{size}(F)\le S(n)$, then $(N_F^Z(a))_a$ is~computed deterministically in~time $T'(n)+2^{n-s(n)}\poly(n)$.
+\item Under $H'(S,s,T')$, if~$n\ge n_0$, $z<s(n)$, and $\operatorname{size}(F)+s(n)-z\le S(n)$, then $(N_F^Z(a))_a$ is~computed deterministically in~time $2^{s(n)-z}T'(n)$.
+\item Under $H(S,\sigma)$, if~$z\ge n_0$ and $\operatorname{size}(F)\le S(z)$, then $(N_F^Z(a))_a$ is~computed deterministically in~time $2^{n-\sigma(z)}\poly(n)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), pick any subset $Z_1\subseteq Z$ of~size~$s(n)$, invoke~$\mathcal{A}'$ on~$(F,Z_1)$, and sum $N_F^Z(a)=\sum_{z_2\in\bits^{Z\setminus Z_1}}N_F^{Z_1}(a,z_2)$ reading each table entry once.
+For~(ii), pick $W_1\subseteq[n]\setminus Z$ of~size~$s(n)-z$.
+For each $w\in\bits^{W_1}$, form $F_w=F\wedge\bigwedge_{i\in W_1}\ell_i$ (where $\ell_i=x_i$ if~$w_i=1$ and $\neg x_i$ otherwise), so~$\operatorname{size}(F_w)=\operatorname{size}(F)+s(n)-z\le S(n)$ and $N_{F_w}^{Z\cup W_1}(a')=N_F^Z(a',w)$ for every assignment~$a'$ outside $Z\cup W_1$; call~$\mathcal{A}'$ on~$(F_w,Z\cup W_1)$ for all $2^{s(n)-z}$ choices of~$w$.
+For~(iii), substitute each of~the $2^{n-z}$ assignments $a\in\bits^{[n]\setminus Z}$ into~$F$ and run~$\mathcal{A}$ on~the resulting $z$-variable formula of~size at~most $\operatorname{size}(F)\le S(z)$.
+\end{proof}
+
+Next, we~construct explicit polynomial-size binary formulas for iterated addition, modular gates, linear threshold gates, and arbitrary symmetric gates, so~that all reductions remain completely uniform and deterministic.
+(No~probabilistic construction such as~Valiant's majority formula is~needed; see also Sergeev~\cite{Sergeev12} for sharper exponents.)
+
+\begin{lemma}[Explicit iterated addition and gate simulation]
+\label{lem:iterated-add}
+Let $f,b\ge 1$ be~integers and set $\ell_0=b+\lceil\log f\rceil$ and $D(f,\ell_0)=3\lceil\log_{3/2}f\rceil+2\lceil\log\ell_0\rceil+2$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item \emph{(Iterated addition.)} Given $f$ integers $a_1,\ldots,a_f\in\{0,\ldots,2^b-1\}$ in~$b$-bit binary representation, every one of~the $\ell_0$ bits of~$a_1+\cdots+a_f$ is~computed by~a~Boolean formula (using constant~$0$) with at~most $2^{D(f,\ell_0)}\le 128\ell_0^2 f^{5.13}$ leaves, constructible in~time polynomial in~its size.
+\item \emph{(Gate formulas.)} The following gates of~fan-in~$f$ admit explicit binary formulas constructible in~time polynomial in~their leaf count~$\lambda_g$:
+\begin{itemize}[nosep]
+\item $\cc{AND}$, $\cc{OR}$, $\cc{XOR}$: $\lambda_g=f$ (each input occurring once);
+\item $\Mod_m$ (testing whether $\sum_{i=1}^f y_i\bmod m$ lies in~a~given residue set): $\lambda_g\le m(2m)^{\lceil\log f\rceil}\le 2m^2 f^{1+\log m}$;
+\item linear threshold $[\sum_{i=1}^f w_i y_i\ge\theta]$ with integer weights $|w_i|<2^b$ ($b\ge 1$): $\lambda_g\le\ell_0 2^{D(f,\ell_0)}\le 128\ell_0^3 f^{5.13}$ (with majority as~$b=1$);
+\item arbitrary symmetric gate: $\lambda_g\le (f+1)\ell_0 2^{D(f,\ell_0)}\le 128(f+1)\ell_0^3 f^{5.13}$ with $\ell_0=1+\lceil\log f\rceil$.
+\end{itemize}
+\item \emph{(Substitution.)} Let $G$ be~a~rooted tree of~two-input gates and gates from~(ii) with literals and constants at~the leaves.
+Replacing every gate by~its binary formula and propagating constants produces a~binary formula of~at~most $\lambda^d$ leaves if~$G$ has depth~$d$ and every gate has $\lambda_g\le\lambda$, and of~at~most $L_0\lambda^h$ leaves if~$G$ has $L_0$ leaves and every root-to-leaf path passes through at~most~$h$ gates outside $\{\text{two-input},\cc{AND},\cc{OR},\cc{XOR}\}$, each with $\lambda_g\le\lambda$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), pad every summand to~$\ell_0$ bits (since $a_1+\cdots+a_f<2^{\ell_0}$, addition modulo~$2^{\ell_0}$ is~exact).
+In~one carry-save step, three $\ell_0$-bit numbers $a,b',c$ satisfy $a+b'+c\equiv u+v\pmod{2^{\ell_0}}$, where $u_j=a_j\oplus b'_j\oplus c_j$ (depth~$2$) and $v_{j+1}=\operatorname{maj}(a_j,b'_j,c_j)=((a_j\oplus b'_j)\wedge c_j)\vee(a_j\wedge b'_j)$ (depth~$3$, dropping the top bit).
+Grouping the current $m'$ numbers into $\lfloor m'/3\rfloor$ triples leaves $\lceil 2m'/3\rceil$ numbers; since $\lceil 2m'/3\rceil-2\le\frac{2}{3}(m'-2)$, at~most $\lceil\log_{3/2}f\rceil$ levels reduce $f\ge 3$ numbers to~two (and $0$ levels suffice for $f\le 2$).
+For the final two $\ell_0$-bit numbers $a,b'$, put $p_j=a_j\oplus b'_j$ and $g_j=a_j\wedge b'_j$; bit~$i$ of~$a+b'\bmod 2^{\ell_0}$ is~$p_i\oplus c_i$ with carry-look-ahead $c_i=\bigvee_{j<i}(g_j\wedge\bigwedge_{j<r<i}p_r)$, which has depth at~most $1+2\lceil\log\ell_0\rceil+1$ using balanced trees.
+Summing the depths gives $D(f,\ell_0)$; unfolding yields at~most $2^{D(f,\ell_0)}\le 8f^{3/\log(3/2)}\cdot 16\ell_0^2\le 128\ell_0^2 f^{5.13}$ leaves since $3/\log(3/2)<5.13$.
+
+For~(ii), $\cc{AND}$, $\cc{OR}$, $\cc{XOR}$ are balanced trees of~$f$ leaves.
+For $\Mod_m$, divide the input indices into halves $I_1,I_2$ and recurse via $[\sum_{I}y_i\equiv a]=\bigvee_{r=0}^{m-1}[\sum_{I_1}y_i\equiv r]\wedge[\sum_{I_2}y_i\equiv a-r]$, multiplying size by~at~most~$2m$ per halving over $\lceil\log f\rceil$ levels and taking the disjunction over accepted residues.
+For a~threshold gate $[\sum_i w_i y_i\ge\theta]$ with $|w_i|<2^b$, replace $w_i y_i$ by~$w_i+|w_i|(1-y_i)$ whenever $w_i<0$ to~obtain $[\sum_i|w_i|y_i'\ge\theta']$ with literals~$y_i'$; if~$\theta'\le 0$ or~$\theta'>\sum_i|w_i|$ the gate is~constant, and otherwise $0<\theta'<2^{\ell_0}$, so~computing the $\ell_0$ bits $N_{\ell_0-1},\ldots,N_0$ of~$\sum_i|w_i|y_i'$ by~(i) and comparing with~$\theta'$ via the recurrence $C_{-1}=1$, $C_j=N_j\wedge C_{j-1}$ (if~bit~$j$ of~$\theta'$ is~$1$) and $C_j=N_j\vee C_{j-1}$ (otherwise) yields $C_{\ell_0-1}$ using each~$N_j$ once, for total size at~most $\ell_0 2^{D(f,\ell_0)}$.
+For an~arbitrary symmetric gate, compute the $\ell_0=1+\lceil\log f\rceil$ bits of~$\sum_{i=1}^f y_i$ by~(i) with $b=1$ and take the disjunction over the at~most~$f+1$ accepted weights of~the conjunctions comparing all $\ell_0$ bits.
+
+For~(iii), propagating constants never increases the leaf count.
+If~$G$ has depth~$d$, induction on~depth multiplies the leaf count by~at~most~$\lambda$ per level.
+For the second bound, every elementary gate (two-input, $\cc{AND}$, $\cc{OR}$, $\cc{XOR}$) uses each input once, while any other gate copies each input at~most~$\lambda$ times, so~each of~the $L_0$ leaves of~$G$ is~copied at~most~$\lambda^h$ times.
+\end{proof}
+
+We~now collect the generic deterministic reductions from exact formula counting.
+
+\begin{theorem}[Generic algorithmic consequences of~exact formula counting]
+\label{thm:formula-corollaries}
+Under Hypothesis~$H(S,\sigma)$ (for items~1--6, with $n\ge n_0$ except where noted) and Hypothesis~$H'(S,s,T')$ (for item~7), each of~the following is~computed deterministically by~a~multitape reduction whose overhead is~polynomial in~the input length plus the size of~the constructed formula:
+\begin{enumerate}[label=\arabic*.]
+\item \emph{(Bounded-depth binary circuits.)} For any single-output circuit~$C$ over two-input gates of~arbitrary fan-out and depth~$d$ with $2^d\le S(n)$, $\#C$ is~computed in~time $2^{n-\sigma(n)}+\poly(|C|+2^d)$.
+\item \emph{(Threshold, modular, and symmetric circuits.)} For any single-output depth-$d$ circuit~$C$ with arbitrary fan-out whose gates are negations, $\cc{AND}$, $\cc{OR}$, $\cc{XOR}$, $\Mod_m$, linear thresholds with $b$-bit integer weights ($b\ge 1$), and arbitrary symmetric gates of~fan-in at~most~$f\ge 2$, if
+\[\left(128(f+1)\left(b+\lceil\log f\rceil\right)^3 f^{5.13}\right)^d\le S(n),\]
+then $\#C$ is~computed in~time $2^{n-\sigma(n)}+\poly(|C|+S(n))$.
+\item \emph{(Branching programs.)} For any layered nondeterministic branching program of~width~$W$, length~$T_{\mathrm{len}}$, and at~most~$e$ parallel edges between any two nodes, if $eW(2W)^{\lceil\log T_{\mathrm{len}}\rceil}\le S(n)$, the number of~accepted inputs is~computed in~time $2^{n-\sigma(n)}+\poly(eW(2W)^{\lceil\log T_{\mathrm{len}}\rceil})$.
+\item \emph{(Circuits with reused gates.)} Let $C$ be~a~single-output circuit with $m_0$ two-input gates of~which $w$ non-output gates have fan-out at~least~$2$ (counting wires with multiplicity; inputs may have arbitrary fan-out).
+If~$n+w\ge n_0$ and $m_0+2w+1\le S(n+w)$, then $\#C$ is~computed in~time
+\[2^{\,n+w-\sigma(n+w)}+\poly(m_0),\]
+which improves upon~$2^n$ whenever $w<\sigma(n+w)$.
+\item \emph{(Weighted Max-Formula-SAT.)} Given $p$ formulas $F_1,\ldots,F_p$ on~$n$ variables of~size at~most~$S_{\max}$ and integer weights $|w_j|<2^b$ ($b\ge 1$), let $\mathrm{val}(x)=\sum_{j=1}^p w_j F_j(x)$ and $\ell_0=b+\lceil\log p\rceil$.
+If~$128\ell_0^3 p^{5.13}S_{\max}\le S(n)$, then the maximum of~$\mathrm{val}$, the number of~maximizers, and one maximizer are computed with at~most~$\ell_0+n+1$ calls to~$\mathcal{A}$ in~time $(\ell_0+n+1)2^{n-\sigma(n)}+\poly(S(n))$.
+\item \emph{(Equivalence, search, Fourier analysis, weights, and composed leaves.)}
+\begin{itemize}[nosep]
+\item If~$\operatorname{size}(F)+\operatorname{size}(G)\le S(n)$, then $\#(F\oplus G)$ (hence equivalence, implication, and tautology) is~computed in~time $2^{n-\sigma(n)}$; if~$\operatorname{size}(F)\le S(n)$, a~satisfying assignment (including the lexicographically first one or~the one of~a~given rank) is~found with $n+1$ calls in~time $(n+1)2^{n-\sigma(n)}$.
+\item For any $U_0\subseteq[n]$ with $\operatorname{size}(F)+|U_0|\le S(n)$, the Fourier coefficient $\widehat{F}(U_0)=2^{-n}\sum_{x}(-1)^{F(x)+\sum_{i\in U_0}x_i}$ is~computed in~time $2^{n-\sigma(n)}$; if~$2\operatorname{size}(F)\le S(n)$, the influence of~variable~$i$ is~computed in~time $2^{n-\sigma(n)}$ (total influence in~$n$ calls); if~$\operatorname{size}(F)+128(1+\lceil\log n\rceil)^3 n^{5.13}\le S(n)$, the entire Hamming-weight histogram of~satisfying assignments is~computed in~$n+1$ calls.
+\item If~$G$ has $L_0$ leaves replaced by~functions having formulas of~size at~most~$r_0$ with $L_0 r_0\le S(n)$, the composed formula is~counted in~time $2^{n-\sigma(n)}+\poly(L_0 r_0)$; in~particular, $r_0\le n$ for arbitrary parities, $r_0\le 3\cdot 2^{q-1}-2$ for $q$-variable truth tables, $r_0\le 128(b+\lceil\log n\rceil)^3 n^{5.13}$ for $b$-bit thresholds (giving exact counting for $p$ zero-one linear inequalities at~size $128p(b+\lceil\log n\rceil)^3 n^{5.13}$), and $pMn$ leaves for common zeros of~$p$ $\F_2$-polynomials with at~most~$M$ monomials each.
+\end{itemize}
+\item \emph{(Two quantifier blocks.)} Under $H'(S,s,T')$, for every $n\ge n_0$, every formula~$F$ with $\operatorname{size}(F)\le S(n)$, and every inner block $Z\subseteq[n]$ of~size $z\ge s(n)$, the table $(N_F^Z(a))_a$---and hence the truth of~$\exists a\,\forall z\,F(a,z)$ and $\forall a\,\exists z\,F(a,z)$, the counts of~$a$ satisfying $\forall z\,F$ or~$\exists z\,F$, and a~maximizer of~$N_F^Z(a)$---are computed in~time $T'(n)+2^{n-s(n)}\poly(n)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Item~1.} Unfold~$C$ from its output into an~equivalent formula of~at~most~$2^d$ leaves (unary gates add no~leaves) and call~$\mathcal{A}$.
+
+\emph{Item~2.} Unfold~$C$ into a~tree of~depth~$d$, note that $\Mod_m$ is~a~symmetric gate (so~\Cref{lem:iterated-add}(ii) bounds every gate type by~$\lambda^*=128(f+1)(b+\lceil\log f\rceil)^3 f^{5.13}$), apply \Cref{lem:iterated-add}(iii) to~obtain a~binary formula of~at~most $(\lambda^*)^d\le S(n)$ leaves, and call~$\mathcal{A}$.
+
+\emph{Item~3.} For nodes $u\in V_a$ and $v\in V_b$, let $R_{a,b}(u,v)$ denote the formula testing whether a~satisfied path leads from~$u$ to~$v$.
+For $b=a+1$, $R_{a,a+1}(u,v)$ is~the disjunction of~at~most~$e$ edge labels; for $b>a+1$ and middle layer $c=\lfloor(a+b)/2\rfloor$, expand $R_{a,b}(u,v)=\bigvee_{w\in V_c}(R_{a,c}(u,w)\wedge R_{c,b}(w,v))$.
+Each halving multiplies leaf count by~at~most~$2W$, so~taking the disjunction over at~most~$W$ accepting nodes in~$V_{T_{\mathrm{len}}}$ yields a~formula of~at~most $eW(2W)^{\lceil\log T_{\mathrm{len}}\rceil}\le S(n)$ leaves computing acceptance.
+
+\emph{Item~4.} Delete gates that cannot reach the output (this cannot increase any fan-out, and leaves the output with fan-out~$0$).
+Let $R_{\mathrm{reuse}}$ be~the set of~$w$ non-output gates of~fan-out at~least~$2$, and introduce a~fresh variable~$g_v$ for each $v\in R_{\mathrm{reuse}}$.
+Unfold the output and each $v\in R_{\mathrm{reuse}}$ downward, stopping at~inputs and at~gates in~$R_{\mathrm{reuse}}$ (which become leaves~$g_u$), to~form $w+1$ trees $T_{\mathrm{out}}$ and~$T_v$ ($v\in R_{\mathrm{reuse}}$).
+Every gate outside $R_{\mathrm{reuse}}$ has fan-out at~most~$1$ and therefore appears as~an~internal node in~at~most one of~these $w+1$ trees; since a~binary tree with~$i$ internal nodes has $i+1$ leaves, the $w+1$ trees have at~most~$m_0+w+1$ leaves in~total.
+Set
+\[\Phi(x,g)=T_{\mathrm{out}}(x,g)\wedge\bigwedge_{v\in R_{\mathrm{reuse}}}\left(g_v\leftrightarrow T_v(x,g)\right),\]
+which is~an~$(n+w)$-variable formula of~size at~most $m_0+2w+1\le S(n+w)$.
+For every fixed~$x\in\bits^n$, induction along a~topological order of~$R_{\mathrm{reuse}}$ shows that the equivalences hold for a~unique assignment~$g\in\bits^w$ (the true gate values on~$x$), at~which $T_{\mathrm{out}}(x,g)=C(x)$; hence $\#\Phi=\#C$, and calling~$\mathcal{A}$ on~$\Phi$ gives the claimed time.
+
+\emph{Item~5.} For any integer threshold~$k$, \Cref{lem:iterated-add}(ii) builds an~explicit binary formula of~at~most $\ell_0 2^{D(p,\ell_0)}\le 128\ell_0^3 p^{5.13}$ leaves computing $[\sum_{j=1}^p w_j y_j\ge k]$ (handling negative weights by~the shift in~the proof of~\Cref{lem:iterated-add}(ii)).
+Directly substituting $F_j$ (or~$\neg F_j$) for each leaf labelled~$y_j$ (or~$\neg y_j$) yields an~$n$-variable formula~$\Phi_k$ of~size at~most $128\ell_0^3 p^{5.13}S_{\max}\le S(n)$ with $\#\Phi_k=|\{x:\mathrm{val}(x)\ge k\}|$.
+Binary search over the range of~$\mathrm{val}$ (at~most~$2^{\ell_0+1}$ integers, or~$2^{\ell_0}$ for nonnegative weights) finds the maximum~$k^*$ and the number of~maximizers $\#\Phi_{k^*}$ in~at~most~$\ell_0+1$ calls, and search (Item~6) on~$\Phi_{k^*}$ outputs one maximizer in~$n$ additional calls.
+
+\emph{Item~6.} The identities for $\#(F\oplus G)$, $\widehat{F}(U_0)=1-2^{1-n}\#(F\oplus\bigoplus_{i\in U_0}x_i)$, and $\operatorname{Inf}_i(F)=2^{-n}\#(F\oplus F^{(i)})$ (where $F^{(i)}$ negates every leaf~$x_i$) are direct.
+For search, fix $a_1,\ldots,a_{i-1}$ inductively: substitute them together with $x_i=0$ as~constants while keeping all~$n$ variables in~the signature (as~dummy variables, so~$n$ does not shrink and $\operatorname{size}(F)$ does not increase); the returned count equals $2^i$ times the number of~satisfying extensions with $x_i=0$, which decides $a_i$ for both lexicographically first and rank-$r$ search in~$n+1$ calls.
+For the Hamming-weight histogram, testing $\sum_{i=1}^n x_i=k$ uses a~single conjunction of~the $\ell_0=1+\lceil\log n\rceil$ bits from~\Cref{lem:iterated-add}(i), adding at~most $128\ell_0^3 n^{5.13}$ leaves to~$F$ for each $k\in\{0,\ldots,n\}$.
+For composed leaves, substitution multiplies size by~at~most~$r_0$; a~$q$-variable truth table expands recursively via $h=(x_q\wedge h_1)\vee(\neg x_q\wedge h_0)$ (recurrence $r(q)=2r(q-1)+2$, $r(1)=1$, giving $3\cdot 2^{q-1}-2$); a~system of~$p$ linear inequalities is~the conjunction of~$p$ threshold leaves; and common zeros of~$p$ $\F_2$-polynomials write each monomial as~a~conjunction of~at~most~$n$ variables and each polynomial as~a~parity of~at~most~$M$ monomials.
+
+\emph{Item~7.} Apply \Cref{lem:free-set-size}(i) to~compute the table $(N_F^Z(a))_a$ in~time $T'(n)+2^{n-s(n)}\poly(n)$; then $\forall z\,F(a,z)$ holds iff $N_F^Z(a)=2^z$ and $\exists z\,F(a,z)$ holds iff $N_F^Z(a)>0$, which are read off in~one scan of~the $2^{n-z}$ entries.
+\end{proof}
+
+\paragraph{Instantiation with~\Cref{thm:filtered-counting}.}
+Items~1--3, 5, 6, and~7 do~not change the number of~variables~$n$, so~substituting $S(n)=n^{\gamma F(n)}$ ($0<\gamma<1/12$) or~$S(n)=n^k$ from~\Cref{thm:filtered-counting} is~immediate: for instance, depth-$d$ circuits with at~most~$n^k$ wires over $\cc{AND}$, $\cc{OR}$, $\cc{XOR}$, $\Mod_m$, $n^k$-bit linear thresholds, and arbitrary symmetric gates are counted deterministically in~time $2^{n-n\cdot 2^{-(\log n)^{2/3+4\gamma+o(1)}}}$ whenever $10kd\le\gamma F(n)$ (and for every fixed $d,k$, in~time $2^{n-n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{40kd+16}}}$), and two-block QBF formulas of~size~$n^{\gamma F(n)}$ with any inner block of~size $z\ge s(n)$ are decided in~time $2^{n-n\cdot 2^{-(\log n)^{2/3+4\gamma+o(1)}}}$.
+For Item~4 (circuits with $w$ reused gates), both $S$ and $\sigma$ are evaluated at~$n+w$, so~monotonicity of~the saving bound must be~verified.
+Consider any saving function of~the form $\sigma(N)=N\cdot 2^{-c_0(\log N)^\beta(\log\log N)^M}$ with $0<\beta<1$, $c_0>0$, and $M\ge 0$ (which covers both parts~(A) and~(B) of~\Cref{thm:filtered-counting}).
+Writing $x=\log N$, the derivative of~$\log\sigma(N)=x-c_0 x^\beta(\log x)^M$ is~$1-O(x^{\beta-1}(\log x)^M)$, which is~strictly positive for all sufficiently large~$N$.
+Hence $\sigma(N)$ is~strictly increasing for all sufficiently large~$N$.
+Therefore, for any $w\le\frac{1}{2}\sigma(n)$ and $m_0+2w+1\le n^k$ (or~$n^{\gamma F(n)}$), we~have $n+w\ge n$, so~$\sigma(n+w)\ge\sigma(n)$ and $m_0+2w+1\le S(n+w)$, yielding deterministic exact counting in~time $2^{n-\sigma(n)/2}+\poly(m_0)$ for circuits with up~to~$\frac{1}{2}n\cdot 2^{-7(\log n)^{2/3}(\log\log n)^{4k+16}}$ (or~$\frac{1}{2}n\cdot 2^{-(\log n)^{2/3+4\gamma+o(1)}}$) reused gates.
+
+\section{Formula Lower Bounds from Exact Counting}
+\label{sec:transfer}
+
+We~record the quantitative worst-case formula lower bounds that follow directly from~\Cref{thm:filtered-counting}(A) via the algorithmic method.
+We~first obtain a~verifier for which every accepting witness is~a~hard truth table at~infinitely many lengths.
+We~then apply the easy witness lemma to~two choices of~input length for this verifier.
+Padding reduces the running time as~a~function of~the input length, at~the expense of~a~weaker formula lower bound.
+
+\begin{lemma}\label{lem:cert-depth}
+There is~a~deterministic verifier $V(1^h,y)$ with $y\in\bits^{2^h}$ running in~time $2^{O(h)}$ and a~constant $\beta>0$ such that for infinitely many $h$ the verifier accepts at~least one table and every accepted table represents a~function on~$h$ bits of~binary circuit depth greater than $\beta(\log h)F(h)$.
+\end{lemma}
+
+\begin{proof}
+Apply Chen and Ren~\cite[Definition~4.1 and Theorem~D.3]{CR20} with a~nondecreasing integer function $f(h)\sim(\log h)F(h)/64$ computable in~polynomial time on~unary inputs.
+For example, take the running maximum of~$\lfloor\ell R/(64P)\rfloor$ with $\ell,R,P$ evaluated at~the running index, starting at~$16$ and using $1$ as~a~lower bound.
+The running maximum preserves the asymptotic estimate since $(\log h)F(h)$ is~eventually increasing.
+In~particular, $f(h)=\omega(\log h)$.
+
+Unfolding a~binary circuit of~depth at~most $f(h)$ from its output gives a~formula with at~most $2^{f(h)}\le h^{F(h)/32}$ leaves for all sufficiently large $h$.
+The unfolding takes $2^{O(f(h))}$ time for the usual encoding of~the reachable gates.
+By~\Cref{thm:filtered-counting}(A) with $\gamma=1/32$, we~can test whether the count is~zero in~time $2^{h-h^{1-o(1)}}$.
+This solves the required gap problem in~time $2^h/h^{\omega(1)}$, even without a~promise on~the number of~satisfying assignments.
+Theorem~D.3 gives depth threshold $0.99f(h)$ over binary AND and OR gates and unary NOT gates.
+Writing each two-input function in~disjunctive normal form converts a~depth-$D$ circuit over the full basis to~one of~depth at~most~$4D+O(1)$ over this basis.
+Thus $\beta=1/512$ suffices for all sufficiently large~$h$.
+\end{proof}
+
+\begin{theorem}\label{thm:quantitative-formulas}
+For each of~the following bounds there is~one language in~the indicated class such that, for infinitely many $n$, every Boolean formula computing its restriction to~$n$ bits has more than the indicated number of~leaves.
+\begin{enumerate}[label=(\roman*)]
+\item For $\cc{NE}$ the bound is~$n^{a F(n)^{1/4}}$ for some absolute constant $a>0$.
+\item For $\cc{NTIME}[2^{n^{1/(\log\log n)^{1/3}}}]$ the bound is~$n^{(\log\log n)^{1/7}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We~use Murray and Williams~\cite[Definition~2.2 and Lemma~4.1]{MW18}.
+For increasing time-constructible functions $s,t$, put $s_2(n)=s(en)^e$ and $w(n)=s_2(s_2(s_2(n)))^{2g}$, where $e,g$ are the absolute constants in~their lemma.
+If~$\cc{NTIME}[O(t^e)]\subseteq\cc{SIZE}[s]$, $s(n)<2^{n/e}/n$, and $t(n)$ dominates a~sufficiently large fixed power of~$w(n)$, then every $O(t)$-time verifier has witness circuits of~size at~most $w(n)$.
+That is, for each sufficiently long accepted input there is~some accepting witness whose bits, indexed by~their binary addresses, are computed by~such a~circuit.
+
+We~give $V$ from~\Cref{lem:cert-depth} an~input of~length $n=p(h)$ by~writing $1^h0^{p(h)-h}$.
+The padded verifier rejects malformed inputs and uses the first $2^h$ witness bits as~the table, ignoring any remaining bits.
+Let $H(n)=\max\{h:p(h)\le n\}$, with maximum zero for the empty set, and take $t(n)=n^C2^{C H(n)}$ for a~sufficiently large fixed integer $C$.
+The following choices specify the padding and a~function $q$ controlling the conjectured formula size.
+Here $r(x)=\max\{1,\lceil\log\lceil\log x\rceil\rceil\}$ for $x\ge 2$, with $r(1)=1$.
+\begin{enumerate}[label=(\roman*)]
+\item Take $p(h)=h$ and $q(n)=b F(n)^{1/4}$, where $b\in(0,1)$ is~a~small rational constant to~be~chosen.
+Then $t(n)^e=2^{O(n)}$.
+\item Take $p(h)=2^{2\lceil\log h\rceil\lceil r(h)^{1/3}\rceil}$ and $q(n)=r(n)^{1/7}$.
+Since $\log\log p(h)\sim\log\log h$, consecutive values of~$\log p(h)$ have ratio tending to~one, and
+\[ \log H(n)\sim\frac{\log n}{2(\log\log n)^{1/3}}. \]
+Consequently $t(n)^e\le 2^{n^{1/(\log\log n)^{1/3}}}$ eventually.
+\end{enumerate}
+Both padding functions are nondecreasing and $H(n)$ is~computable in~polynomial time by~testing $h\le n$.
+The prefix of~ones identifies $h$ even when two padding lengths coincide.
+
+Suppose the conclusion fails for the class under consideration, taking $a=b/2$ in~(i).
+Then every language in~that class eventually has formulas with at~most $n^{q(n)}$ leaves.
+Take $s(n)=n^{j(n)}$ with a~nondecreasing integer $j(n)=(1+o(1))q(n)$ large enough to~absorb the conversion of~these formulas to~circuits.
+In~(i) take the running maximum of~$2+\lceil b(R/P)^{1/4}\rceil$ from index $16$ onwards, and in~(ii) take $2+\lceil r(n)^{1/7}\rceil$.
+We~may set $j=2$ on~the initial segment in~(i).
+All these integer roundings use only integer arithmetic, and $s,t$ are time-constructible.
+Thus $\cc{NTIME}[O(t^e)]\subseteq\cc{SIZE}[s]$.
+
+For either choice, $q(x)=(1+o(1))q(n)$ uniformly for $n\le x\le n^{q(n)^5}$, since $\log\log x=\log\log n+O(\log q(n))$.
+Each application of~$s_2$ therefore multiplies the logarithm of~its argument by~$O(q(n))$.
+In~particular,
+\[ \log w(n)=O((\log n)q(n)^3). \]
+The size and time conditions of~the easy witness lemma hold since $\log s(n)=o(n)$ and $\log w(n)=o(H(n))$.
+At~every sufficiently large good $h$ from~\Cref{lem:cert-depth}, we~obtain a~circuit of~size at~most $w(n)$ for an~accepted table, by~fixing the high address bits to~zero.
+
+We~now use the formula assumption once more.
+The language that evaluates a~given circuit on~a~given input belongs to~$\cc{P}$ and hence to~both classes.
+Encode the witness circuit and its address input in~$M=\poly(w(n)+n)$ bits, with padding so~that $M\ge n$.
+Hardwiring the circuit description in~a~formula for this evaluation problem gives a~formula for the table with at~most $M^{q(M)}$ leaves.
+A~formula with $s'$ leaves has an~equivalent binary circuit of~depth $O(\log(2s'))$.
+Indeed, for $s'\ge 3$ choose a~subtree with between $s'/3$ and $2s'/3$ leaves by~descending to~the larger child until its size is~at~most $2s'/3$.
+Recursively compute its value and both restrictions of~the remaining formula, simplifying constants, and select the corresponding output in~constant extra depth.
+Thus the table has depth
+\[ O(q(M)\log M)=O((\log n)q(n)^4). \]
+The implied constant is~independent of~$b$, since the three compositions, the encoding degree and the balancing constant are fixed, and $q(x)\le 2q(n)$ throughout the stated range for all sufficiently large $n$.
+
+In~(i) this depth is~at~most $C_1 b^4(\log h)F(h)$ for an~absolute $C_1$, contradicting \Cref{lem:cert-depth} once $C_1b^4<\beta$.
+In~(ii) it~is~$O((\log h)(\log\log h)^{1/3+4/7})=o((\log h)F(h))$, since $1/3+4/7=19/21<1$.
+This again contradicts \Cref{lem:cert-depth}.
+\end{proof}
+
+\section{Discussion and Open Problems}
+\label{sec:discussion}
+
+We~conclude by~recording the literature implications of~\Cref{thm:filtered-counting}, the regimes where published algorithms remain stronger, and the main open questions left by~our methods.
+
+\paragraph{Implications for published hypotheses and circuit lower bounds.}
+Because a~deterministic multitape counting algorithm also decides satisfiability in~the same time on~a~Word-RAM, and De~Morgan formulas are formulas over two-input gates, \Cref{thm:filtered-counting}(B) solves \SAT{} for $n^k$-size De~Morgan formulas in~time $2^{n-n\cdot 2^{-(\log n)^{2/3+o(1)}}}\ll 2^n/n^k$ for every fixed~$k\ge 1$, with a~single uniform machine.
+According to~published statements in~the literature, this stands in~direct conflict with Hypothesis~1.2 of~Abboud and Bringmann~\cite{AB18}, which conjectures that no~Word-RAM algorithm solves De~Morgan formula \SAT{} of~size $n^{3+\Omega(1)}$ in~time $O(2^n/n^\eps)$ (and thus would remove that premise from the conditional fine-grained lower bounds of~\cite[Corollary~1.6]{AB18}).
+Furthermore, \Cref{thm:filtered-counting}(B) meets the algorithmic premises of~several published algorithm-to-lower-bound theorems:
+\begin{itemize}[nosep]
+\item \cite[Theorem~7]{AHVW16} (building on~Williams~\cite{Williams13}), which states that a~satisfiability algorithm for $n^k$-size bounded-fan-in formulas running in~time $O(2^n/n^k)$ for all $k>0$ implies $\cc{NE}\not\subseteq\cc{NC}^{1}_{\text{non-uniform}}$;
+\item \cite[Theorem~8]{AHVW16} with $S(n)=n^k$ over formulas (closed under arbitrary functions of~three formulas), which implies that $\cc{E}^{\cc{NP}}$ does not have $n^k$-size formulas for any fixed~$k$;
+\item \cite[Theorem~1.1]{BW24}, which implies a~function in~$\cc{E}^{\cc{NP}}$ without $n^{3+\eps}$-size De~Morgan formulas;
+\item \cite[Theorem~1.3]{Williams14ACC} applied to~constant-depth threshold circuits via~\Cref{thm:formula-corollaries}(2), which implies that $\cc{NTIME}[2^n]$ has no~polynomial-size constant-depth threshold circuits (see also~\cite{MW18,CW19,VW20}).
+\end{itemize}
+By~contrast, \Cref{thm:filtered-counting} does not contradict the Strong Exponential Time Hypothesis (SETH) or~$\cc{NC}$-SETH~\cite{AHVW16}, because those hypotheses forbid $(2-\eps)^n$ running time and our savings are sublinear in~the exponent.
+
+An~algorithm carrying consequences of~this magnitude either represents a~major advance or~conceals an~error that independent AI audits failed to~detect.
+While these implications are consistent with the companion $\cc{E}^{\cc{NP}}$ circuit lower bounds in~\cite{acn2026formulas}, both papers rely on~the exact same agent-reviewed NOF protocol chain and external referee lemma~\cite{Note161}, so~their agreement is~not independent confirmation.
+A~line-by-line human mathematical verification of~the underlying protocol chain---especially the changed-parameter referee lemma (\Cref{prop:referee}) and the filtered-lists protocol (\Cref{prop:nof-protocols})---is~therefore the single highest-priority next step.
+
+\paragraph{Asymptotic thresholds and non-linear savings.}
+All running-time bounds in~\Cref{thm:filtered-counting,thm:wide-filtered,thm:wide-budget,thm:treewidth,thm:cut-counting} are purely asymptotic with non-explicit, astronomically large thresholds $n_0(\gamma),n_0(k),n_0(\eps,k)$ (numerical sanity checks of~the inequalities in~\Cref{sec:fc-counting} require $\log\log n$ in~the thousands).
+Below these thresholds, every machine remains exact because compilation runs explicit checks and falls back to~exhaustive enumeration, but it~gives no~speedup over~$2^n$ on~feasible inputs.
+No~part of~any machine has been implemented, and no~bound saves a~constant fraction~$\eps n$ in~the exponent.
+
+\paragraph{Regimes where published algorithms are stronger.}
+Even assuming the entire proof chain, published algorithms remain stronger in~several regimes: linear-size formulas (Santhanam~\cite{Santhanam10} and Seto and Tamaki~\cite{ST13} save a~linear fraction~$\Omega(n)$ in~the exponent); constant-depth $\cc{AC}^0$ circuits (Impagliazzo, Matthews, and Paturi~\cite{IMP12} save $n/O(\log n)^{d-1}$, larger than $n\cdot 2^{-(\log n)^{2/3+o(1)}}$); subexponential-size $\cc{ACC}^0$ and $\cc{ACC}^0\circ\cc{THR}$ circuits (Williams~\cite{Williams14ACC,Williams14LTF} reach size $2^{n^\eps}$); randomized $0$-$1$ integer linear programming (Williams~\cite{Williams14LTF} saves $n/\polylog n$); general non-layered branching programs of~size~$n^{2-\eps}$ (Chen, Kabanets, Kolokolova, Shaltiel, and Zuckerman~\cite{CKKSZ15}, whereas \Cref{thm:formula-corollaries}(3) only covers $q\le 2^{O(\sqrt{\log n\cdot F(n)})}$ general nodes); $\cc{AND}$/$\cc{OR}$ circuits of~constant gate treewidth $\omega=O(1)$ with $O(n)$ input-fed gates (Lokshtanov, Mikhailin, Paturi, and Pudl{\'a}k~\cite{LMPP18}, saving $\Omega(n)$); and quantified Boolean formulas with three or~more alternating blocks (Santhanam and Williams~\cite{SW15}).
+
+\paragraph{Open problems.}
+Three natural barriers remain even within our framework:
+\begin{enumerate}[nosep]
+\item \emph{Linear exponent savings or~polylogarithmic loss.}
+Can deterministic exact formula counting save $\eps n$, or~at~least $n/\polylog n$, for superlinear formulas?
+In~our proof, the $2^{(\log n)^{2/3+o(1)}}$ loss comes directly from the $\ell^{2/3}$ player threshold of~the referee lemma (\Cref{prop:referee}); breaking below~$2/3$ would require a~sharper exposing-map construction or~a~different list-merging primitive.
+\item \emph{General polynomial-size branching programs and wider nondeterministic programs.}
+\Cref{cor:wide-bp} stops at~nondeterministic and parity width $n^{1/2-\eps}$ because the matrix encoding has length $D=W^2$, and \Cref{thm:formula-corollaries}(3) cannot handle general (non-layered) polynomial-size branching programs because divide-and-conquer produces quasipolynomial formulas of~size~$2^{\Theta(\log^2 q)}$.
+Counting nondeterministic layered programs of~width between $n^{1/2}$ and~$n$, or~general branching programs of~size~$n^2$, remains open.
+\item \emph{Larger formula sizes, treewidth above $\log n$, and three quantifier blocks.}
+Can the $\log\log\log n$ divisor in~$F(n)$ be~removed to~count formulas of~size~$n^{\Omega(\log\log n)}$?
+Can small-cut counting (\Cref{thm:cut-counting}) be~pushed beyond $n^{2-\alpha}$ binary gates at~treewidth~$n^\alpha$ (which is~the natural barrier for cutting $kW_{\mathrm{read}}/m$ gates below~$n$)?
+Finally, can exact counting algorithms be~extended to~three or~more alternating quantifier blocks, where inner restricted counts of~one block no~longer determine the outer quantified formula?
+\end{enumerate}
+
+\bibliographystyle{alpha}
+\bibliography{refs}
+
+\end{document}
