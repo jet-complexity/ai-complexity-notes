@@ -2,7 +2,8 @@ PAPERS := \
 	01-formula-branching-program-lower-bounds \
 	02-exact-formula-counting \
 	03-nof-polynomially-many-players \
-	04-nsubexp-not-in-nc1
+	04-nsubexp-not-in-nc1 \
+	05-linear-size-directional-affine-dispersers
 
 .PHONY: all clean check sync-defs $(PAPERS)
 

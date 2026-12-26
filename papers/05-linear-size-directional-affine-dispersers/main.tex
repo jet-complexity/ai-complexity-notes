@@ -1,0 +1,362 @@
+\documentclass[11pt]{article}
+\usepackage{defs}
+
+\title{Linear-Size Circuits for Directional Affine Dispersers}
+\author{\LabAuthor}
+\date{December 13, 2026}
+
+\begin{document}
+\maketitle
+\AINotice
+
+\begin{abstract}
+A~Boolean function $f\colon\F_2^n\to\F_2$ is~a~$k$-affine disperser if~it~is~nonconstant on~every $k$-dimensional affine subspace of~$\F_2^n$.
+Affine dispersers for sublinear dimension $k=o(n)$ are the standard target functions behind the best known explicit lower bounds for general Boolean circuits over the full binary basis~$B_2$, culminating in~the recent $4n-O(\log n)$ lower bound of~Mishra and Santhanam (2026), who asked whether such dispersers can themselves be~computed by~linear-size $B_2$-circuits.
+
+We~answer this question affirmatively by~giving a~probabilistic construction of~linear-size circuits whose directional derivatives are all affine dispersers for polynomial sublinear dimension.
+Specifically, for every fixed $0<\alpha<1$, setting $k=\lceil n^\alpha\rceil$, for all sufficiently large~$n$ there exists a~Boolean function $f\colon\F_2^n\to\F_2$ with circuit size $C_{B_2}(f)=O(n/\alpha)$ such that every nonzero directional derivative $D_h f(x)=f(x)\oplus f(x+h)$ ($h\in\F_2^n\setminus\{0\}$) is~a~$k$-affine disperser.
+In~particular, $f$~itself is~a~$k$-affine disperser.
+\end{abstract}
+
+\newpage
+\tableofcontents
+
+\section{Directional Affine Dispersers in~Linear Size}
+\label{sec:intro}
+
+A~Boolean function $f\colon\F_2^n\to\F_2$ is~a~\emph{$k$-affine disperser} if~it~is~nonconstant on~every $k$-dimensional affine subspace of~$\F_2^n$.
+We~study the minimum size $C_{B_2}(f)$ of~a~Boolean circuit over the full binary basis~$B_2$ computing a~$k$-affine disperser for sublinear dimension $k=o(n)$.
+Understanding whether every $k$-affine disperser for $k=o(n)$ requires superlinear circuit size, or~whether linear-size $B_2$-circuits already suffice, tests the limits of~the main paradigm currently used to~prove explicit circuit lower bounds over~$B_2$.
+
+\paragraph{Affine dispersers and circuit lower bounds.}
+Demenkov and Kulikov~\cite{DK11} proved that every affine disperser for sublinear dimension $k=o(n)$ requires $B_2$-circuit size $3n-o(n)$, giving an~elementary proof of~the classical $3n$ barrier via gate elimination over affine subspaces.
+Subsequent gate-elimination advances---reaching $(3+1/86)n-o(n)$ by~Find, Golovnev, Hirsch, and Kulikov~\cite{FGHK16}, $3.1n-o(n)$ by~Li and Yang~\cite{LY22}, and $4n-O(\log n)$ by~Mishra and Santhanam~\cite{MS26}---continue to~derive explicit $B_2$-circuit lower bounds from affine dispersers for sublinear or~polylogarithmic dimension, instantiated with explicit constructions such as~those of~Ben-Sasson and Kopparty~\cite{BK12} and Li~\cite{Li16}.
+This progression naturally raises a~barrier question, asked explicitly by~Mishra and Santhanam~\cite[Section~1.5]{MS26}: can an~affine disperser for dimension $k=o(n)$ be~computed by~a~linear-size circuit over~$B_2$?
+
+\subsection*{Our Results}
+
+We~give a~probabilistic construction that answers this question affirmatively and, moreover, establishes the $k$-affine disperser property simultaneously for every nonzero directional derivative of~the function.
+
+\begin{graybox}
+\begin{theorem}[Linear-size directional affine dispersers]
+\label{thm:main}
+Fix $0<\alpha<1$ and let $k=\lceil n^\alpha\rceil$.
+For all sufficiently large~$n$, there exists a~Boolean function $f\colon\F_2^n\to\F_2$ with $C_{B_2}(f)=O(n/\alpha)$ such that for every $h\in\F_2^n\setminus\{0\}$, the directional derivative
+\[ D_h f\colon\F_2^n\to\F_2, \qquad D_h f(x)=f(x)\oplus f(x+h) \]
+is~a~$k$-affine disperser.
+The constant in~the size bound is~absolute.
+\end{theorem}
+\end{graybox}
+
+In~particular, $f$~itself is~a~$k$-affine disperser.
+Indeed, if~$f$ is~constant on~an~affine subspace $x_0+W$ of~dimension $k\ge 1$, then for any nonzero $h\in W$ we~have $x+h\in x_0+W$ whenever $x\in x_0+W$, so~$D_h f$ vanishes identically on~$x_0+W$.
+Setting $\alpha=1/2$ gives a~function of~circuit size~$O(n)$ whose directional derivatives are all $\lceil\sqrt{n}\rceil$-affine dispersers.
+Moreover, as~shown at~the end of~the proof in~\Cref{sec:proof}, the resulting circuit has depth $O(\log n)$ for every fixed~$\alpha$.
+Thus, neither the $k$-affine disperser property nor its directional-derivative strengthening at~dimension $k=\lceil n^\alpha\rceil$ can by~itself yield superlinear $B_2$-circuit lower bounds.
+
+\subsection*{Proof Overview}
+
+We~construct $f$ from $m=O(n)$ linear forms $a_1,\dots,a_m\in(\F_2^n)^*$, with $3\mid m$, by~testing whether the number of~forms evaluating to~one is~nonzero modulo three:
+\[ f(x)=\mathbf{1}\left[\sum_{i=1}^m a_i(x)\not\equiv 0\pmod 3\right]. \]
+The proof combines an~algebraic criterion over~$\F_3$, a~linear-size random sampling scheme for $a_1,\dots,a_m$, and a~compression argument that avoids a~union bound over all $k$-dimensional subspaces.
+Below, we~describe the four main steps in~greater detail.
+
+\paragraph{Unique pair sums and Fourier coefficients over~$\F_3$.}
+Viewing the output of~$f$ inside $\F_3$ and using $(-1)^b=1+b$ in~$\F_3$ for $b\in\{0,1\}$ together with $3\mid m$, we~can write $f(x)$ as~the square of~the sum $\sum_{i=1}^m (-1)^{a_i(x)}$ in~$\F_3$.
+On~an~affine subspace $x_0+W$, expanding this square in~the character basis $\chi_u(w)=(-1)^{u(w)}$ ($u\in W^*$) over~$\F_3$ shows that every unordered pair $\{i,j\}$ contributes a~nonzero multiple of~$\chi_{(a_i+a_j)|_W}$.
+If~$(a_i+a_j)|_W$ is~nonzero and distinct from all other pair sums on~$W$, then $\chi_{(a_i+a_j)|_W}$ has a~nonzero coefficient in~$f(x_0+\cdot)$, and shifting $x_0$ to~$x_0+h$ multiplies it~by~$(-1)^{a_i(h)+a_j(h)}$.
+Hence one such pair with $a_i(h)\neq a_j(h)$ rules out $f(x+h)=f(x)$ on~$x_0+W$, and one with $a_i(h)=a_j(h)$ rules out $f(x+h)=1-f(x)$ there; these are the only two ways $D_h f$ can be~constant on~$x_0+W$.
+Every collision among pair sums on~$W$ comes from a~\emph{short relation} on~$W$: a~subset $S\subseteq[m]$ of~size~$2$ or~$4$ with $\sum_{i\in S} a_i|_W=0$.
+Writing $B(W)$ for the indices appearing in~short relations on~$W$, it~therefore suffices that each bit~$0$ and~$1$ occurs at~least twice among $(a_i(h))_{i\notin B(W)}$ (\Cref{sec:unique-pairs}).
+
+\paragraph{Sampling linear forms in~linear size.}
+Choosing $a_1,\dots,a_m$ uniformly from $(\F_2^n)^*$ would require $\Omega(n^2/\log n)$ gates.
+Instead, we~apply Spielman's linear-size error-correcting code~\cite{Spi96} and append zeros to~obtain a~linear map $G\colon\F_2^n\to\F_2^N$ with $N=O(n)$ computable by~$O(n)$ XOR gates, such that $\delta N\le |G(h)|\le N/2$ for every nonzero $h\in\F_2^n$ and an~absolute constant $\delta>0$.
+We~sample each~$a_i$ independently as~the sum of~$t+1$ uniformly random rows of~$G$, where $t=O(1/\alpha)$.
+Computing $G(x)$ once, computing the $m$~sums of~$t+1$ coordinates, and adding the $m$~resulting bits modulo three in~a~balanced binary tree uses $O(n+mt)=O(n/\alpha)$ gates.
+
+\paragraph{Anti-concentration from disjoint bases.}
+For any $k$-dimensional subspace~$U$, the distance bound $|G(u)|\ge \delta N$ implies that deleting fewer than $\delta N$ rows of~$G$ always leaves a~spanning set of~$U^*$.
+Repeatedly peeling off bases of~$U^*$ gives a~set $I(U)\subseteq[N]$ of~size at~least $\delta N$ that partitions into disjoint bases of~$U^*$.
+Whenever at~least $2r=O(1/\alpha)$ of~the first $t$~random summands of~$a_i$ land in~$I(U)$ (an~event we~denote by~$E_i(I(U))$), a~moment bound over bases shows that $a_i|_U$ hits any fixed target in~$U^*$ with probability at~most $(2r/k)^r\le n^{-9}$ (\Cref{sec:sampling}).
+Meanwhile, choosing $t=O(r/\delta)$ makes $E_i(I)$ hold with constant probability for every~$I$ of~size at~least $\delta N$, and the independent $(t+1)$-st summand makes $a_i(h)$ take each value~$0$ and~$1$ with probability at~least~$\delta$.
+Thus, with probability $1-o(1)$, every $(I,h,b)$ simultaneously has $\Omega(n)$ forms~$a_i$ satisfying both $E_i(I)$ and $a_i(h)=b$.
+
+\paragraph{Compressing subspaces into lists of~equations.}
+There are $2^{\Theta(kn)}$ subspaces~$W$ of~dimension~$k$, far too many for a~direct union bound.
+Instead, pick a~basis $a_{S_1},\dots,a_{S_d}$ of~the span of~all short relations on~$W$.
+Then $d\le n-k$, and every short relation on~$W$ vanishes on~$L=\bigcap_{\ell=1}^d \ker a_{S_\ell}$ and hence on~a~canonically chosen $k$-dimensional subspace $U=U(L)\le L$.
+If~some $(W,h,b)$ fails our criterion, then almost all of~the $\Omega(n)$ forms satisfying $E_i(I(U))$ and $a_i(h)=b$ must lie in~$B(W)$.
+Since $S_1,\dots,S_d$ use at~most $4n$ indices, we~can greedily choose $n$~further short relations $T_1,\dots,T_n$ on~$U$, each containing a~fresh index~$i_j$ satisfying $E_{i_j}(I(U))$ that has not appeared earlier.
+Forgetting~$W$ and exposing the rows in~$S_1,\dots,S_d$ fixes~$U$ without touching any~$a_{i_j}$; exposing $T_1,\dots,T_n$ in~order then multiplies the probability by~at~most $n^{-9}$ at~each step, giving at~most $n^{-9n}$ per list.
+There are at~most $n\cdot (m^4)^{2n}=n^{8n+O(n)}$ lists, so~the union bound is~$o(1)$ (\Cref{sec:proof}).
+
+\section{Preliminaries}
+\label{sec:prelims}
+
+For an~integer $m\ge 1$, we~write $[m]=\{1,\dots,m\}$.
+For a~vector $v\in\F_2^N$, we~denote its Hamming weight by~$|v|$.
+For sets $A$ and~$B$, we~write $A\triangle B=(A\setminus B)\cup(B\setminus A)$ for their symmetric difference.
+
+\paragraph{Boolean circuits over~$B_2$.}
+A~Boolean circuit over the full binary basis~$B_2$ is~a~directed acyclic graph with input nodes labeled by~$x_1,\dots,x_n$ or~constants~$0,1$, one designated output node, and internal gates of~fan-in~$2$ computing arbitrary two-input Boolean functions, with unrestricted fan-out.
+For a~Boolean function $f\colon\F_2^n\to\F_2$, we~write $C_{B_2}(f)$ for the minimum number of~internal gates in~a~$B_2$-circuit computing~$f$.
+The \emph{depth} of~a~circuit is~the length of~the longest directed path of~gates from an~input node to~the output node.
+
+\paragraph{Affine subspaces, dual forms, and directional derivatives.}
+For a~linear subspace $W\le\F_2^n$, we~write $W^*$ for its dual space of~$\F_2$-linear forms $W\to\F_2$, and for $a\in(\F_2^n)^*$ we~write $a|_W\in W^*$ for its restriction to~$W$.
+An~\emph{affine subspace} of~dimension~$k$ is~a~translate $x_0+W$ with $x_0\in\F_2^n$ and $\dim W=k$.
+A~Boolean function $f\colon\F_2^n\to\F_2$ is~a~\emph{$k$-affine disperser} if~it~is~nonconstant on~every $k$-dimensional affine subspace of~$\F_2^n$.
+For $h\in\F_2^n$, the \emph{directional derivative} of~$f$ in~direction~$h$ is~the Boolean function $D_h f\colon\F_2^n\to\F_2$ given by~$D_h f(x)=f(x)\oplus f(x+h)$.
+
+\paragraph{Linear-time encodable error-correcting codes.}
+We~rely on~Spielman's explicit family of~asymptotically good binary linear error-correcting codes with linear-size, logarithmic-depth XOR encoders.
+
+\begin{theorem}[{\cite[Section~II and Theorem~19]{Spi96}}]
+\label{thm:spielman}
+There exist absolute constants $c_1,c_2>1$ and $\delta_0>0$ together with a~sequence of~message lengths $n_1<n_2<\cdots$ satisfying $n_{q+1}\le c_1 n_q$ for all $q\ge 1$ such that, for every~$q$, there is~an~$\F_2$-linear encoding map $E_q\colon\F_2^{n_q}\to\F_2^{N_q}$ with $N_q\le c_2 n_q$, computable by~$O(n_q)$ XOR gates in~depth $O(\log n_q)$, satisfying $|E_q(h)|\ge \delta_0 N_q$ for every $h\in\F_2^{n_q}\setminus\{0\}$.
+\end{theorem}
+
+\section{Unique Pair Sums and Directional Derivatives}
+\label{sec:unique-pairs}
+
+Let $a_1,\dots,a_m\in(\F_2^n)^*$ be~linear forms, and let $W\le\F_2^n$ be~a~subspace.
+For a~subset $S\subseteq[m]$, write $a_S=\sum_{i\in S} a_i$, where the sum is~taken in~$(\F_2^n)^*$.
+To~capture all linear dependencies that can cause two unordered pairs of~forms to~have equal or~zero sums on~$W$, we~define the family of~\emph{short relations} on~$W$ and the set of~indices appearing in~them by
+\[ \mathcal{R}(W)=\{S\subseteq[m] : |S|\in\{2,4\},\; a_S|_W=0\}, \qquad B(W)=\bigcup_{S\in\mathcal{R}(W)} S. \]
+
+Observe that if~$i,j\notin B(W)$ are distinct, then $(a_i+a_j)|_W\neq 0$ and no~other unordered pair $\{i',j'\}\subseteq[m]$ satisfies $(a_{i'}+a_{j'})|_W=(a_i+a_j)|_W$.
+Indeed, $(a_i+a_j)|_W=0$ would place $\{i,j\}$ in~$\mathcal{R}(W)$, contradicting $i,j\notin B(W)$; similarly, if~a~different unordered pair $\{i',j'\}$ had the same sum on~$W$, then the symmetric difference $S=\{i,j\}\triangle\{i',j'\}$ would have size~$2$ or~$4$ and satisfy $a_S|_W=0$, putting at~least one of~$i,j$ in~$B(W)$.
+
+The next lemma translates this uniqueness property into a~simple sufficient condition for a~directional derivative to~be~nonconstant on~every translate of~$W$.
+
+\begin{lemma}[Fourier criterion for directional dispersion]
+\label{lem:unique-pair-sums}
+Let $a_1,\dots,a_m\in(\F_2^n)^*$ be~linear forms with $3\mid m$, and let $f\colon\F_2^n\to\F_2$ be~given by
+\[ f(x)=\mathbf{1}\left[\sum_{i=1}^m a_i(x)\not\equiv 0\pmod 3\right], \]
+where the sum counts the indices $i\in[m]$ with $a_i(x)=1$.
+Let $W\le\F_2^n$ be~a~subspace and let $h\in\F_2^n$.
+If~each bit $b\in\{0,1\}$ occurs at~least twice among $(a_i(h))_{i\notin B(W)}$, then $D_h f$ is~nonconstant on~every translate $x_0+W$.
+\end{lemma}
+
+\begin{proof}
+Fix $x_0\in\F_2^n$ and view the outputs of~$f$ as~elements of~$\{0,1\}\subseteq\F_3$.
+For each $u\in W^*$, define the character $\chi_u\colon W\to\F_3$ by~$\chi_u(w)=(-1)^{u(w)}$.
+We~first check that $\{\chi_u : u\in W^*\}$ is~a~basis of~the $\F_3$-vector space of~all functions $W\to\F_3$.
+For any $u,v\in W^*$, the sum $\sum_{w\in W}\chi_u(w)\chi_v(w)=\sum_{w\in W}(-1)^{(u+v)(w)}$ equals $|W|$ if~$u=v$ and~$0$ otherwise, since a~nonzero linear form on~$W$ takes the values~$0$ and~$1$ equally often.
+Because $|W|=2^{\dim W}$ is~nonzero in~$\F_3$, the characters are linearly independent; since there are $|W^*|=|W|$ of~them, they form a~basis.
+
+We~now expand $w\mapsto f(x_0+w)$ in~this basis.
+For every bit $b\in\{0,1\}$ we~have $(-1)^b=1+b$ in~$\F_3$, and since $3\mid m$ it~follows that
+\[ \sum_{i=1}^m (-1)^{a_i(x)}=\sum_{i=1}^m\left(1+a_i(x)\right)=m+\sum_{i=1}^m a_i(x)=\sum_{i=1}^m a_i(x) \qquad \text{in }\F_3. \]
+Because $s^2=\mathbf{1}[s\neq 0]$ for every $s\in\F_3$, squaring both sides yields $f(x)=\left(\sum_{i=1}^m (-1)^{a_i(x)}\right)^2$ in~$\F_3$.
+Substituting $x=x_0+w$ and using $(-1)^{a_i(x_0+w)}=(-1)^{a_i(x_0)}\chi_{a_i|_W}(w)$, we~obtain
+\[ f(x_0+w)=\left(\sum_{i=1}^m (-1)^{a_i(x_0)}\chi_{a_i|_W}(w)\right)^2=\sum_{i=1}^m 1+\sum_{1\le i<j\le m} 2(-1)^{a_i(x_0)+a_j(x_0)}\chi_{(a_i+a_j)|_W}(w) \]
+in~$\F_3$, where we~used $\chi_u(w)^2=1$.
+By~the observation preceding the lemma, if~$i,j\notin B(W)$ are distinct, then $u=(a_i+a_j)|_W$ is~nonzero and no~other unordered pair has sum~$u$ on~$W$.
+Thus, in~the unique expansion of~$w\mapsto f(x_0+w)$ in~the character basis, the coefficient of~$\chi_u$ is
+\[ c_{x_0}(u)=2(-1)^{a_i(x_0)+a_j(x_0)}\neq 0 \qquad \text{in }\F_3, \]
+and replacing $x_0$ by~$x_0+h$ multiplies it~by~$(-1)^{a_i(h)+a_j(h)}$:
+\[ c_{x_0+h}(u)=(-1)^{a_i(h)+a_j(h)}c_{x_0}(u). \]
+
+Finally, suppose for contradiction that $D_h f$ is~constant on~$x_0+W$.
+There are two possibilities.
+If~$D_h f$ is~identically zero on~$x_0+W$, then $f(x_0+h+w)=f(x_0+w)$ for all $w\in W$, so~$c_{x_0+h}(u)=c_{x_0}(u)$ for every $u\in W^*$.
+By~hypothesis, each bit occurs at~least twice among $(a_i(h))_{i\notin B(W)}$, so~we~can pick distinct $i,j\notin B(W)$ with $a_i(h)\neq a_j(h)$; for $u=(a_i+a_j)|_W$, this gives $c_{x_0+h}(u)=-c_{x_0}(u)\neq c_{x_0}(u)$, a~contradiction.
+If~$D_h f$ is~identically one on~$x_0+W$, then $f(x_0+h+w)=1-f(x_0+w)$ for all $w\in W$ (an~identity that holds in~$\F_3$ because $f$ takes values in~$\{0,1\}$).
+Since the constant function~$1$ is~$\chi_0$, subtracting $f(x_0+\cdot)$ from~$1$ negates the coefficient of~every nonzero character, so~$c_{x_0+h}(u)=-c_{x_0}(u)$ for every $u\in W^*\setminus\{0\}$.
+Picking distinct $i,j\notin B(W)$ with $a_i(h)=a_j(h)$ gives $u=(a_i+a_j)|_W\neq 0$ with $c_{x_0+h}(u)=c_{x_0}(u)\neq -c_{x_0}(u)$, again a~contradiction.
+\end{proof}
+
+\section{Sampling Linear Forms from a~Linear-Size Code}
+\label{sec:sampling}
+
+To~compute $m=O(n)$ linear forms by~a~linear-size circuit while preserving strong anti-concentration on~every $k$-dimensional subspace, we~sample each form as~a~short random sum of~rows from a~linear-size error-correcting code.
+
+\paragraph{The linear map $G$ and disjoint bases.}
+Given an~input $x\in\F_2^n$, we~pad~$x$ with zeros to~the next available message length~$n_q=O(n)$ in~\Cref{thm:spielman}, apply the encoder~$E_q$, and append as~many zero coordinates as~there are codeword bits.
+This defines a~linear map $G\colon\F_2^n\to\F_2^N$ with $N=2N_q=O(n)$, computable by~$O(n)$ XOR gates in~depth $O(\log n)$, such that for the absolute constant $\delta=\delta_0/2\in(0,1/2]$,
+\begin{equation}
+\label{eq:code-weight}
+\delta N\le |G(h)|\le N/2 \qquad \text{for all } h\in\F_2^n\setminus\{0\}.
+\end{equation}
+Appending the zero block ensures the upper bound~$N/2$, so~that for every $h\neq 0$, a~uniformly random coordinate of~$G(h)$ takes each value~$0$ and~$1$ with probability at~least~$\delta$.
+
+Write $g_1,\dots,g_N\in(\F_2^n)^*$ for the rows of~$G$, so~that $G(x)=(g_1(x),\dots,g_N(x))$.
+For every $k$-dimensional subspace $U\le\F_2^n$, we~can choose a~subset $I(U)\subseteq[N]$ of~size at~least $\delta N$ that partitions into disjoint $k$-element sets, each indexing a~basis of~$U^*$ after restriction to~$U$.
+Indeed, as~long as~fewer than $\delta N$ indices have been removed from~$[N]$, the remaining rows must span~$U^*$ when restricted to~$U$: otherwise, some nonzero $u\in U$ would be~annihilated by~all remaining rows, giving $|G(u)|<\delta N$ in~contradiction to~\eqref{eq:code-weight}.
+Hence we~can repeatedly remove a~$k$-element subset whose restrictions form a~basis of~$U^*$ until the union of~the removed sets has size at~least $\delta N$.
+Fix one such set $I(U)\subseteq[N]$ for every $k$-dimensional subspace~$U$.
+Because all bases in~this partition have the same size~$k$, sampling an~index $j\in I(U)$ uniformly is~equivalent to~picking one of~these bases uniformly and then taking a~uniform element of~it; thus $g_j|_U\in U^*$ is~a~mixture of~uniform distributions on~bases of~$U^*$.
+
+The following lemma bounds the probability that a~sum of~$2r$ independent draws from such a~mixture hits any fixed target in~$U^*$.
+
+\begin{lemma}[Anti-concentration for mixtures of~bases]
+\label{lem:mixture-anticonc}
+Let $U\le\F_2^n$ be~a~$k$-dimensional subspace, let $r\ge 1$ be~an~integer, and let~$X$ be~a~mixture of~uniform distributions on~bases of~$U^*$.
+For independent copies $X_1,\dots,X_{2r}$ of~$X$ and any $v\in U^*$,
+\[ \Pr[X_1+\dots+X_{2r}=v]\le \left(\frac{2r}{k}\right)^r. \]
+\end{lemma}
+
+\begin{proof}
+We~express the probability via character orthogonality over the reals.
+For any $w\in U^*$, we~have $\mathbf{1}[w=0]=\E_{u\in U}\left[(-1)^{w(u)}\right]$, since a~nonzero linear form takes~$0$ and~$1$ equally often on~$U$.
+Applying this to~$w=X_1+\dots+X_{2r}+v$ and using the independence of~$X_1,\dots,X_{2r}$ gives
+\[ \Pr[X_1+\dots+X_{2r}=v]=\E_{u\in U}\left[(-1)^{v(u)}\left(\E_X\left[(-1)^{X(u)}\right]\right)^{2r}\right]\le \E_{u\in U}\left[\left(\E_X\left[(-1)^{X(u)}\right]\right)^{2r}\right], \]
+where the inequality holds because the $2r$-th power is~nonnegative and $(-1)^{v(u)}\le 1$.
+
+Since $z\mapsto z^{2r}$ is~convex on~$\R$, Jensen's inequality implies that for every $u\in U$ the value $\left(\E_X\left[(-1)^{X(u)}\right]\right)^{2r}$ is~at~most the corresponding mixture average over the individual bases.
+Taking the expectation over $u\in U$, it~therefore suffices to~bound the right-hand side when~$X$ is~uniform on~a~single basis $b_1,\dots,b_k$ of~$U^*$.
+As~$u\mapsto(b_1(u),\dots,b_k(u))$ is~a~bijection $U\to\F_2^k$, evaluating $b_1,\dots,b_k$ on~a~uniform $u\in U$ yields independent uniform signs $\eps_1,\dots,\eps_k\in\{-1,1\}$, where $\eps_s=(-1)^{b_s(u)}$.
+Hence the moment for a~single basis is
+\[ k^{-2r}\E\left[(\eps_1+\dots+\eps_k)^{2r}\right]=k^{-2r}\sum_{(s_1,\dots,s_{2r})\in[k]^{2r}}\E[\eps_{s_1}\cdots\eps_{s_{2r}}]. \]
+A~term in~this sum equals~$1$ if~every index in~$[k]$ appears an~even number of~times in~$(s_1,\dots,s_{2r})$, and~$0$ otherwise.
+In~every surviving tuple, the $2r$~positions can be~partitioned into $r$~unordered pairs so~that both positions in~each pair carry the same index.
+There are $(2r-1)!!$ pairings of~$2r$ positions and $k^r$~ways to~assign an~index in~$[k]$ to~each pair, so~at~most $(2r-1)!!\,k^r$ tuples survive.
+Since $(2r-1)!!\le (2r)^r$, we~conclude that
+\[ k^{-2r}\E\left[(\eps_1+\dots+\eps_k)^{2r}\right]\le k^{-2r}(2r-1)!!\,k^r\le \left(\frac{2r}{k}\right)^r. \qedhere \]
+\end{proof}
+
+\paragraph{The random linear forms $a_1,\dots,a_m$.}
+With $0<\alpha<1$ fixed and $k=\lceil n^\alpha\rceil$, set
+\[ r=\left\lceil\frac{10}{\alpha}\right\rceil, \qquad t=\left\lceil\frac{4r}{\delta}\right\rceil. \]
+Note that $r\ge 11$ and $\alpha r\ge 10$, so~for all sufficiently large~$n$ we~have $(2r/k)^r\le (2r)^r/n^{\alpha r}\le (2r)^r/n^{10}\le n^{-9}$.
+Independently for each $i\in[m]$, sample $t+1$ indices $J_{i,1},\dots,J_{i,t+1}$ uniformly and independently from~$[N]$, and define
+\[ a_i=\sum_{\ell=1}^{t+1} g_{J_{i,\ell}}\in(\F_2^n)^*. \]
+For any subset $I\subseteq[N]$ and any $i\in[m]$, let $E_i(I)$ denote the event that at~least $2r$ of~the first $t$~indices $J_{i,1},\dots,J_{i,t}$ belong to~$I$.
+The last index $J_{i,t+1}$ is~kept outside the definition of~$E_i(I)$ so~that, conditioned on~the first $t$~summands, it~can still independently flip $a_i(h)$ to~either bit.
+
+We~need two probabilistic estimates for these forms.
+The first bounds the probability that a~form~$a_i$ satisfies $E_i(I(U))$ and simultaneously agrees with a~fixed linear form on~$U$.
+
+\begin{lemma}[Pointwise anti-concentration for sampled forms]
+\label{lem:form-anticonc}
+For all sufficiently large~$n$, every $k$-dimensional subspace $U\le\F_2^n$, every $v\in U^*$, and every $i\in[m]$,
+\[ \Pr\left[E_i(I(U))\text{ and } a_i|_U=v\right]\le n^{-9}. \]
+\end{lemma}
+
+\begin{proof}
+First reveal the random set $H=\{\ell\in[t] : J_{i,\ell}\in I(U)\}$ of~positions among the first $t$~trials that hit~$I(U)$.
+The event $E_i(I(U))$ holds if~and only if~$|H|\ge 2r$.
+Condition on~any realization of~$H$ with $|H|\ge 2r$, let $\ell_1<\dots<\ell_{2r}$ be~the first $2r$ elements of~$H$, and reveal all remaining indices $J_{i,\ell}$ for $\ell\in[t+1]\setminus\{\ell_1,\dots,\ell_{2r}\}$.
+Conditioned on~this information, the sum $w=\sum_{\ell\notin\{\ell_1,\dots,\ell_{2r}\}} g_{J_{i,\ell}}|_U\in U^*$ is~fixed, while $J_{i,\ell_1},\dots,J_{i,\ell_{2r}}$ remain independent and uniform in~$I(U)$.
+Hence the restrictions $g_{J_{i,\ell_1}}|_U,\dots,g_{J_{i,\ell_{2r}}}|_U$ are independent copies of~a~mixture of~uniform distributions on~bases of~$U^*$.
+The equality $a_i|_U=v$ is~equivalent to~$\sum_{s=1}^{2r} g_{J_{i,\ell_s}}|_U=v+w$, so~\Cref{lem:mixture-anticonc} bounds its conditional probability by~$(2r/k)^r\le n^{-9}$.
+Averaging over all revealed outcomes with $|H|\ge 2r$ gives the claim.
+\end{proof}
+
+The second estimate shows that, for $m=Cn$ with a~large enough absolute constant~$C$, every large set $I\subseteq[N]$, every nonzero $h\in\F_2^n$, and both bits $b\in\{0,1\}$ simultaneously see at~least $9n$ forms satisfying both $E_i(I)$ and $a_i(h)=b$.
+
+\begin{lemma}[Simultaneous coverage of~large coordinate sets]
+\label{lem:simultaneous-good}
+There exists an~absolute constant~$C$, divisible by~three, such that for $m=Cn$, with probability $1-o(1)$, every subset $I\subseteq[N]$ of~size at~least $\delta N$, every $h\in\F_2^n\setminus\{0\}$, and every bit $b\in\{0,1\}$ satisfy
+\begin{equation}
+\label{eq:simultaneous-good}
+\left|\left\{i\in[m] : E_i(I)\text{ holds and } a_i(h)=b\right\}\right|\ge 9n.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix $I\subseteq[N]$ with $|I|\ge \delta N$, a~nonzero vector $h\in\F_2^n$, and a~bit $b\in\{0,1\}$.
+For a~fixed $i\in[m]$, let~$Y$ be~the number of~indices among $J_{i,1},\dots,J_{i,t}$ that lie in~$I$.
+Then $Y$ is~binomial with parameters~$t$ and $p=|I|/N\ge\delta$, so~its mean satisfies $\mu=tp\ge t\delta\ge 4r$ and its variance satisfies $\operatorname{Var}(Y)=tp(1-p)\le \mu$.
+By~Chebyshev's inequality,
+\[ \Pr[Y<2r]\le \Pr\left[|Y-\mu|\ge \frac{\mu}{2}\right]\le \frac{\operatorname{Var}(Y)}{(\mu/2)^2}\le \frac{4}{\mu}\le \frac{1}{r}\le \frac{1}{2}, \]
+since $r\ge 11$.
+Thus $\Pr[E_i(I)]\ge 1/2$.
+
+Conditioned on~any realization of~$J_{i,1},\dots,J_{i,t}$, the condition $a_i(h)=b$ requires the independent summand $g_{J_{i,t+1}}(h)$ to~take the bit $b\oplus\sum_{\ell=1}^t g_{J_{i,\ell}}(h)$.
+By~\eqref{eq:code-weight}, the coordinate $g_{J_{i,t+1}}(h)$ takes~$1$ with probability $|G(h)|/N\ge \delta$ and takes~$0$ with probability $1-|G(h)|/N\ge 1/2\ge\delta$.
+Hence each $i\in[m]$ independently satisfies both $E_i(I)$ and $a_i(h)=b$ with probability at~least~$\delta/2$.
+
+Let~$Z$ be~the count on~the left-hand side of~\eqref{eq:simultaneous-good}.
+Then $Z$ is~a~sum of~$m$ independent $\{0,1\}$-valued random variables with $\E[Z]\ge \delta m/2$.
+Since $N=O(n)$ and $\delta$ is~an~absolute constant, we~can choose an~absolute constant~$C$ divisible by~three so~that, for $m=Cn$ and every $n\ge 1$,
+\[ \frac{\delta m}{4}\ge 9n \qquad \text{and} \qquad \frac{\delta m}{16}\ge (N+2n+1)\ln 2. \]
+By~the multiplicative Chernoff bound $\Pr[Z\le \E[Z]/2]\le \exp(-\E[Z]/8)$, the probability that~\eqref{eq:simultaneous-good} fails for our fixed triple $(I,h,b)$ is~at~most
+\[ \Pr[Z<9n]\le \Pr\left[Z\le \frac{\E[Z]}{2}\right]\le \exp\left(-\frac{\delta m}{16}\right)\le 2^{-(N+2n+1)}. \]
+There are at~most $2^N\cdot 2^n\cdot 2=2^{N+n+1}$ triples $(I,h,b)$, so~a~union bound shows that~\eqref{eq:simultaneous-good} fails for some triple with probability at~most $2^{-n}=o(1)$.
+\end{proof}
+
+\section{Counting Short Relations and Proof of~the Main Theorem}
+\label{sec:proof}
+
+We~now combine \Cref{lem:unique-pair-sums,lem:form-anticonc,lem:simultaneous-good} to~prove \Cref{thm:main}.
+The main step is~to~show that, whenever~\eqref{eq:simultaneous-good} holds and the criterion of~\Cref{lem:unique-pair-sums} fails for some subspace~$W$, there exists a~short list of~relations on~a~canonically chosen subspace~$U$ in~which $n$~relations each involve a~fresh index satisfying $E_{i_j}(I(U))$; we~then bound the probability that any such list exists.
+
+\begin{proof}[Proof of~\Cref{thm:main}]
+Take $m=Cn$ as~in~\Cref{lem:simultaneous-good}, so~that $3\mid m$ and~\eqref{eq:simultaneous-good} holds with probability $1-o(1)$.
+Before sampling the random forms $a_1,\dots,a_m$, fix a~deterministic rule that assigns to~every subspace $L\le\F_2^n$ of~dimension at~least~$k$ a~$k$-dimensional subspace $U(L)\le L$.
+
+We~first show how a~failure of~\Cref{lem:unique-pair-sums} produces a~certificate of~short relations.
+Suppose that~\eqref{eq:simultaneous-good} holds, but that for some $k$-dimensional subspace $W\le\F_2^n$, some $h\in\F_2^n\setminus\{0\}$, and some bit $b\in\{0,1\}$, at~most one index $i\notin B(W)$ satisfies $a_i(h)=b$.
+Choose sets $S_1,\dots,S_d\in\mathcal{R}(W)$ such that the linear forms $a_{S_1},\dots,a_{S_d}$ form a~basis of~$\operatorname{span}\{a_S : S\in\mathcal{R}(W)\}$ (with $d=0$ if~this span is~$\{0\}$).
+Every form $a_S$ with $S\in\mathcal{R}(W)$ vanishes on~$W$, so~their span lies in~the $(n-k)$-dimensional annihilator of~$W$; hence $0\le d\le n-k$.
+Set $L=\bigcap_{\ell=1}^d \ker a_{S_\ell}$ (with $L=\F_2^n$ when $d=0$).
+Then $W\le L$, so~$\dim L\ge k$, and the subspace $U=U(L)\le L$ is~well-defined.
+Moreover, every $S\in\mathcal{R}(W)$ has $a_S$ in~the span of~$a_{S_1},\dots,a_{S_d}$, so~$a_S$ vanishes on~$L$ and therefore satisfies $a_S|_U=0$.
+
+Next, we~extract $n$~further relations in~$\mathcal{R}(W)$ whose distinguished indices satisfy $E_{i_j}(I(U))$ and appear for the first time.
+Applying~\eqref{eq:simultaneous-good} to~$I=I(U)$, $h$, and~$b$ yields at~least $9n$ indices $i\in[m]$ such that $E_i(I(U))$ holds and $a_i(h)=b$.
+Since at~most one of~these indices lies outside $B(W)$, at~least $9n-1$ indices in~$B(W)$ satisfy $E_i(I(U))$.
+We~select pairs $(T_1,i_1),\dots,(T_n,i_n)$ with $T_j\in\mathcal{R}(W)$ and $i_j\in T_j$ greedily for $j=1,\dots,n$ so~that
+\[ E_{i_j}(I(U))\text{ holds} \qquad \text{and} \qquad i_j\notin \bigcup_{\ell=1}^d S_\ell \cup \bigcup_{\ell<j} T_\ell. \]
+At~step~$j$, the $d\le n-k<n$ sets~$S_\ell$ and the $j-1<n$ sets~$T_\ell$ each have size at~most~$4$, so~their union contains fewer than $8n$ indices.
+Since $9n-1\ge 8n$, we~can choose an~index $i_j\in B(W)$ outside this union that satisfies $E_{i_j}(I(U))$.
+By~definition of~$B(W)$, there is~a~set $T_j\in\mathcal{R}(W)$ containing~$i_j$; since $T_j\in\mathcal{R}(W)$, we~also have $a_{T_j}|_U=0$.
+
+We~now bound the probability that any such lists of~sets exist, without conditioning on~\eqref{eq:simultaneous-good} or~on~the existence of~$W$.
+Fix any integer $0\le d\le n-k$, any subsets $S_1,\dots,S_d\subseteq[m]$ of~size~$2$ or~$4$, and any pairs $(T_1,i_1),\dots,(T_n,i_n)$ with $T_j\subseteq[m]$ of~size~$2$ or~$4$ and $i_j\in T_j$ satisfying the incidence condition $i_j\notin \bigcup_{\ell=1}^d S_\ell\cup\bigcup_{\ell<j} T_\ell$ for every $j\in[n]$.
+Define the random subspace $L=\bigcap_{\ell=1}^d \ker a_{S_\ell}$ (with $L=\F_2^n$ when $d=0$).
+Even if~the forms $a_{S_1},\dots,a_{S_d}$ are linearly dependent, we~still have $\dim L\ge n-d\ge k$, so~$U=U(L)$ and $I(U)$ are always well-defined.
+
+To~bound the probability that $a_{T_j}|_U=0$ and $E_{i_j}(I(U))$ hold for all $j\in[n]$, we~expose the random samples $(J_{i,1},\dots,J_{i,t+1})$ of~the forms~$a_i$ in~stages.
+First expose all rows~$a_i$ with $i\in\bigcup_{\ell=1}^d S_\ell$; this determines $L$, $U$, and~$I(U)$, while revealing nothing about $a_{i_1},\dots,a_{i_n}$.
+Then process $j=1,\dots,n$ in~order: at~step~$j$, expose all still-unexposed rows~$a_i$ with $i\in T_j\setminus\{i_j\}$.
+By~the incidence condition, the samples of~$a_{i_j}$ have not yet been exposed, whereas $U$, $I(U)$, and $v_j=a_{T_j\setminus\{i_j\}}|_U\in U^*$ are already fixed.
+The condition $a_{T_j}|_U=0$ is~equivalent to~$a_{i_j}|_U=v_j$, so~by~\Cref{lem:form-anticonc} the conditional probability that both $a_{T_j}|_U=0$ and $E_{i_j}(I(U))$ hold is~at~most~$n^{-9}$.
+Expose the samples of~$a_{i_j}$ and move to~step~$j+1$.
+Since we~condition only on~exposed samples at~each step, the probability that our fixed lists satisfy $a_{T_j}|_U=0$ and $E_{i_j}(I(U))$ for all $j\in[n]$ is~at~most~$n^{-9n}$.
+
+We~take a~union bound over all valid lists.
+There are $n-k+1\le n$ choices for~$d$.
+For $m\ge 2$, each set~$S_\ell$ has at~most $\binom{m}{2}+\binom{m}{4}\le m^4$ choices, and each pair $(T_j,i_j)$ has at~most $2\binom{m}{2}+4\binom{m}{4}\le m^4$ choices.
+Since $d+n<2n$, the probability that any valid lists satisfy the event is~at~most
+\[ n\cdot (m^4)^{2n}\cdot n^{-9n}=n\cdot\left(\frac{C^8}{n}\right)^n=o(1). \]
+Combining this with \Cref{lem:simultaneous-good}, we~conclude that with probability $1-o(1)$ the hypothesis of~\Cref{lem:unique-pair-sums} holds simultaneously for every $k$-dimensional subspace $W\le\F_2^n$ and every $h\in\F_2^n\setminus\{0\}$.
+Fixing such a~choice of~$a_1,\dots,a_m$ gives a~function $f\colon\F_2^n\to\F_2$ whose directional derivative~$D_h f$ is~a~$k$-affine disperser for every $h\in\F_2^n\setminus\{0\}$.
+
+Finally, we~bound the circuit size of~$f$ over~$B_2$.
+We~compute $G(x)$ once using $O(n)$ XOR gates in~depth $O(\log n)$, and then compute each of~the $m$~linear forms $a_i(x)=\bigoplus_{\ell=1}^{t+1} g_{J_{i,\ell}}(x)$ in~a~balanced binary tree of~$t$ XOR gates, for $mt$ gates in~total.
+To~compute $\sum_{i=1}^m a_i(x)\pmod 3$, we~encode each residue modulo three in~two bits (representing each bit $a_i(x)$ as~$(0,a_i(x))$) and add the $m$~residues in~a~balanced binary tree, using $O(1)$ binary gates at~each internal node to~add two residues modulo three.
+One OR gate on~the two bits of~the root tests whether the sum is~nonzero modulo three.
+Since $m=Cn$ and $t=\lceil 4r/\delta\rceil=O(1/\alpha)$ with absolute constants~$C$ and~$\delta$, the resulting circuit has size $O(n+mt+m)=O(n/\alpha)$, with an~absolute constant in~the $O$-notation, and depth $O(\log n)$ for fixed~$\alpha$.
+\end{proof}
+
+\section{Discussion and Open Problems}
+\label{sec:discussion}
+
+We~conclude with four open questions suggested by~\Cref{thm:main} and the exact points where our argument stops.
+
+\paragraph{Subpolynomial dimension in~linear size.}
+In~\Cref{lem:mixture-anticonc}, reducing the collision probability $(2r/k)^r$ below $n^{-9}$ requires $r\log(k/(2r))=\Omega(\log n)$, and hence $t=\Theta(r)=\Omega((\log n)/\log k)$ summands per form, yielding total circuit size $O(n(\log n)/\log k)$.
+Keeping the circuit size strictly linear in~$n$ therefore stops at~polynomial dimension $k=n^{\Omega(1)}$.
+On~the other hand, allowing mildly superlinear size reaches much smaller dimension directly from the same proof: for instance, taking $r=\lceil 9\log_2 n\rceil$ and $k=4r=\Theta(\log n)$ makes $(2r/k)^r=2^{-r}\le n^{-9}$ while keeping $m=Cn$ unchanged, yielding an~$O(\log n)$-affine disperser (in~fact, a~directional one) of~circuit size $O(n\log n)$.
+Whether a~$k$-affine disperser for $k=n^{o(1)}$, or~even $k=\polylog(n)$, can be~computed by~circuits of~strictly linear size $O(n)$ remains open.
+
+\paragraph{Explicit constructions.}
+The construction in~\Cref{thm:main} is~probabilistic: it~shows that a~random choice of~the indices $J_{i,\ell}$ succeeds with probability $1-o(1)$, giving a~nonuniform circuit rather than an~explicit function in~$\cc{P}$.
+Constructing an~explicit (polynomial-time computable) $k$-affine disperser for $k=o(n)$ with linear $B_2$-circuit size remains open.
+
+\paragraph{Tightening the linear constant.}
+Our size bound $C_{B_2}(f)=O(n/\alpha)$ carries an~unoptimized absolute constant inherited from Spielman's linear-time code~\cite{Spi96} and the constant~$C$ in~\Cref{lem:simultaneous-good}.
+Determining the smallest constant $c$ for which $k$-affine dispersers of~dimension $k=o(n)$ exist in~circuit size $cn$---and narrowing the gap above the $4n-O(\log n)$ lower bound of~Mishra and Santhanam~\cite{MS26}---is~a~natural quantitative problem.
+
+\paragraph{Stronger pseudorandom properties.}
+\Cref{thm:main} rules out superlinear $B_2$-circuit lower bounds derived solely from the $k$-affine disperser property or~its directional-derivative strengthening at~dimension $k=\lceil n^\alpha\rceil$.
+It~remains open whether linear-size circuits can also compute low-error affine extractors for dimension $k=o(n)$, or~dispersers for low-degree algebraic varieties (such as~quadratic dispersers).
+
+\bibliographystyle{alpha}
+\bibliography{refs}
+
+\end{document}

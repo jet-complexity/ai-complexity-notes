@@ -30,6 +30,7 @@ In alphabetical order:
 | **[Paper 1, Theorem 1.1](papers/01-formula-branching-program-lower-bounds/main.pdf#page=4)**<br>Superpolynomial formula lower bound for $\mathsf{E}^{\mathsf{NP}}$ | There is a language $\mathcal{L}\in\mathsf{E}^{\mathsf{NP}}$ such that, for all sufficiently large $N$, every Boolean formula with at most $N^{\frac{1}{12}\frac{\log\log N}{\log\log\log N}}$ leaves has correlation at most $2^{-N^{1-o(1)}}$ with $`\mathcal{L}_N`$ on uniformly random $N$-bit inputs. |
 | **[Paper 2, Theorem 1.1](papers/02-exact-formula-counting/main.pdf#page=3)**<br>Exact counting for Boolean formulas | For each fixed $0<\gamma<1/12$ and all sufficiently large $n$, one deterministic algorithm counts satisfying assignments of Boolean formulas with at most $n^{\gamma(\log\log n)/(\log\log\log n)}$ leaves in time $2^{n-n^{1-o(1)}}$. |
 | **[Paper 3, Theorem 1.1](papers/03-nof-polynomially-many-players/main.pdf#page=4)**<br>Communication lower bounds for polynomially many players | One language in $\mathsf{E}^{\mathsf{NP}}$ works for every fixed $`0<\delta<1/\log_2 20`$. For $k=\lfloor N^\delta\rfloor$ and some $\eta>0$, randomized number-on-the-forehead protocols using at most $N^\eta$ bits have absolute uniform correlation at most $2^{-N^\eta}$ at all sufficiently large lengths. Each block has at least $\lfloor N/(32k)\rfloor$ bits, coins are input-independent and the transcript determines the output. |
+| **[Paper 5, Theorem 1.1](papers/05-linear-size-directional-affine-dispersers/main.pdf#page=2)**<br>Linear-size affine dispersers | There exists a $k$-affine disperser with $k = o(n)$ computable by Boolean circuits over $B_2$ of linear size $O(n)$. |
 
 ## Manuscripts
 
@@ -48,6 +49,10 @@ In alphabetical order:
 4. **Subexponential Nondeterministic Time Is Average-Case Hard for $\mathsf{NC}^1$** (38 pages) — [PDF](papers/04-nsubexp-not-in-nc1/main.pdf) · [Hexagon](https://hexagonmath.org/2612.07902v1) · [Overview](papers/04-nsubexp-not-in-nc1/)
 
    [Theorems 1.1–1.3](papers/04-nsubexp-not-in-nc1/#what-is-proved) give the oracle-free separation highlighted above, its average-case and single-valued versions, and quantitative tradeoffs between formula lower bounds for Circuit Value and lower bounds for unrestricted circuits (with an extension to $O(\log N)$-fan-in gates in Section 6).
+
+5. **Linear-Size Circuits for Directional Affine Dispersers** (11 pages) — [PDF](papers/05-linear-size-directional-affine-dispersers/main.pdf) · [Overview](papers/05-linear-size-directional-affine-dispersers/)
+
+   [Theorem 1.1](papers/05-linear-size-directional-affine-dispersers/#what-is-proved) gives a probabilistic construction of $B_2$-circuits of size $O(n/\alpha)$ whose nonzero directional derivatives are all $\lceil n^\alpha \rceil$-affine dispersers.
 
 ---
 
