@@ -1,6 +1,6 @@
 # Paper 5 — Linear-Size Circuits for Directional Affine Dispersers
 
-**Files:** [PDF](main.pdf) (11 pages) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
+**Files:** [PDF](main.pdf) (11 pages) · [Hexagon](https://hexagonmath.org/2612.08343v1) · [LaTeX source](main.tex) · [Bibliography](refs.bib)
 
 ## What is proved
 

@@ -50,7 +50,7 @@ In alphabetical order:
 
    [Theorems 1.1–1.3](papers/04-nsubexp-not-in-nc1/#what-is-proved) give the oracle-free separation highlighted above, its average-case and single-valued versions, and quantitative tradeoffs between formula lower bounds for Circuit Value and lower bounds for unrestricted circuits (with an extension to $O(\log N)$-fan-in gates in Section 6).
 
-5. **Linear-Size Circuits for Directional Affine Dispersers** (11 pages) — [PDF](papers/05-linear-size-directional-affine-dispersers/main.pdf) · [Overview](papers/05-linear-size-directional-affine-dispersers/)
+5. **Linear-Size Circuits for Directional Affine Dispersers** (11 pages) — [PDF](papers/05-linear-size-directional-affine-dispersers/main.pdf) · [Hexagon](https://hexagonmath.org/2612.08343v1) · [Overview](papers/05-linear-size-directional-affine-dispersers/)
 
    [Theorem 1.1](papers/05-linear-size-directional-affine-dispersers/#what-is-proved) gives a probabilistic construction of $B_2$-circuits of size $O(n/\alpha)$ whose nonzero directional derivatives are all $\lceil n^\alpha \rceil$-affine dispersers.
 
